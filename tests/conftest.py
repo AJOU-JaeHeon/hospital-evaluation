@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-from db import connect
+from db import connect, run_sql_file, SQL_DIR
 
 _open_conns = []
 
@@ -35,3 +35,11 @@ def empty_db():
         conn.close()
     except Exception:
         pass
+
+
+@pytest.fixture
+def schema_db(empty_db):
+    """empty_db에 01_DDL.sql과 02_코드입력.sql을 적용한 연결."""
+    run_sql_file(empty_db, SQL_DIR / "01_DDL.sql")
+    run_sql_file(empty_db, SQL_DIR / "02_코드입력.sql")
+    return empty_db
