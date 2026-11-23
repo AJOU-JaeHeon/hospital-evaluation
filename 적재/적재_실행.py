@@ -227,6 +227,8 @@ def main() -> None:
                                                               "요양급여비용_천원"], nat_rows)
         run_sql_file(conn, SQL_DIR / "06_필요역량.sql")
         run_sql_file(conn, SQL_DIR / "07_빅5.sql")
+        run_sql_file(conn, SQL_DIR / "03_인덱스.sql")
+        run_sql_file(conn, SQL_DIR / "04_뷰.sql")
     finally:
         conn.close()
     elapsed = time.time() - t0

@@ -39,7 +39,8 @@ def empty_db():
 
 @pytest.fixture
 def schema_db(empty_db):
-    """empty_db에 01_DDL.sql과 02_코드입력.sql을 적용한 연결."""
+    """empty_db에 01_DDL.sql, 02_코드입력.sql, 04_뷰.sql을 적용한 연결."""
     run_sql_file(empty_db, SQL_DIR / "01_DDL.sql")
     run_sql_file(empty_db, SQL_DIR / "02_코드입력.sql")
+    run_sql_file(empty_db, SQL_DIR / "04_뷰.sql")
     return empty_db

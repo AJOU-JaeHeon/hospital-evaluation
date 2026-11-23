@@ -57,6 +57,32 @@ def collect(conn):
     return out
 
 
+def run_checks(conn, path) -> list:
+    """정규화 검증 SQL(05_정규화검증.sql)의 SELECT를 하나씩 돌려 [{검사, 위반수}]를 돌려준다.
+
+    문장 분리는 db.run_sql_file과 같다: -- 줄을 빼고 줄 끝 ;로 나눈다.
+    """
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    text = "\n".join(l for l in lines if not l.strip().startswith("--"))
+    stmts, buf = [], []
+    for line in text.split("\n"):
+        buf.append(line)
+        if line.rstrip().endswith(";"):
+            stmts.append("\n".join(buf).strip().rstrip(";").strip())
+            buf = []
+    tail = "\n".join(buf).strip()
+    if tail:
+        stmts.append(tail)
+    results = []
+    for s in stmts:
+        if not s.upper().startswith("SELECT"):
+            continue
+        r = query(conn, s)[0]
+        results.append({"검사": r["검사"], "위반수": int(r["위반수"])})
+        print(f"{r['위반수']:>8,}  {r['검사']}")
+    return results
+
+
 def main() -> None:
     conn = connect()
     try:
