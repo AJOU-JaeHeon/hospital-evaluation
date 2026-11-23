@@ -58,13 +58,17 @@ def parse_grade(raw: object):
         v = float(raw)
     else:
         return None
-    if math.isinf(v) or v != int(v) or not 1 <= int(v) <= 5:
+    if not math.isfinite(v) or v != int(v) or not 1 <= int(v) <= 5:
         return None
     return ("등급", int(v))
 
 
 def total_beds(row: Mapping[str, object]) -> int:
-    """BED_COLUMNS 값을 정수로 더한다. 결측·빈칸은 0."""
+    """BED_COLUMNS 값을 정수로 더한다. 결측·빈칸은 0.
+
+    숫자가 아닌 문자열('abc', 'nan')은 ValueError를 낸다. Task 9는 이 오류를 기대한다.
+    병원 시설정보 CSV 105,749행의 11개 병상 열은 모두 숫자이고 빈칸이 없다(직접 센 값).
+    """
     total = 0
     for c in BED_COLUMNS:
         v = row.get(c)
@@ -87,7 +91,11 @@ def assign_sido(sido_code: str, sggu_code: str) -> str:
 
 
 def hira_sggu_key(sido_short: str, sggu_name: str) -> str:
-    """심평원 시군구 이름을 행안부와 맞출 열쇠로 바꾼다."""
+    """심평원 시군구 이름을 행안부와 맞출 열쇠로 바꾼다.
+
+    주의: CSV의 세종 시도코드명은 '세종시'지만 sido_short에는 SIDO_SHORT의 '세종'을 넣는다.
+    이름이 아니라 시도코드로 SIDO_SHORT를 찾아 넘긴다.
+    """
     name = "".join(sggu_name.split())
     if sido_short == "세종":
         return "세종"

@@ -52,3 +52,8 @@ def test_mois_sido_code_all_names(ctpv, sgg, code):
 def test_drop_parent_cities():
     df = pd.DataFrame({"ctpvNm": ["경기도"]*3, "sggNm": ["수원시", "수원시 장안구", "광주시"]})
     assert list(drop_parent_cities(df)["sggNm"]) == ["수원시 장안구", "광주시"]
+
+
+@pytest.mark.parametrize("raw,exp", [("nan", None), ("NaN", None), ("inf", None), ("-inf", None), (" 3 ", ("등급", 3))])
+def test_parse_grade_nan_strings(raw, exp):
+    assert parse_grade(raw) == exp
