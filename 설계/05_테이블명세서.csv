@@ -1,0 +1,90 @@
+﻿테이블,속성,데이터타입,널허용,기본값,기본키,외래키,제약조건,문장번호
+시도,시도코드,CHAR(6),N,,PK,,,1
+시도,시도명,VARCHAR(20),N,,,,UNIQUE,1
+시군구,시군구코드,CHAR(6),N,,PK,,,2
+시군구,시도코드,CHAR(6),N,,,시도.시도코드,ON DELETE RESTRICT,2
+시군구,시군구명,VARCHAR(30),N,,,,,2
+시군구,행정기관코드,CHAR(10),Y,,,,UNIQUE,2
+시군구,대표위도,"DECIMAL(9,6)",Y,,,,,2
+시군구,대표경도,"DECIMAL(9,6)",Y,,,,,2
+인구,시군구코드,CHAR(6),N,,PK,시군구.시군구코드,ON DELETE CASCADE,3
+인구,통계연월,CHAR(6),N,,PK,,,3
+인구,총인구수,INT,N,,,,CHECK (총인구수 >= 0),3
+인구,세대수,INT,N,,,,CHECK (세대수 >= 0),3
+종별,종별코드,CHAR(2),N,,PK,,,4
+종별,종별명,VARCHAR(20),N,,,,,4
+병원,병원키,VARCHAR(100),N,,PK,,,5
+병원,병원명,VARCHAR(100),N,,,,,5
+병원,종별코드,CHAR(2),N,,,종별.종별코드,ON DELETE RESTRICT,7
+병원,시군구코드,CHAR(6),N,,,시군구.시군구코드,ON DELETE RESTRICT,7
+병원,주소,VARCHAR(200),Y,,,,,5
+병원,전화번호,VARCHAR(30),Y,,,,,5
+병원,개설일,DATE,Y,,,,,5
+병원,총의사수,INT,N,0,,,CHECK (총의사수 >= 0),"5,6"
+병원,의과전문의수,INT,N,0,,,CHECK (의과전문의수 >= 0),"5,6"
+병원,총병상수,INT,N,0,,,CHECK (총병상수 >= 0),"5,6"
+병원,위도,"DECIMAL(9,6)",N,,,,,5
+병원,경도,"DECIMAL(9,6)",N,,,,,5
+병원,위치,POINT,N,,,,SRID 4326,"5,7"
+진료과목,과목코드,CHAR(2),N,,PK,,,8
+진료과목,과목명,VARCHAR(30),N,,,,UNIQUE,8
+병원_진료과목,병원키,VARCHAR(100),N,,PK,병원.병원키,ON DELETE CASCADE,8
+병원_진료과목,과목코드,CHAR(2),N,,PK,진료과목.과목코드,ON DELETE RESTRICT,8
+병원_진료과목,전문의수,INT,N,,,,CHECK (전문의수 >= 0),8
+장비,장비코드,VARCHAR(10),N,,PK,,,9
+장비,장비명,VARCHAR(50),N,,,,UNIQUE,9
+병원_장비,병원키,VARCHAR(100),N,,PK,병원.병원키,ON DELETE CASCADE,9
+병원_장비,장비코드,VARCHAR(10),N,,PK,장비.장비코드,ON DELETE RESTRICT,9
+병원_장비,대수,INT,N,,,,CHECK (대수 >= 0),9
+간호등급유형,유형코드,CHAR(2),N,,PK,,,10
+간호등급유형,유형명,VARCHAR(30),N,,,,,10
+병원_간호등급,병원키,VARCHAR(100),N,,PK,병원.병원키,ON DELETE CASCADE,10
+병원_간호등급,유형코드,CHAR(2),N,,PK,간호등급유형.유형코드,ON DELETE RESTRICT,10
+병원_간호등급,등급,VARCHAR(2),N,,,,"CHECK (등급 IN ('1','2','3','4','5','6','A','S'))",10
+평가항목,항목코드,CHAR(2),N,,PK,,,11
+평가항목,항목명,VARCHAR(50),N,,,,UNIQUE,11
+병원_평가,병원키,VARCHAR(100),N,,PK,병원.병원키,ON DELETE CASCADE,12
+병원_평가,항목코드,CHAR(2),N,,PK,평가항목.항목코드,ON DELETE RESTRICT,12
+병원_평가,결과구분,"ENUM('등급','등급제외','양호')",N,,,,,"12,13"
+병원_평가,등급,TINYINT,Y,,,,CHECK ((결과구분='등급' AND 등급 IS NOT NULL AND 등급 BETWEEN 1 AND 5) OR (결과구분<>'등급' AND 등급 IS NULL)),"12,13"
+평가항목_필요과목,항목코드,CHAR(2),N,,PK,평가항목.항목코드,ON DELETE RESTRICT,14
+평가항목_필요과목,과목코드,CHAR(2),N,,PK,진료과목.과목코드,ON DELETE RESTRICT,14
+평가항목_필요과목,근거,VARCHAR(100),N,,,,,14
+평가항목_필요장비,항목코드,CHAR(2),N,,PK,평가항목.항목코드,ON DELETE RESTRICT,14
+평가항목_필요장비,장비코드,VARCHAR(10),N,,PK,장비.장비코드,ON DELETE RESTRICT,14
+평가항목_필요장비,근거,VARCHAR(100),N,,,,,14
+상병,상병코드,CHAR(3),N,,PK,,,15
+상병,상병명,VARCHAR(50),N,,,,,15
+상병,항목코드,CHAR(2),N,,,평가항목.항목코드,ON DELETE RESTRICT,15
+질병통계,상병코드,CHAR(3),N,,PK,상병.상병코드,ON DELETE CASCADE,16
+질병통계,시도코드,CHAR(6),N,,PK,시도.시도코드,ON DELETE CASCADE,16
+질병통계,연도,SMALLINT,N,,PK,,,16
+질병통계,환자수,INT,N,,,,CHECK (환자수 >= 0),16
+질병통계,내원일수,BIGINT,N,,,,CHECK (내원일수 >= 0),16
+질병통계,요양급여비용_천원,BIGINT,N,,,,CHECK (요양급여비용_천원 >= 0),16
+질병통계_전국,상병코드,CHAR(3),N,,PK,상병.상병코드,ON DELETE CASCADE,17
+질병통계_전국,연도,SMALLINT,N,,PK,,,17
+질병통계_전국,환자수,INT,N,,,,CHECK (환자수 >= 0),17
+질병통계_전국,내원일수,BIGINT,N,,,,CHECK (내원일수 >= 0),17
+질병통계_전국,요양급여비용_천원,BIGINT,N,,,,CHECK (요양급여비용_천원 >= 0),17
+사용자,사용자번호,INT,N,,PK,,AUTO_INCREMENT,18
+사용자,이름,VARCHAR(30),N,,,,,18
+사용자,거주시군구코드,CHAR(6),N,,,시군구.시군구코드,ON DELETE RESTRICT,18
+관심병원,사용자번호,INT,N,,PK,사용자.사용자번호,ON DELETE CASCADE,19
+관심병원,병원키,VARCHAR(100),N,,PK,병원.병원키,ON DELETE CASCADE,19
+관심병원,등록일,DATE,N,(CURRENT_DATE),,,,19
+관심병원,메모,VARCHAR(200),Y,,,,,19
+비교기준병원,그룹명,VARCHAR(20),N,,PK,,,20
+비교기준병원,병원키,VARCHAR(100),N,,PK,병원.병원키,ON DELETE CASCADE,20
+병원품질점수,병원키,VARCHAR(100),N,,PK,병원.병원키,ON DELETE CASCADE,21
+병원품질점수,모델버전,VARCHAR(20),N,,PK,,,21
+병원품질점수,원점수,DOUBLE,N,,,,,21
+병원품질점수,축소점수,DOUBLE,N,,,,,21
+병원품질점수,평가항목수,TINYINT,N,,,,CHECK (평가항목수 >= 0),21
+병원품질점수,규모예측점수,DOUBLE,Y,,,,,"21,22"
+병원품질점수,잔차,DOUBLE,Y,,,,,"21,22"
+병원품질점수,숨은우수여부,BOOLEAN,N,FALSE,,,,"21,22"
+품질모델_항목,모델버전,VARCHAR(20),N,,PK,,,23
+품질모델_항목,항목코드,CHAR(2),N,,PK,평가항목.항목코드,ON DELETE CASCADE,23
+품질모델_항목,항목평균,DOUBLE,N,,,,,23
+품질모델_항목,요인가중치,DOUBLE,N,,,,,23
