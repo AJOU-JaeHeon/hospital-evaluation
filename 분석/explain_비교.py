@@ -133,6 +133,31 @@ def screen_times(conn, p: dict) -> dict:
     return out
 
 
+def extra_measurements(conn, p: dict) -> dict:
+    """문서에 쓴 보조 수치를 저장하려고 따로 잰다. 읽기 전용.
+    ① 항목 09·20에서 옵티마이저 선택(A)과 공간 인덱스 강제(B) 비교(강남구 10km)
+    ② 사각지대가 느린 항목 16·17·24의 region_stats 전체 시간"""
+    from 앱 import 질의 as q
+    sql = load_sql("질의/1_반경내_1등급찾기.sql")
+    forced = forced_spatial_sql(sql)
+    out = {"항목별_공간인덱스_비교(강남구 10km)": {}, "region_stats": {}}
+    for it in ("09", "20"):
+        pp = {**p, "항목코드": it, "시군구코드": "110001", "반경_km": 10.0}
+        out["항목별_공간인덱스_비교(강남구 10km)"][it] = {
+            "A": time_ms(conn, sql, pp), "B": time_ms(conn, forced, pp),
+            "결과행수": len(query(conn, sql, pp))}
+    for it in ("16", "17", "24"):
+        q.region_stats(conn, it)
+        ts = []
+        for _ in range(REPEAT):
+            t0 = time.perf_counter()
+            q.region_stats(conn, it)
+            ts.append((time.perf_counter() - t0) * 1000)
+        out["region_stats"][it] = {"평균_ms": round(statistics.mean(ts), 1), "최소_ms": round(min(ts), 1),
+                                   "최대_ms": round(max(ts), 1)}
+    return out
+
+
 def main():
     conn = connect()
     p = params_table(conn)
@@ -195,4 +220,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--extra" in sys.argv:
+        # 기존 결과 JSON에 보조 수치만 더한다(다른 값은 그대로 둔다)
+        out = ROOT / "결과" / "_explain측정.json"
+        data = json.loads(out.read_text(encoding="utf-8"))
+        c = connect()
+        data["추가측정"] = extra_measurements(c, params_table(c))
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        print(json.dumps(data["추가측정"], ensure_ascii=False, indent=1))
+    else:
+        main()
