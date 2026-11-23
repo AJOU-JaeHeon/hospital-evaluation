@@ -41,10 +41,7 @@ else:
 st.subheader(SCORE_LABEL)
 q = d["품질"]
 if q is None:
-    if d["평가"]:
-        st.info(NO_SCORE)
-    else:
-        st.write("없음")
+    st.info(NO_SCORE)  # 명세서 29: 품질 점수가 없는 병원은 이 문구를 쓴다
 else:
     c = st.columns(4)
     c[0].metric("축소점수", fmt(q["축소점수"]))

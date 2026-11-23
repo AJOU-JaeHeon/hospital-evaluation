@@ -12,16 +12,23 @@ if str(ROOT) not in sys.path:
 from db import connect  # noqa: E402
 
 
-@st.cache_resource
+def _alive(conn):
+    """캐시한 연결이 살아 있는지 본다. False면 Streamlit이 버리고 새로 연다."""
+    try:
+        conn.ping(reconnect=False)
+        return True
+    except Exception:
+        return False
+
+
+@st.cache_resource(validate=_alive)
 def _open(db_name):
     return connect(db_name)
 
 
 def get_conn():
-    """캐시한 연결을 돌려준다. 돌려주기 전에 ping으로 끊긴 연결을 다시 잇는다.
+    """캐시한 연결을 돌려준다. 돌려줄 때마다 validate가 ping으로 살펴 끊겼으면 새로 연다.
     DB 이름은 환경변수 DB_NAME(없으면 .env)이다. 테스트는 hospital_test로 정한다."""
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env", override=False)
-    conn = _open(os.environ["DB_NAME"])
-    conn.ping(reconnect=True)
-    return conn
+    return _open(os.environ["DB_NAME"])

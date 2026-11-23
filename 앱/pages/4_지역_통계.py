@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from 앱.공통 import fmt, footer, setup  # noqa: E402
+from 앱.공통 import SOURCE_NOTICE, fmt, footer, setup  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.질의 import list_items, region_stats  # noqa: E402
 
@@ -41,6 +41,7 @@ else:
     st.pyplot(fig)
     plt.close(fig)
     st.caption("서울 소재 병원 환자수 / 전국 환자수. 질병통계에 대응 상병이 있는 항목만 값이 있습니다.")
+st.caption(SOURCE_NOTICE)
 
 # 2) 인구 10만 명당 1등급 병원 수
 st.subheader("시도별 인구 10만 명당 1등급 병원 수")
