@@ -15,7 +15,7 @@ from 분석.품질점수 import MODEL_VERSION  # noqa: E402
 __all__ = [
     "distance_km", "list_items", "list_sido", "list_sggu", "find_top_hospitals",
     "near_big5_level", "scatter_points", "pareto_front", "hospital_detail",
-    "region_stats", "add_favorite", "remove_favorite", "list_favorites",
+    "region_stats", "list_users", "add_favorite", "remove_favorite", "list_favorites",
 ]
 
 DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
@@ -152,3 +152,7 @@ def remove_favorite(conn, 사용자번호: int, 병원키: str) -> int:
 
 def list_favorites(conn, 사용자번호: int) -> list:
     return _rows(query(conn, _sql("5_목록"), {"사용자번호": 사용자번호}))
+
+
+def list_users(conn) -> list:
+    return _rows(query(conn, _sql("5_사용자")))
