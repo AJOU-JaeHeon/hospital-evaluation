@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from db import connect, load_sql, query  # noqa: E402
+from db import connect, load_sql, query, require_yes, target_db_name  # noqa: E402
 
 MODEL_VERSION = "q1-20261118"
 MIN_HOSPITALS = 50  # 항목마다 등급을 받은 병원이 이만큼은 있어야 쓴다
@@ -150,8 +150,12 @@ def _write_holdout_md(hold: pd.DataFrame, n_h: int, n_i: int, items: list, n_obs
     print("\n".join(lines))
 
 
-def main() -> None:
-    conn = connect()
+def main(argv=None) -> None:
+    db_name = target_db_name()
+    require_yes(argv, f"경고: `{db_name}` DB의 병원품질점수·품질모델_항목에서 모델버전 {MODEL_VERSION} 행을 지우고 다시 넣는다. "
+                      "분석.규모분석이 채운 규모예측점수·잔차·숨은우수여부가 사라지므로 분석.규모분석을 다시 돌려야 한다. "
+                      "결과/품질점수_홀드아웃.md도 다시 쓴다.")
+    conn = connect(db_name)
     try:
         pv = load_grade_matrix(conn)
         X = pv.to_numpy(dtype=float)

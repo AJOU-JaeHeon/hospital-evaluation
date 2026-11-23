@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from db import SQL_DIR, connect, execute, insert_many, query, run_sql_file  # noqa: E402
+from db import (SQL_DIR, connect, execute, insert_many, query, require_yes, run_sql_file,  # noqa: E402
+                target_db_name)
 from 설계.검사 import DATA_DIR  # noqa: E402
 from 적재.정제 import SIDO_SHORT, assign_sido, parse_grade, total_beds, unify_sggu_code  # noqa: E402
 
@@ -175,8 +176,14 @@ def build_disease_rows(df: pd.DataFrame):
     return sido_rows, nat_rows
 
 
-def reset_schema(conn):
-    """hospital의 모든 테이블을 지우고 DDL·코드입력으로 다시 만든다."""
+def reset_schema(conn, expected_db):
+    """연결된 DB의 모든 테이블을 지우고 DDL·코드입력으로 다시 만든다.
+
+    연결된 DB(SELECT DATABASE())가 expected_db가 아니면 아무것도 지우지 않고 RuntimeError를 낸다.
+    """
+    current = query(conn, "SELECT DATABASE() AS d")[0]["d"]
+    if current != expected_db:
+        raise RuntimeError(f"연결된 DB가 {current!r}인데 지우려는 DB는 {expected_db!r}다. 아무것도 지우지 않았다.")
     with conn.cursor() as cur:
         cur.execute("SET FOREIGN_KEY_CHECKS=0")
         cur.execute("SELECT table_name AS t FROM information_schema.tables WHERE table_schema=DATABASE()")
@@ -188,7 +195,11 @@ def reset_schema(conn):
     run_sql_file(conn, SQL_DIR / "02_코드입력.sql")
 
 
-def main() -> None:
+def main(argv=None) -> None:
+    db_name = target_db_name()
+    require_yes(argv, f"경고: `{db_name}` DB의 모든 테이블을 지우고 원본에서 다시 만든다. "
+                      "인구, 병원품질점수·품질모델_항목, 시연 사용자·관심병원도 함께 지워진다. "
+                      "결과/_적재시간.json도 다시 쓴다.")
     t0 = time.time()
     hosp = read_hira_csv(HIRA_FILES["병원"])
     fac = read_hira_csv(HIRA_FILES["시설"])
@@ -198,9 +209,9 @@ def main() -> None:
     disease = read_disease_csv()
     records = read_eval_json()
 
-    conn = connect()
+    conn = connect(db_name)
     try:
-        reset_schema(conn)
+        reset_schema(conn, db_name)
         n = {}
         n["시군구"] = insert_many(conn, "시군구", ["시군구코드", "시도코드", "시군구명", "행정기관코드",
                                                   "대표위도", "대표경도"], build_sggu_rows(hosp))

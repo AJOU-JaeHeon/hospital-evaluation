@@ -1,5 +1,7 @@
 """DB 연결과 SQL 실행 도우미. 값은 항상 %s 바인딩으로 넣는다."""
+import argparse
 import os
+import sys
 from pathlib import Path
 
 import pymysql
@@ -23,6 +25,23 @@ def connect(database=None):
         cursorclass=DictCursor,
         autocommit=False,
     )
+
+
+def target_db_name():
+    """.env의 DB_NAME(connect()가 기본으로 여는 DB 이름)."""
+    load_dotenv(ROOT / ".env", override=False)
+    return os.environ["DB_NAME"]
+
+
+def require_yes(argv, warning):
+    """argv에 --yes가 없으면 warning을 보이고 멈춘다(SystemExit 2). 지우거나 다시 쓰는 스크립트의 main()이 맨 먼저 부른다."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--yes", action="store_true", help="아래 경고 내용을 확인하고 실행한다")
+    args = parser.parse_args(argv)
+    if not args.yes:
+        print(warning, file=sys.stderr)
+        print("계속하려면 --yes를 붙여 다시 실행한다.", file=sys.stderr)
+        raise SystemExit(2)
 
 
 def load_sql(relpath):

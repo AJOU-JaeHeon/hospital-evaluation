@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from db import connect, load_sql, query  # noqa: E402
+from db import connect, load_sql, query, require_yes, target_db_name  # noqa: E402
 from 분석.품질점수 import MODEL_VERSION  # noqa: E402
 
 RESULT_DIR = ROOT / "결과"
@@ -83,8 +83,11 @@ def _plot_importance(imp: pd.Series, r2: float) -> None:
     plt.close(fig)
 
 
-def main() -> None:
-    conn = connect()
+def main(argv=None) -> None:
+    db_name = target_db_name()
+    require_yes(argv, f"경고: `{db_name}` DB의 병원품질점수(모델버전 {MODEL_VERSION})에서 규모예측점수·잔차·숨은우수여부를 "
+                      "다시 계산해 UPDATE한다. 결과/규모분석.md와 결과/변수중요도.png도 다시 쓴다.")
+    conn = connect(db_name)
     try:
         X = size_features(conn)
         meta = pd.DataFrame(query(conn, "SELECT 병원키, 축소점수, 평가항목수 FROM 병원품질점수 WHERE 모델버전 = %s",

@@ -74,7 +74,7 @@
 
 ## 5. 끝 상태(인덱스 복원)
 
-측정 뒤 `information_schema.statistics`에서 두 추가 인덱스가 모두 VISIBLE(`YES`)임을 확인했다. `SHOW INDEX` 확인은 `task-16-report.md`에 붙였다.
+측정 뒤 `information_schema.statistics`에서 두 추가 인덱스가 모두 VISIBLE(`YES`)임을 확인했다. 2026-11-24에 `hospital`에서 `SHOW INDEX`를 다시 읽어 확인했다: `ix_평가_항목등급`(항목코드, 결과구분, 등급, BTREE)과 `sx_병원_위치`(위치, SPATIAL) 모두 `Visible`이 `YES`다.
 
 ## 6. 4_사각지대: 항목마다 따로 잰 시간
 
