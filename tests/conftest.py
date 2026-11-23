@@ -44,3 +44,10 @@ def schema_db(empty_db):
     run_sql_file(empty_db, SQL_DIR / "02_코드입력.sql")
     run_sql_file(empty_db, SQL_DIR / "04_뷰.sql")
     return empty_db
+
+
+@pytest.fixture
+def sample_db(schema_db):
+    """schema_db에 tests/fixtures/소규모.sql을 얹은 연결(질의 시험용)."""
+    run_sql_file(schema_db, Path(__file__).resolve().parent / "fixtures" / "소규모.sql")
+    return schema_db

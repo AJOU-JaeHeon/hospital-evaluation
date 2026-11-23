@@ -1,0 +1,154 @@
+"""화면이 부르는 질의 함수. SQL은 sql/질의/*.sql에 있고, 여기서는 불러서 값만 바꾼다."""
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+import pymysql
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from db import execute, load_sql, query  # noqa: E402
+from 분석.품질점수 import MODEL_VERSION  # noqa: E402
+
+__all__ = [
+    "distance_km", "list_items", "list_sido", "list_sggu", "find_top_hospitals",
+    "near_big5_level", "scatter_points", "pareto_front", "hospital_detail",
+    "region_stats", "add_favorite", "remove_favorite", "list_favorites",
+]
+
+DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
+
+
+def _sql(name):
+    return load_sql(f"질의/{name}.sql")
+
+
+def _plain(value):
+    """Decimal은 float로 바꾼다(화면과 그림이 쓰기 쉽게)."""
+    return float(value) if isinstance(value, Decimal) else value
+
+
+def _rows(rows):
+    return [{k: _plain(v) for k, v in r.items()} for r in rows]
+
+
+def distance_km(conn, lat1, lon1, lat2, lon2) -> float:
+    row = query(conn, _sql("거리"), {"lat1": lat1, "lon1": lon1, "lat2": lat2, "lon2": lon2})[0]
+    return float(row["거리_km"])
+
+
+def list_items(conn) -> list:
+    return _rows(query(conn, _sql("0_항목목록")))
+
+
+def list_sido(conn) -> list:
+    return _rows(query(conn, _sql("0_시도목록")))
+
+
+def list_sggu(conn, 시도코드: str) -> list:
+    return _rows(query(conn, _sql("0_시군구목록"), {"시도코드": 시도코드}))
+
+
+def find_top_hospitals(conn, 항목코드: str, 시군구코드: str, 반경_km=None, limit: int = 20) -> list:
+    params = {"항목코드": 항목코드, "시군구코드": 시군구코드, "limit": limit, "모델버전": MODEL_VERSION}
+    if 반경_km is None:
+        sql = _sql("1_1등급찾기")
+    else:
+        sql = _sql("1_반경내_1등급찾기")
+        params["반경_km"] = float(반경_km)
+    return _rows(query(conn, sql, params))
+
+
+def near_big5_level(conn, 시군구코드: str, limit: int = 20) -> list:
+    rows = _rows(query(conn, _sql("2_빅5급_가까운"),
+                       {"시군구코드": 시군구코드, "limit": limit, "모델버전": MODEL_VERSION}))
+    for r in rows:
+        # 절약 거리는 저장하지 않고 조회할 때 계산한다. 음수는 0으로 둔다.
+        r["절약_km"] = max(0.0, r["빅5까지_km"] - r["거리_km"])
+    return rows
+
+
+def scatter_points(conn, 시군구코드: str, max_km: float = 300) -> list:
+    return _rows(query(conn, _sql("2_산점도"),
+                       {"시군구코드": 시군구코드, "max_km": float(max_km), "모델버전": MODEL_VERSION}))
+
+
+def pareto_front(points: list) -> list:
+    """(거리, 품질) 점마다 경계선 위이면 True. 거리가 같거나 짧고 품질이 같거나 높으며 하나라도 엄격하게 나은 다른 점이 있으면 False."""
+    result = []
+    for i, (d, q) in enumerate(points):
+        dominated = any(
+            j != i and dj <= d and qj >= q and (dj < d or qj > q)
+            for j, (dj, qj) in enumerate(points))
+        result.append(not dominated)
+    return result
+
+
+def hospital_detail(conn, 병원키: str) -> dict:
+    p = {"병원키": 병원키}
+    pq = {"병원키": 병원키, "모델버전": MODEL_VERSION}
+    base = _rows(query(conn, _sql("3_기본"), p))
+    quality = _rows(query(conn, _sql("3_품질"), pq))
+    quality = quality[0] if quality else None
+    if quality is not None:
+        quality["숨은우수여부"] = bool(quality["숨은우수여부"])
+        contrib = _rows(query(conn, _sql("3_기여항목"), pq))  # SQL이 기여 내림차순으로 낸다
+    else:
+        contrib = []
+    return {
+        "기본": base[0] if base else None,
+        "평가": _rows(query(conn, _sql("3_평가"), p)),
+        "진료과목": _rows(query(conn, _sql("3_진료과목"), p)),
+        "장비": _rows(query(conn, _sql("3_장비"), p)),
+        "간호등급": _rows(query(conn, _sql("3_간호등급"), p)),
+        "품질": quality,
+        "기여항목": contrib,
+    }
+
+
+def region_stats(conn, 항목코드: str) -> dict:
+    p = {"항목코드": 항목코드}
+    return {
+        "서울비율": _rows(query(conn, _sql("4_서울비율"), p)),
+        "인구대비": _rows(query(conn, _sql("4_인구대비"), p)),
+        "사각지대": _rows(query(conn, _sql("4_사각지대"), {"항목코드": 항목코드, "모델버전": MODEL_VERSION})),
+    }
+
+
+def add_favorite(conn, 사용자번호: int, 병원키: str, 메모) -> bool:
+    """한 트랜잭션으로 등록한다. 이미 등록했으면 되돌리고 False."""
+    params = {"사용자번호": 사용자번호, "병원키": 병원키, "메모": 메모}
+    conn.begin()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(_sql("5_등록"), params)
+        conn.commit()
+        return True
+    except pymysql.err.IntegrityError as e:
+        conn.rollback()
+        if e.args and e.args[0] == DUPLICATE_KEY:
+            return False
+        raise
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def remove_favorite(conn, 사용자번호: int, 병원키: str) -> int:
+    """한 트랜잭션으로 지운다. 지운 행 수를 돌려준다."""
+    conn.begin()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(_sql("5_삭제"), {"사용자번호": 사용자번호, "병원키": 병원키})
+            n = cur.rowcount
+        conn.commit()
+        return n
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def list_favorites(conn, 사용자번호: int) -> list:
+    return _rows(query(conn, _sql("5_목록"), {"사용자번호": 사용자번호}))
