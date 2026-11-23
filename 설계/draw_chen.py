@@ -40,6 +40,7 @@ def build_chen(entities: list[dict], relations: list[dict],
 
     names = [r["소속"] for r in entities if r.get("분류") == "개체"]
     full = set(names) if only is None else set(only)
+    # 규약: 약한개체관계 = Y인 관계는 개체1이 강한 개체(1쪽), 개체2가 약한 개체(n쪽)다(검사기 C4·C5와 같다)
     weak = {r["개체2"] for r in relations if r.get("약한개체관계") == "Y"}
 
     # 그릴 관계: 한쪽 이상이 full 안
@@ -121,6 +122,12 @@ def _layout(g: graphviz.Graph, seed: str) -> None:
 def main() -> None:
     ents = read_csv(DESIGN_DIR / "02_개체속성.csv")
     rels = read_csv(DESIGN_DIR / "02_관계.csv")
+
+    # 위 규약 확인: 식별 관계의 개체2는 개체속성 비고가 '약한 개체'로 시작해야 한다
+    weak_note = {r["소속"] for r in ents if r["분류"] == "개체" and r["비고"].startswith("약한 개체")}
+    for r in rels:
+        if r["약한개체관계"] == "Y":
+            assert r["개체2"] in weak_note, f"식별 관계 '{r['관계명']}'의 개체2 '{r['개체2']}'가 약한 개체가 아님"
 
     g = build_chen(ents, rels, attrs="key")
     _layout(g, SEEDS["전체"])

@@ -363,7 +363,9 @@
 <!-- 관계.집계&#45;&#45;시군구 -->
 <g id="edge23" class="edge">
 <title>관계.집계&#45;&#45;시군구</title>
-<path fill="none" stroke="black" d="M1229.35,-840.79C1197.42,-836.35 1152.72,-830.13 1124.32,-826.17"/>
+<path fill="none" stroke="black" d="M1229.07,-842.77C1197.15,-838.33 1152.44,-832.11 1124.05,-828.15"/>
+<path fill="none" stroke="white" d="M1229.35,-840.79C1197.42,-836.35 1152.72,-830.13 1124.32,-826.17"/>
+<path fill="none" stroke="black" d="M1229.63,-838.81C1197.7,-834.37 1152.99,-828.15 1124.6,-824.19"/>
 <text xml:space="preserve" text-anchor="middle" x="1172.89" y="-837.25" font-family="Apple SD Gothic Neo" font-size="14.00">1</text>
 </g>
 <!-- 관계.집계&#45;&#45;인구 -->
