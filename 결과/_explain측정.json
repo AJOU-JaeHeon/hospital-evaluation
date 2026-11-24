@@ -1,0 +1,1838 @@
+{
+ "모델버전": "q1-20261118",
+ "반복": 5,
+ "준비실행": 1,
+ "인덱스 후": {
+  "1_1등급찾기": {
+   "plan": [
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "ix_평가_항목등급",
+     "rows": 89
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "j",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "q",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 3
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 6
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 7.6,
+   "최소_ms": 6.9,
+   "최대_ms": 7.9
+  },
+  "1_반경내_1등급찾기": {
+   "plan": [
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "ix_평가_항목등급",
+     "rows": 89
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "j",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "q",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 3
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 6
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.9,
+   "최소_ms": 0.9,
+   "최대_ms": 1.0
+  },
+  "4_인구대비": {
+   "plan": [
+    {
+     "table": "a",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "s",
+     "type": "index",
+     "key": "시도명",
+     "rows": 17
+    },
+    {
+     "table": "<derived5>",
+     "type": "ref",
+     "key": "<auto_key0>",
+     "rows": 76
+    },
+    {
+     "table": "<derived3>",
+     "type": "ALL",
+     "key": null,
+     "rows": 2
+    },
+    {
+     "table": "i",
+     "type": "ALL",
+     "key": null,
+     "rows": 1
+    },
+    {
+     "table": "g",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "인구",
+     "type": "index",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "index",
+     "key": "ix_평가_항목등급",
+     "rows": 157107
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "g",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 208.8,
+   "최소_ms": 208.6,
+   "최대_ms": 209.0
+  }
+ },
+ "인덱스 전(추가 인덱스 숨김)": {
+  "1_1등급찾기": {
+   "plan": [
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "fk_병원_평가_항목코드",
+     "rows": 165
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "j",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "q",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 3
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 6
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 7.0,
+   "최소_ms": 6.7,
+   "최대_ms": 7.3
+  },
+  "1_반경내_1등급찾기": {
+   "plan": [
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "fk_병원_평가_항목코드",
+     "rows": 165
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "j",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "q",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 3
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 6
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 1.5,
+   "최소_ms": 1.4,
+   "최대_ms": 1.7
+  },
+  "4_인구대비": {
+   "plan": [
+    {
+     "table": "a",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "s",
+     "type": "index",
+     "key": "시도명",
+     "rows": 17
+    },
+    {
+     "table": "<derived5>",
+     "type": "ref",
+     "key": "<auto_key0>",
+     "rows": 76
+    },
+    {
+     "table": "<derived3>",
+     "type": "ALL",
+     "key": null,
+     "rows": 2
+    },
+    {
+     "table": "i",
+     "type": "ALL",
+     "key": null,
+     "rows": 1
+    },
+    {
+     "table": "g",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "인구",
+     "type": "index",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "ALL",
+     "key": null,
+     "rows": 157107
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "g",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 149.7,
+   "최소_ms": 148.7,
+   "최대_ms": 151.7
+  }
+ },
+ "사각지대": {
+  "01": {
+   "평균_ms": 322.5,
+   "최소_ms": 320.9,
+   "최대_ms": 324.0
+  },
+  "03": {
+   "평균_ms": 383.3,
+   "최소_ms": 326.1,
+   "최대_ms": 571.1
+  },
+  "04": {
+   "평균_ms": 272.2,
+   "최소_ms": 271.3,
+   "최대_ms": 273.0
+  },
+  "05": {
+   "평균_ms": 400.9,
+   "최소_ms": 400.0,
+   "최대_ms": 402.6
+  },
+  "06": {
+   "평균_ms": 271.2,
+   "최소_ms": 270.0,
+   "최대_ms": 272.7
+  },
+  "10": {
+   "평균_ms": 471.8,
+   "최소_ms": 470.0,
+   "최대_ms": 473.2
+  },
+  "12": {
+   "평균_ms": 283.1,
+   "최소_ms": 282.4,
+   "최대_ms": 283.7
+  },
+  "13": {
+   "평균_ms": 275.0,
+   "최소_ms": 265.7,
+   "최대_ms": 290.8
+  },
+  "14": {
+   "평균_ms": 281.5,
+   "최소_ms": 275.8,
+   "최대_ms": 295.7
+  },
+  "15": {
+   "평균_ms": 264.2,
+   "최소_ms": 262.3,
+   "최대_ms": 265.2
+  },
+  "16": {
+   "평균_ms": 4018.8,
+   "최소_ms": 4015.2,
+   "최대_ms": 4023.9
+  },
+  "17": {
+   "평균_ms": 1323.7,
+   "최소_ms": 1318.5,
+   "최대_ms": 1339.3
+  },
+  "18": {
+   "평균_ms": 655.3,
+   "최소_ms": 654.4,
+   "최대_ms": 656.9
+  },
+  "19": {
+   "평균_ms": 253.9,
+   "최소_ms": 253.0,
+   "최대_ms": 255.1
+  },
+  "20": {
+   "평균_ms": 234.1,
+   "최소_ms": 232.8,
+   "최대_ms": 235.2
+  },
+  "21": {
+   "평균_ms": 493.6,
+   "최소_ms": 493.0,
+   "최대_ms": 494.9
+  },
+  "22": {
+   "평균_ms": 303.2,
+   "최소_ms": 295.7,
+   "최대_ms": 318.9
+  },
+  "24": {
+   "평균_ms": 5722.4,
+   "최소_ms": 5526.1,
+   "최대_ms": 5974.6
+  }
+ },
+ "질의": {
+  "0_시군구목록": {
+   "처리": "-- 쓰임: P02 시도·시군구 목록 조회",
+   "key": [],
+   "plan": [
+    {
+     "table": null,
+     "type": null,
+     "key": null,
+     "rows": null
+    }
+   ],
+   "평균_ms": 0.3,
+   "최소_ms": 0.3,
+   "최대_ms": 0.4
+  },
+  "0_시도목록": {
+   "처리": "-- 쓰임: P02 시도·시군구 목록 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "시도",
+     "type": "index",
+     "key": "PRIMARY",
+     "rows": 17
+    }
+   ],
+   "평균_ms": 0.3,
+   "최소_ms": 0.3,
+   "최대_ms": 0.4
+  },
+  "0_항목목록": {
+   "처리": "-- 쓰임: P01 평가항목 목록 조회",
+   "key": [
+    "PRIMARY",
+    "ix_평가_항목등급"
+   ],
+   "plan": [
+    {
+     "table": "a",
+     "type": "index",
+     "key": "PRIMARY",
+     "rows": 22
+    },
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "ix_평가_항목등급",
+     "rows": 7855
+    }
+   ],
+   "평균_ms": 2.5,
+   "최소_ms": 2.5,
+   "최대_ms": 2.6
+  },
+  "1_1등급찾기": {
+   "처리": "-- 쓰임: P03 질환별 1등급 병원 찾기",
+   "key": [
+    "PRIMARY",
+    "ix_평가_항목등급"
+   ],
+   "plan": [
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "ix_평가_항목등급",
+     "rows": 89
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "j",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "q",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 3
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 6
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 6.9,
+   "최소_ms": 6.8,
+   "최대_ms": 7.1
+  },
+  "1_반경내_1등급찾기": {
+   "처리": "-- 쓰임: P03 질환별 1등급 병원 찾기 (반경 선택)",
+   "key": [
+    "PRIMARY",
+    "ix_평가_항목등급"
+   ],
+   "plan": [
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "ix_평가_항목등급",
+     "rows": 89
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "j",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "q",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "r",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 3
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 6
+    },
+    {
+     "table": "r",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 1.1,
+   "최소_ms": 1.0,
+   "최대_ms": 1.2
+  },
+  "2_빅5급_가까운": {
+   "처리": "-- 쓰임: P04 빅5급 가까운 병원 찾기",
+   "key": [
+    "<auto_key0>",
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "<derived4>",
+     "type": "ref",
+     "key": "<auto_key0>",
+     "rows": 2
+    },
+    {
+     "table": "q",
+     "type": "ALL",
+     "key": null,
+     "rows": 374
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "b",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 5
+    },
+    {
+     "table": "q2",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "c",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 5
+    },
+    {
+     "table": "hb",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 2.7,
+   "최소_ms": 2.6,
+   "최대_ms": 2.9
+  },
+  "2_산점도": {
+   "처리": "-- 쓰임: P05 거리–품질 점수 그림",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "q",
+     "type": "ALL",
+     "key": null,
+     "rows": 374
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 5.7,
+   "최소_ms": 5.0,
+   "최대_ms": 6.9
+  },
+  "3_간호등급": {
+   "처리": "-- 쓰임: P06 병원 상세 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "n",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 4
+    },
+    {
+     "table": "t",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.3,
+   "최소_ms": 0.3,
+   "최대_ms": 0.4
+  },
+  "3_기본": {
+   "처리": "-- 쓰임: P06 병원 상세 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "h",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "j",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "g",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "s",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.4,
+   "최소_ms": 0.3,
+   "최대_ms": 0.4
+  },
+  "3_기여항목": {
+   "처리": "-- 쓰임: P07 품질 점수와 근거 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 17
+    },
+    {
+     "table": "m",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "a",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.5,
+   "최소_ms": 0.5,
+   "최대_ms": 0.6
+  },
+  "3_장비": {
+   "처리": "-- 쓰임: P06 병원 상세 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 9
+    },
+    {
+     "table": "q",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.3,
+   "최소_ms": 0.3,
+   "최대_ms": 0.4
+  },
+  "3_진료과목": {
+   "처리": "-- 쓰임: P06 병원 상세 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 25
+    },
+    {
+     "table": "c",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.4,
+   "최소_ms": 0.4,
+   "최대_ms": 0.5
+  },
+  "3_평가": {
+   "처리": "-- 쓰임: P06 병원 상세 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 17
+    },
+    {
+     "table": "a",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.2,
+   "최소_ms": 0.2,
+   "최대_ms": 0.2
+  },
+  "3_품질": {
+   "처리": "-- 쓰임: P07 품질 점수와 근거 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "병원품질점수",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.2,
+   "최소_ms": 0.2,
+   "최대_ms": 0.2
+  },
+  "4_사각지대": {
+   "처리": "-- 쓰임: P10 시군구별 사각지대 거리 조회",
+   "key": [
+    "<auto_key0>",
+    "PRIMARY",
+    "fk_시군구_시도코드",
+    "ix_평가_항목등급",
+    "시도명"
+   ],
+   "plan": [
+    {
+     "table": "s",
+     "type": "index",
+     "key": "시도명",
+     "rows": 17
+    },
+    {
+     "table": "g",
+     "type": "ref",
+     "key": "fk_시군구_시도코드",
+     "rows": 15
+    },
+    {
+     "table": "e",
+     "type": "ref",
+     "key": "ix_평가_항목등급",
+     "rows": 89
+    },
+    {
+     "table": "h1",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "<derived5>",
+     "type": "ref",
+     "key": "<auto_key0>",
+     "rows": 2
+    },
+    {
+     "table": "q",
+     "type": "ALL",
+     "key": null,
+     "rows": 374
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "hb",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "b",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 5
+    },
+    {
+     "table": "q2",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 286.9,
+   "최소_ms": 283.9,
+   "최대_ms": 296.6
+  },
+  "4_서울비율": {
+   "처리": "-- 쓰임: P08 질환별 서울 진료 비율 조회",
+   "key": [
+    "PRIMARY",
+    "fk_상병_항목코드"
+   ],
+   "plan": [
+    {
+     "table": "b",
+     "type": "ref",
+     "key": "fk_상병_항목코드",
+     "rows": 3
+    },
+    {
+     "table": "b",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "d",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 5
+    },
+    {
+     "table": "n",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.6,
+   "최소_ms": 0.5,
+   "최대_ms": 0.6
+  },
+  "4_인구대비": {
+   "처리": "-- 쓰임: P09 시도별 인구 10만 명당 1등급 병원 수 조회",
+   "key": [
+    "<auto_key0>",
+    "PRIMARY",
+    "ix_평가_항목등급",
+    "시도명"
+   ],
+   "plan": [
+    {
+     "table": "a",
+     "type": "const",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "s",
+     "type": "index",
+     "key": "시도명",
+     "rows": 17
+    },
+    {
+     "table": "<derived5>",
+     "type": "ref",
+     "key": "<auto_key0>",
+     "rows": 76
+    },
+    {
+     "table": "<derived3>",
+     "type": "ALL",
+     "key": null,
+     "rows": 2
+    },
+    {
+     "table": "i",
+     "type": "ALL",
+     "key": null,
+     "rows": 1
+    },
+    {
+     "table": "g",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "인구",
+     "type": "index",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "e",
+     "type": "index",
+     "key": "ix_평가_항목등급",
+     "rows": 157107
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "g",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 226.3,
+   "최소_ms": 211.5,
+   "최대_ms": 257.9
+  },
+  "5_등록": {
+   "처리": "-- 쓰임: P12 관심 병원 등록",
+   "key": "-"
+  },
+  "5_목록": {
+   "처리": "-- 쓰임: P11 관심 병원 목록 조회",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "f",
+     "type": "ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "h",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.3,
+   "최소_ms": 0.2,
+   "최대_ms": 0.5
+  },
+  "5_사용자": {
+   "처리": "-- 쓰임: P11 관심 병원 목록 조회 (시연 사용자 선택)",
+   "key": [
+    "PRIMARY"
+   ],
+   "plan": [
+    {
+     "table": "u",
+     "type": "index",
+     "key": "PRIMARY",
+     "rows": 3
+    },
+    {
+     "table": "g",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    },
+    {
+     "table": "s",
+     "type": "eq_ref",
+     "key": "PRIMARY",
+     "rows": 1
+    }
+   ],
+   "평균_ms": 0.3,
+   "최소_ms": 0.2,
+   "최대_ms": 0.4
+  },
+  "5_삭제": {
+   "처리": "-- 쓰임: P13 관심 병원 삭제",
+   "key": "-"
+  },
+  "거리": {
+   "처리": "-- 쓰임: P03 질환별 1등급 병원 찾기 (두 지점의 직선거리 계산, 화면 1·2·4 공통)",
+   "key": [],
+   "plan": [
+    {
+     "table": null,
+     "type": null,
+     "key": null,
+     "rows": null
+    }
+   ],
+   "평균_ms": 0.2,
+   "최소_ms": 0.2,
+   "최대_ms": 0.3
+  }
+ },
+ "화면": {
+  "화면1 find_top_hospitals(대장암, 목포시, 반경 없음)": {
+   "평균_ms": 8.9,
+   "최소_ms": 7.3,
+   "최대_ms": 10.0
+  },
+  "화면1 find_top_hospitals(대장암, 목포시, 50km)": {
+   "평균_ms": 2.1,
+   "최소_ms": 1.3,
+   "최대_ms": 4.1
+  },
+  "화면2 near_big5_level(울산 동구)": {
+   "평균_ms": 2.9,
+   "최소_ms": 2.7,
+   "최대_ms": 3.0
+  },
+  "화면2 scatter_points(울산 동구)": {
+   "평균_ms": 6.6,
+   "최소_ms": 5.7,
+   "최대_ms": 8.6
+  },
+  "화면3 hospital_detail(전남대학교병원)": {
+   "평균_ms": 2.5,
+   "최소_ms": 2.0,
+   "최대_ms": 3.1
+  },
+  "화면4 region_stats(대장암)": {
+   "평균_ms": 539.7,
+   "최소_ms": 497.3,
+   "최대_ms": 664.2
+  },
+  "화면5 list_favorites(첫 사용자)": {
+   "평균_ms": 0.3,
+   "최소_ms": 0.3,
+   "최대_ms": 0.4
+  }
+ },
+ "공간인덱스_강제비교": [
+  {
+   "시군구": "목포시",
+   "반경_km": 1.0,
+   "A": {
+    "병원 접근": [
+     [
+      "e",
+      "ref",
+      "ix_평가_항목등급",
+      89
+     ],
+     [
+      "h",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 0,
+    "평균_ms": 1.0,
+    "최소_ms": 0.9,
+    "최대_ms": 1.0
+   },
+   "B": {
+    "병원 접근": [
+     [
+      "h",
+      "range",
+      "sx_병원_위치",
+      1
+     ],
+     [
+      "e",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 0,
+    "평균_ms": 1.4,
+    "최소_ms": 1.3,
+    "최대_ms": 1.5
+   }
+  },
+  {
+   "시군구": "목포시",
+   "반경_km": 10.0,
+   "A": {
+    "병원 접근": [
+     [
+      "e",
+      "ref",
+      "ix_평가_항목등급",
+      89
+     ],
+     [
+      "h",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 0,
+    "평균_ms": 1.2,
+    "최소_ms": 1.0,
+    "최대_ms": 1.2
+   },
+   "B": {
+    "병원 접근": [
+     [
+      "h",
+      "range",
+      "sx_병원_위치",
+      28
+     ],
+     [
+      "e",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 0,
+    "평균_ms": 7.2,
+    "최소_ms": 7.1,
+    "최대_ms": 7.5
+   }
+  },
+  {
+   "시군구": "목포시",
+   "반경_km": 50.0,
+   "A": {
+    "병원 접근": [
+     [
+      "e",
+      "ref",
+      "ix_평가_항목등급",
+      89
+     ],
+     [
+      "h",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 0,
+    "평균_ms": 1.2,
+    "최소_ms": 1.1,
+    "최대_ms": 1.7
+   },
+   "B": {
+    "병원 접근": [
+     [
+      "h",
+      "range",
+      "sx_병원_위치",
+      707
+     ],
+     [
+      "e",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 0,
+    "평균_ms": 31.9,
+    "최소_ms": 30.5,
+    "최대_ms": 33.5
+   }
+  },
+  {
+   "시군구": "목포시",
+   "반경_km": 100.0,
+   "A": {
+    "병원 접근": [
+     [
+      "e",
+      "ref",
+      "ix_평가_항목등급",
+      89
+     ],
+     [
+      "h",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 3,
+    "평균_ms": 1.4,
+    "최소_ms": 1.3,
+    "최대_ms": 1.5
+   },
+   "B": {
+    "병원 접근": [
+     [
+      "h",
+      "range",
+      "sx_병원_위치",
+      3278
+     ],
+     [
+      "e",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 3,
+    "평균_ms": 80.2,
+    "최소_ms": 72.6,
+    "최대_ms": 91.4
+   }
+  },
+  {
+   "시군구": "강남구",
+   "반경_km": 1.0,
+   "A": {
+    "병원 접근": [
+     [
+      "e",
+      "ref",
+      "ix_평가_항목등급",
+      89
+     ],
+     [
+      "h",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 0,
+    "평균_ms": 1.2,
+    "최소_ms": 1.0,
+    "최대_ms": 1.2
+   },
+   "B": {
+    "병원 접근": [
+     [
+      "h",
+      "range",
+      "sx_병원_위치",
+      9
+     ],
+     [
+      "e",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 0,
+    "평균_ms": 7.4,
+    "최소_ms": 7.2,
+    "최대_ms": 7.5
+   }
+  },
+  {
+   "시군구": "강남구",
+   "반경_km": 10.0,
+   "A": {
+    "병원 접근": [
+     [
+      "e",
+      "ref",
+      "ix_평가_항목등급",
+      89
+     ],
+     [
+      "h",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 17,
+    "평균_ms": 2.7,
+    "최소_ms": 2.7,
+    "최대_ms": 2.8
+   },
+   "B": {
+    "병원 접근": [
+     [
+      "h",
+      "range",
+      "sx_병원_위치",
+      826
+     ],
+     [
+      "e",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 17,
+    "평균_ms": 208.3,
+    "최소_ms": 204.3,
+    "최대_ms": 215.0
+   }
+  },
+  {
+   "시군구": "강남구",
+   "반경_km": 50.0,
+   "A": {
+    "병원 접근": [
+     [
+      "e",
+      "ref",
+      "ix_평가_항목등급",
+      89
+     ],
+     [
+      "h",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 20,
+    "평균_ms": 4.6,
+    "최소_ms": 4.2,
+    "최대_ms": 4.9
+   },
+   "B": {
+    "병원 접근": [
+     [
+      "h",
+      "range",
+      "sx_병원_위치",
+      14764
+     ],
+     [
+      "e",
+      "eq_ref",
+      "PRIMARY",
+      1
+     ]
+    ],
+    "결과행수": 20,
+    "평균_ms": 577.2,
+    "최소_ms": 528.8,
+    "최대_ms": 625.9
+   }
+  }
+ ],
+ "용량": [
+  {
+   "테이블": "간호등급유형",
+   "레코드수": 6,
+   "평균레코드_B": 2730,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.0
+  },
+  {
+   "테이블": "관심병원",
+   "레코드수": 0,
+   "평균레코드_B": 0,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "병원",
+   "레코드수": 79891,
+   "평균레코드_B": 511,
+   "데이터_MB": 36.77,
+   "인덱스_MB": 24.19
+  },
+  {
+   "테이블": "병원_간호등급",
+   "레코드수": 12722,
+   "평균레코드_B": 343,
+   "데이터_MB": 3.52,
+   "인덱스_MB": 2.52
+  },
+  {
+   "테이블": "병원_장비",
+   "레코드수": 63455,
+   "평균레코드_B": 280,
+   "데이터_MB": 15.64,
+   "인덱스_MB": 9.58
+  },
+  {
+   "테이블": "병원_진료과목",
+   "레코드수": 435636,
+   "평균레코드_B": 204,
+   "데이터_MB": 109.0,
+   "인덱스_MB": 64.98
+  },
+  {
+   "테이블": "병원_평가",
+   "레코드수": 166524,
+   "평균레코드_B": 243,
+   "데이터_MB": 40.77,
+   "인덱스_MB": 42.27
+  },
+  {
+   "테이블": "병원품질점수",
+   "레코드수": 374,
+   "평균레코드_B": 306,
+   "데이터_MB": 0.11,
+   "인덱스_MB": 0.0
+  },
+  {
+   "테이블": "비교기준병원",
+   "레코드수": 5,
+   "평균레코드_B": 3276,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "사용자",
+   "레코드수": 3,
+   "평균레코드_B": 5461,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "상병",
+   "레코드수": 15,
+   "평균레코드_B": 1092,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "시군구",
+   "레코드수": 257,
+   "평균레코드_B": 63,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.03
+  },
+  {
+   "테이블": "시도",
+   "레코드수": 17,
+   "평균레코드_B": 963,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "인구",
+   "레코드수": 0,
+   "평균레코드_B": 0,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.0
+  },
+  {
+   "테이블": "장비",
+   "레코드수": 12,
+   "평균레코드_B": 1365,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "종별",
+   "레코드수": 15,
+   "평균레코드_B": 1092,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.0
+  },
+  {
+   "테이블": "진료과목",
+   "레코드수": 47,
+   "평균레코드_B": 348,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "질병통계",
+   "레코드수": 1275,
+   "평균레코드_B": 115,
+   "데이터_MB": 0.14,
+   "인덱스_MB": 0.05
+  },
+  {
+   "테이블": "질병통계_전국",
+   "레코드수": 75,
+   "평균레코드_B": 218,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.0
+  },
+  {
+   "테이블": "평가항목",
+   "레코드수": 22,
+   "평균레코드_B": 744,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "평가항목_필요과목",
+   "레코드수": 22,
+   "평균레코드_B": 744,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "평가항목_필요장비",
+   "레코드수": 7,
+   "평균레코드_B": 2340,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  },
+  {
+   "테이블": "품질모델_항목",
+   "레코드수": 19,
+   "평균레코드_B": 862,
+   "데이터_MB": 0.02,
+   "인덱스_MB": 0.02
+  }
+ ],
+ "끝상태": [
+  {
+   "t": "병원",
+   "i": "sx_병원_위치",
+   "v": "YES"
+  },
+  {
+   "t": "병원_평가",
+   "i": "ix_평가_항목등급",
+   "v": "YES"
+  }
+ ],
+ "추가측정": {
+  "항목별_공간인덱스_비교(강남구 10km)": {
+   "09": {
+    "A": {
+     "평균_ms": 102.4,
+     "최소_ms": 100.9,
+     "최대_ms": 103.6
+    },
+    "B": {
+     "평균_ms": 196.2,
+     "최소_ms": 195.5,
+     "최대_ms": 197.0
+    },
+    "결과행수": 20
+   },
+   "20": {
+    "A": {
+     "평균_ms": 1.9,
+     "최소_ms": 1.6,
+     "최대_ms": 2.3
+    },
+    "B": {
+     "평균_ms": 149.8,
+     "최소_ms": 148.6,
+     "최대_ms": 150.5
+    },
+    "결과행수": 13
+   }
+  },
+  "region_stats": {
+   "16": {
+    "평균_ms": 4184.7,
+    "최소_ms": 4178.8,
+    "최대_ms": 4192.4
+   },
+   "17": {
+    "평균_ms": 1541.0,
+    "최소_ms": 1528.9,
+    "최대_ms": 1571.7
+   },
+   "24": {
+    "평균_ms": 5842.9,
+    "최소_ms": 5727.3,
+    "최대_ms": 6160.4
+   }
+  }
+ }
+}
