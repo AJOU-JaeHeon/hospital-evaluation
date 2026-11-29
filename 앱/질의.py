@@ -3,6 +3,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
+import numpy as np
 import pymysql
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,6 +17,8 @@ __all__ = [
     "distance_km", "list_items", "list_sido", "list_sggu", "find_top_hospitals",
     "near_big5_level", "scatter_points", "pareto_front", "hospital_detail",
     "region_stats", "list_users", "add_favorite", "remove_favorite", "list_favorites",
+    "dashboard_summary", "sido_first_grade_counts", "type_distribution", "score_histogram",
+    "hidden_hospitals",
 ]
 
 DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
@@ -156,3 +159,34 @@ def list_favorites(conn, 사용자번호: int) -> list:
 
 def list_users(conn) -> list:
     return _rows(query(conn, _sql("5_사용자")))
+
+
+def dashboard_summary(conn) -> dict:
+    """홈 화면의 요약 카드와 데이터 현황. 숫자는 모두 DB에서 센다."""
+    r = _rows(query(conn, _sql("6_현황요약"), {"모델버전": MODEL_VERSION}))[0]
+    lo, hi = r.pop("질병통계_최소연도"), r.pop("질병통계_최대연도")
+    r["질병통계_연도범위"] = None if lo is None else (int(lo), int(hi))
+    r["모델버전"] = MODEL_VERSION
+    return r
+
+
+def sido_first_grade_counts(conn, 항목코드: str) -> list:
+    return _rows(query(conn, _sql("6_시도별_1등급"), {"항목코드": 항목코드}))
+
+
+def type_distribution(conn) -> list:
+    return _rows(query(conn, _sql("6_종별분포")))
+
+
+def score_histogram(conn, bins: int = 20) -> dict:
+    """저장된 축소점수를 그대로 구간으로 센다(변환·순위화 없음). 빅5 점수는 따로 돌려준다."""
+    rows = _rows(query(conn, _sql("6_점수분포"), {"모델버전": MODEL_VERSION}))
+    big5 = [{"병원명": r["병원명"], "축소점수": r["축소점수"]} for r in rows if r["빅5"]]
+    if not rows:
+        return {"구간경계": [], "병원수": [], "빅5점수": big5}
+    counts, edges = np.histogram([r["축소점수"] for r in rows], bins=bins)
+    return {"구간경계": [float(e) for e in edges], "병원수": [int(c) for c in counts], "빅5점수": big5}
+
+
+def hidden_hospitals(conn, limit: int = 10) -> list:
+    return _rows(query(conn, _sql("6_숨은우수목록"), {"모델버전": MODEL_VERSION, "limit": limit}))
