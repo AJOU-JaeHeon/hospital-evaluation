@@ -63,3 +63,14 @@ def pick_sggu(conn, list_sido, list_sggu):
     code = st.selectbox("시군구", codes, key="시군구",
                         format_func={r["시군구코드"]: r["시군구명"] for r in sggu}.get)
     return code, next(r for r in sggu if r["시군구코드"] == code)
+
+
+def find_sggu_by_name(conn, name, list_sido, list_sggu):
+    """'울산 동구', '목포시'처럼 이름으로 시군구를 찾는다. (시도 행, 시군구 행)을 돌려주고 없으면 (None, None).
+    공백은 무시하고, 시군구명 자체 또는 시도명+시군구명이 이름과 같으면 맞는 것으로 본다."""
+    want = name.replace(" ", "")
+    for s in list_sido(conn):
+        for g in list_sggu(conn, s["시도코드"]):
+            if want in (g["시군구명"], s["시도명"] + g["시군구명"]):
+                return s, g
+    return None, None
