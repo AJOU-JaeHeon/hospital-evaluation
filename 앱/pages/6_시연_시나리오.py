@@ -35,7 +35,11 @@ def go(page, state, missing):
     if missing:
         st.info(f"{missing}을(를) 찾을 수 없어 이동하지 않았습니다")
         return
-    st.session_state.update(state)
+    for k, v in state.items():
+        if v is None:  # None을 넣으면 selectbox가 빈칸으로 보인다. 키를 지워 기본값(전체)으로 돌린다
+            st.session_state.pop(k, None)
+        else:
+            st.session_state[k] = v
     st.switch_page(page)
 
 
