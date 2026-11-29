@@ -95,3 +95,22 @@ def test_missing_key_message(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "load_dotenv", lambda *a, **k: None)
     with pytest.raises(RuntimeError, match="DATA_GO_KR_SERVICE_KEY가 .env에 없다"):
         m.fetch_population("202609", session=FakeSession(_handler), out_dir=tmp_path, sleep=lambda s: None)
+
+
+def _real_payload(items, code="0"):
+    """2026-11-29 실제 응답 형태: Response > head, items (body 없음)."""
+    return {"Response": {"head": {"resultCode": code, "resultMsg": "NORMAL_SERVICE", "pageNo": "1",
+                                  "numOfRows": "100", "totalCount": str(len(items))},
+                         "items": {"item": items}}}
+
+
+def test_real_response_shape(tmp_path, monkeypatch):
+    def handler(params):
+        if params["lv"] == 1:
+            return _real_payload([_item("1100000000", "서울특별시", ""), _item("2600000000", "부산광역시", "")])
+        if params["admmCd"].startswith("11"):
+            return _real_payload([_item("1111000000", "서울특별시", "종로구")])
+        return _real_payload([_item("2611000000", "부산광역시", "중구")])
+    sess, (sgg, sido) = _run(handler, tmp_path, monkeypatch)
+    assert len(sido) == 2 and list(sgg["sggNm"]) == ["종로구", "중구"]
+    assert m.SKIPPED == []

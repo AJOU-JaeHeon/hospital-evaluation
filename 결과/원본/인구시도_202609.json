@@ -1,0 +1,130 @@
+[
+ {
+  "admmCd": "1100000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "",
+  "totNmprCnt": "9279861",
+  "hhCnt": "4524905",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1200000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "",
+  "totNmprCnt": "3154398",
+  "hhCnt": "1579246",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2600000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "",
+  "totNmprCnt": "3228188",
+  "hhCnt": "1583244",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2700000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "",
+  "totNmprCnt": "2345828",
+  "hhCnt": "1123626",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2800000000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "",
+  "totNmprCnt": "3068328",
+  "hhCnt": "1420062",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3000000000",
+  "ctpvNm": "대전광역시",
+  "sggNm": "",
+  "totNmprCnt": "1443122",
+  "hhCnt": "707002",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3100000000",
+  "ctpvNm": "울산광역시",
+  "sggNm": "",
+  "totNmprCnt": "1086077",
+  "hhCnt": "502539",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3600000000",
+  "ctpvNm": "세종특별자치시",
+  "sggNm": "",
+  "totNmprCnt": "390585",
+  "hhCnt": "165887",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4100000000",
+  "ctpvNm": "경기도",
+  "sggNm": "",
+  "totNmprCnt": "13777186",
+  "hhCnt": "6191729",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5100000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "",
+  "totNmprCnt": "1506701",
+  "hhCnt": "776594",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4300000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "",
+  "totNmprCnt": "1601942",
+  "hhCnt": "809354",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4400000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "",
+  "totNmprCnt": "2139558",
+  "hhCnt": "1073853",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5200000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "",
+  "totNmprCnt": "1716229",
+  "hhCnt": "874457",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4700000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "",
+  "totNmprCnt": "2491506",
+  "hhCnt": "1304123",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4800000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "",
+  "totNmprCnt": "3190549",
+  "hhCnt": "1559208",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5000000000",
+  "ctpvNm": "제주특별자치도",
+  "sggNm": "",
+  "totNmprCnt": "662373",
+  "hhCnt": "317887",
+  "statsYm": "202609"
+ }
+]

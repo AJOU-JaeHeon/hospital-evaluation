@@ -26,8 +26,8 @@ URL = "https://apis.data.go.kr/1741000/admmPpltnHhStus/selectAdmmPpltnHhStus"
 RAW_DIR = ROOT / "결과" / "원본"
 COLUMNS = ["admmCd", "ctpvNm", "sggNm", "totNmprCnt", "hhCnt", "statsYm"]
 
-# 정상 결과 코드. 가정: "00". 첫 실제 호출에서 resultCode 값을 확인해 맞춘다(미확인).
-NORMAL_CODES = {"00"}
+# 정상 결과 코드. 2026-11-29 첫 실제 호출에서 "0"(NORMAL_SERVICE)을 확인했다. "00"은 문서상 값.
+NORMAL_CODES = {"0", "00"}
 # 시도 코드 앞 두 자리. lv=1 한 번으로 시도가 다 오지 않을 때만 쓴다(2026-10 확인용 표본 기준).
 # 광주·전남이 나뉜 달이면 29, 46도 시도해야 한다.
 SIDO_PREFIXES = ["11", "12", "26", "27", "28", "30", "31", "36", "41", "43", "44", "47", "48",
@@ -56,15 +56,24 @@ def _read_key() -> str:
 def _call(session, key: str, **extra) -> tuple[str, list[dict], int]:
     """한 번 호출해 (결과코드, 행 목록, totalCount)를 돌려준다. 네트워크는 session.get 한 곳뿐."""
     params = {"serviceKey": key, "type": "JSON", "numOfRows": 100, "regSeCd": 1} | extra
-    try:
-        resp = session.get(URL, params=params, timeout=30)
-        resp.raise_for_status()
-        data = resp.json()
-    except requests.RequestException as e:
-        raise RuntimeError(mask_key(str(e), key)) from None
-    r = data.get("response", {})
-    code = str(r.get("header", {}).get("resultCode", ""))
-    body = r.get("body") or {}
+    for attempt in range(3):  # 2026-11-29 첫 실행에서 읽기 시간 초과가 한 번 났다. 세 번까지 다시 부른다.
+        try:
+            resp = session.get(URL, params=params, timeout=30)
+            resp.raise_for_status()
+            data = resp.json()
+            break
+        except requests.RequestException as e:
+            if attempt == 2:
+                raise RuntimeError(mask_key(str(e), key)) from None
+    if "Response" in data:  # 2026-11-29 실제 응답: Response > head(resultCode, totalCount), items
+        r = data["Response"]
+        head = r.get("head") or {}
+        code = str(head.get("resultCode", ""))
+        body = {"items": r.get("items"), "totalCount": head.get("totalCount")}
+    else:  # 문서상 형태: response > header, body
+        r = data.get("response", {})
+        code = str(r.get("header", {}).get("resultCode", ""))
+        body = r.get("body") or {}
     items = body.get("items")
     item = items.get("item") if isinstance(items, dict) else None
     if item is None:

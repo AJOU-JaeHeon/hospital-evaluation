@@ -1,0 +1,2154 @@
+[
+ {
+  "admmCd": "1111000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "종로구",
+  "totNmprCnt": "135842",
+  "hhCnt": "72446",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1114000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "중구",
+  "totNmprCnt": "117205",
+  "hhCnt": "63743",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1117000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "용산구",
+  "totNmprCnt": "199192",
+  "hhCnt": "101845",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1120000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "성동구",
+  "totNmprCnt": "274047",
+  "hhCnt": "133689",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1121500000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "광진구",
+  "totNmprCnt": "330589",
+  "hhCnt": "172211",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1123000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "동대문구",
+  "totNmprCnt": "353511",
+  "hhCnt": "181376",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1126000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "중랑구",
+  "totNmprCnt": "376951",
+  "hhCnt": "191057",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1129000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "성북구",
+  "totNmprCnt": "420993",
+  "hhCnt": "199708",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1130500000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "강북구",
+  "totNmprCnt": "277307",
+  "hhCnt": "142689",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1132000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "도봉구",
+  "totNmprCnt": "297772",
+  "hhCnt": "139228",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1135000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "노원구",
+  "totNmprCnt": "479643",
+  "hhCnt": "217306",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1138000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "은평구",
+  "totNmprCnt": "452390",
+  "hhCnt": "214972",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1141000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "서대문구",
+  "totNmprCnt": "299254",
+  "hhCnt": "147139",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1144000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "마포구",
+  "totNmprCnt": "355806",
+  "hhCnt": "180484",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1147000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "양천구",
+  "totNmprCnt": "419688",
+  "hhCnt": "178694",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1150000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "강서구",
+  "totNmprCnt": "547960",
+  "hhCnt": "274904",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1153000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "구로구",
+  "totNmprCnt": "382163",
+  "hhCnt": "185390",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1154500000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "금천구",
+  "totNmprCnt": "222430",
+  "hhCnt": "122345",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1156000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "영등포구",
+  "totNmprCnt": "371156",
+  "hhCnt": "193476",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1159000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "동작구",
+  "totNmprCnt": "370341",
+  "hhCnt": "187291",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1162000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "관악구",
+  "totNmprCnt": "477073",
+  "hhCnt": "291409",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1165000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "서초구",
+  "totNmprCnt": "420794",
+  "hhCnt": "176375",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1168000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "강남구",
+  "totNmprCnt": "551907",
+  "hhCnt": "244802",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1171000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "송파구",
+  "totNmprCnt": "648138",
+  "hhCnt": "289024",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1174000000",
+  "ctpvNm": "서울특별시",
+  "sggNm": "강동구",
+  "totNmprCnt": "497709",
+  "hhCnt": "223302",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1211000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "목포시",
+  "totNmprCnt": "198797",
+  "hhCnt": "102492",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1213000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "여수시",
+  "totNmprCnt": "259570",
+  "hhCnt": "127117",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1215000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "순천시",
+  "totNmprCnt": "273175",
+  "hhCnt": "128011",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1217000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "나주시",
+  "totNmprCnt": "116743",
+  "hhCnt": "60232",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1219000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "광양시",
+  "totNmprCnt": "156147",
+  "hhCnt": "74408",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1221000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "동구",
+  "totNmprCnt": "105222",
+  "hhCnt": "55722",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1224000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "서구",
+  "totNmprCnt": "274282",
+  "hhCnt": "133991",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1227000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "남구",
+  "totNmprCnt": "204825",
+  "hhCnt": "96154",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1230000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "북구",
+  "totNmprCnt": "416528",
+  "hhCnt": "203871",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1233000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "광산구",
+  "totNmprCnt": "382461",
+  "hhCnt": "173234",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1271000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "담양군",
+  "totNmprCnt": "43778",
+  "hhCnt": "23771",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1272000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "곡성군",
+  "totNmprCnt": "27725",
+  "hhCnt": "16176",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1273000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "구례군",
+  "totNmprCnt": "24653",
+  "hhCnt": "13871",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1274000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "고흥군",
+  "totNmprCnt": "59034",
+  "hhCnt": "35122",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1275000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "보성군",
+  "totNmprCnt": "38243",
+  "hhCnt": "22270",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1276000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "화순군",
+  "totNmprCnt": "59793",
+  "hhCnt": "31621",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1277000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "장흥군",
+  "totNmprCnt": "33845",
+  "hhCnt": "19636",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1278000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "강진군",
+  "totNmprCnt": "31574",
+  "hhCnt": "18090",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1279000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "해남군",
+  "totNmprCnt": "61816",
+  "hhCnt": "34481",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1280000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "영암군",
+  "totNmprCnt": "49943",
+  "hhCnt": "28486",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1281000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "무안군",
+  "totNmprCnt": "95516",
+  "hhCnt": "46622",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1282000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "함평군",
+  "totNmprCnt": "29851",
+  "hhCnt": "17878",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1283000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "영광군",
+  "totNmprCnt": "53608",
+  "hhCnt": "28538",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1284000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "장성군",
+  "totNmprCnt": "43103",
+  "hhCnt": "23654",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1285000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "완도군",
+  "totNmprCnt": "44029",
+  "hhCnt": "24916",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1286000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "진도군",
+  "totNmprCnt": "27764",
+  "hhCnt": "16335",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "1287000000",
+  "ctpvNm": "전남광주통합특별시",
+  "sggNm": "신안군",
+  "totNmprCnt": "42373",
+  "hhCnt": "22547",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2611000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "중구",
+  "totNmprCnt": "36010",
+  "hhCnt": "23236",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2614000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "서구",
+  "totNmprCnt": "100738",
+  "hhCnt": "53312",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2617000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "동구",
+  "totNmprCnt": "82988",
+  "hhCnt": "46241",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2620000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "영도구",
+  "totNmprCnt": "99959",
+  "hhCnt": "53097",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2623000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "부산진구",
+  "totNmprCnt": "363992",
+  "hhCnt": "189483",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2626000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "동래구",
+  "totNmprCnt": "270259",
+  "hhCnt": "122431",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2629000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "남구",
+  "totNmprCnt": "254990",
+  "hhCnt": "122211",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2632000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "북구",
+  "totNmprCnt": "260063",
+  "hhCnt": "122225",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2635000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "해운대구",
+  "totNmprCnt": "369448",
+  "hhCnt": "169976",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2638000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "사하구",
+  "totNmprCnt": "280853",
+  "hhCnt": "139035",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2641000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "금정구",
+  "totNmprCnt": "205257",
+  "hhCnt": "105412",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2644000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "강서구",
+  "totNmprCnt": "155165",
+  "hhCnt": "67254",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2647000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "연제구",
+  "totNmprCnt": "211692",
+  "hhCnt": "101159",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2650000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "수영구",
+  "totNmprCnt": "169566",
+  "hhCnt": "88619",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2653000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "사상구",
+  "totNmprCnt": "191631",
+  "hhCnt": "98594",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2671000000",
+  "ctpvNm": "부산광역시",
+  "sggNm": "기장군",
+  "totNmprCnt": "175577",
+  "hhCnt": "80959",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2711000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "중구",
+  "totNmprCnt": "102082",
+  "hhCnt": "51279",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2714000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "동구",
+  "totNmprCnt": "338592",
+  "hhCnt": "166940",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2717000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "서구",
+  "totNmprCnt": "163197",
+  "hhCnt": "85693",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2720000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "남구",
+  "totNmprCnt": "141804",
+  "hhCnt": "79270",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2723000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "북구",
+  "totNmprCnt": "406186",
+  "hhCnt": "194547",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2726000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "수성구",
+  "totNmprCnt": "407572",
+  "hhCnt": "178111",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2729000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "달서구",
+  "totNmprCnt": "512374",
+  "hhCnt": "240343",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2771000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "달성군",
+  "totNmprCnt": "251589",
+  "hhCnt": "113922",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2772000000",
+  "ctpvNm": "대구광역시",
+  "sggNm": "군위군",
+  "totNmprCnt": "22432",
+  "hhCnt": "13521",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2812500000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "제물포구",
+  "totNmprCnt": "99174",
+  "hhCnt": "51419",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2815500000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "영종구",
+  "totNmprCnt": "139382",
+  "hhCnt": "67950",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2817700000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "미추홀구",
+  "totNmprCnt": "419583",
+  "hhCnt": "208247",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2818500000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "연수구",
+  "totNmprCnt": "410511",
+  "hhCnt": "169636",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2820000000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "남동구",
+  "totNmprCnt": "478372",
+  "hhCnt": "227765",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2823700000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "부평구",
+  "totNmprCnt": "487060",
+  "hhCnt": "226872",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2824500000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "계양구",
+  "totNmprCnt": "275766",
+  "hhCnt": "129449",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2827500000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "서해구",
+  "totNmprCnt": "392114",
+  "hhCnt": "176353",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2829000000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "검단구",
+  "totNmprCnt": "277639",
+  "hhCnt": "113858",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2871000000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "강화군",
+  "totNmprCnt": "69469",
+  "hhCnt": "36333",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "2872000000",
+  "ctpvNm": "인천광역시",
+  "sggNm": "옹진군",
+  "totNmprCnt": "19258",
+  "hhCnt": "12180",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3011000000",
+  "ctpvNm": "대전광역시",
+  "sggNm": "동구",
+  "totNmprCnt": "217857",
+  "hhCnt": "114026",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3014000000",
+  "ctpvNm": "대전광역시",
+  "sggNm": "중구",
+  "totNmprCnt": "223474",
+  "hhCnt": "109918",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3017000000",
+  "ctpvNm": "대전광역시",
+  "sggNm": "서구",
+  "totNmprCnt": "464189",
+  "hhCnt": "225589",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3020000000",
+  "ctpvNm": "대전광역시",
+  "sggNm": "유성구",
+  "totNmprCnt": "374328",
+  "hhCnt": "176361",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3023000000",
+  "ctpvNm": "대전광역시",
+  "sggNm": "대덕구",
+  "totNmprCnt": "163274",
+  "hhCnt": "81108",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3111000000",
+  "ctpvNm": "울산광역시",
+  "sggNm": "중구",
+  "totNmprCnt": "202430",
+  "hhCnt": "95171",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3114000000",
+  "ctpvNm": "울산광역시",
+  "sggNm": "남구",
+  "totNmprCnt": "304783",
+  "hhCnt": "144555",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3117000000",
+  "ctpvNm": "울산광역시",
+  "sggNm": "동구",
+  "totNmprCnt": "147352",
+  "hhCnt": "68506",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3120000000",
+  "ctpvNm": "울산광역시",
+  "sggNm": "북구",
+  "totNmprCnt": "213305",
+  "hhCnt": "90568",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3171000000",
+  "ctpvNm": "울산광역시",
+  "sggNm": "울주군",
+  "totNmprCnt": "218207",
+  "hhCnt": "103739",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "3611000000",
+  "ctpvNm": "세종특별자치시",
+  "sggNm": "",
+  "totNmprCnt": "390585",
+  "hhCnt": "165887",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4111000000",
+  "ctpvNm": "경기도",
+  "sggNm": "수원시",
+  "totNmprCnt": "1186308",
+  "hhCnt": "546855",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4111100000",
+  "ctpvNm": "경기도",
+  "sggNm": "수원시 장안구",
+  "totNmprCnt": "269649",
+  "hhCnt": "123215",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4111300000",
+  "ctpvNm": "경기도",
+  "sggNm": "수원시 권선구",
+  "totNmprCnt": "362344",
+  "hhCnt": "167733",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4111500000",
+  "ctpvNm": "경기도",
+  "sggNm": "수원시 팔달구",
+  "totNmprCnt": "193050",
+  "hhCnt": "99053",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4111700000",
+  "ctpvNm": "경기도",
+  "sggNm": "수원시 영통구",
+  "totNmprCnt": "361265",
+  "hhCnt": "156854",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4113000000",
+  "ctpvNm": "경기도",
+  "sggNm": "성남시",
+  "totNmprCnt": "899160",
+  "hhCnt": "407918",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4113100000",
+  "ctpvNm": "경기도",
+  "sggNm": "성남시 수정구",
+  "totNmprCnt": "234884",
+  "hhCnt": "117604",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4113300000",
+  "ctpvNm": "경기도",
+  "sggNm": "성남시 중원구",
+  "totNmprCnt": "197688",
+  "hhCnt": "97711",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4113500000",
+  "ctpvNm": "경기도",
+  "sggNm": "성남시 분당구",
+  "totNmprCnt": "466588",
+  "hhCnt": "192603",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4115000000",
+  "ctpvNm": "경기도",
+  "sggNm": "의정부시",
+  "totNmprCnt": "462008",
+  "hhCnt": "214269",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4117000000",
+  "ctpvNm": "경기도",
+  "sggNm": "안양시",
+  "totNmprCnt": "562140",
+  "hhCnt": "241372",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4117100000",
+  "ctpvNm": "경기도",
+  "sggNm": "안양시 만안구",
+  "totNmprCnt": "234173",
+  "hhCnt": "106721",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4117300000",
+  "ctpvNm": "경기도",
+  "sggNm": "안양시 동안구",
+  "totNmprCnt": "327967",
+  "hhCnt": "134651",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4119000000",
+  "ctpvNm": "경기도",
+  "sggNm": "부천시",
+  "totNmprCnt": "753731",
+  "hhCnt": "344196",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4119200000",
+  "ctpvNm": "경기도",
+  "sggNm": "부천시 원미구",
+  "totNmprCnt": "381347",
+  "hhCnt": "174915",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4119400000",
+  "ctpvNm": "경기도",
+  "sggNm": "부천시 소사구",
+  "totNmprCnt": "224006",
+  "hhCnt": "99086",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4119600000",
+  "ctpvNm": "경기도",
+  "sggNm": "부천시 오정구",
+  "totNmprCnt": "148378",
+  "hhCnt": "70195",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4121000000",
+  "ctpvNm": "경기도",
+  "sggNm": "광명시",
+  "totNmprCnt": "303707",
+  "hhCnt": "128063",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4122000000",
+  "ctpvNm": "경기도",
+  "sggNm": "평택시",
+  "totNmprCnt": "624536",
+  "hhCnt": "302078",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4125000000",
+  "ctpvNm": "경기도",
+  "sggNm": "동두천시",
+  "totNmprCnt": "86135",
+  "hhCnt": "43885",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4127000000",
+  "ctpvNm": "경기도",
+  "sggNm": "안산시",
+  "totNmprCnt": "608343",
+  "hhCnt": "289639",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4127100000",
+  "ctpvNm": "경기도",
+  "sggNm": "안산시 상록구",
+  "totNmprCnt": "320133",
+  "hhCnt": "152488",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4127300000",
+  "ctpvNm": "경기도",
+  "sggNm": "안산시 단원구",
+  "totNmprCnt": "288210",
+  "hhCnt": "137151",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4128000000",
+  "ctpvNm": "경기도",
+  "sggNm": "고양시",
+  "totNmprCnt": "1056532",
+  "hhCnt": "468585",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4128100000",
+  "ctpvNm": "경기도",
+  "sggNm": "고양시 덕양구",
+  "totNmprCnt": "482296",
+  "hhCnt": "219218",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4128500000",
+  "ctpvNm": "경기도",
+  "sggNm": "고양시 일산동구",
+  "totNmprCnt": "298247",
+  "hhCnt": "134667",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4128700000",
+  "ctpvNm": "경기도",
+  "sggNm": "고양시 일산서구",
+  "totNmprCnt": "275989",
+  "hhCnt": "114700",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4129000000",
+  "ctpvNm": "경기도",
+  "sggNm": "과천시",
+  "totNmprCnt": "81031",
+  "hhCnt": "29776",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4131000000",
+  "ctpvNm": "경기도",
+  "sggNm": "구리시",
+  "totNmprCnt": "188155",
+  "hhCnt": "83530",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4136000000",
+  "ctpvNm": "경기도",
+  "sggNm": "남양주시",
+  "totNmprCnt": "727066",
+  "hhCnt": "309610",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4137000000",
+  "ctpvNm": "경기도",
+  "sggNm": "오산시",
+  "totNmprCnt": "255729",
+  "hhCnt": "119131",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4139000000",
+  "ctpvNm": "경기도",
+  "sggNm": "시흥시",
+  "totNmprCnt": "515633",
+  "hhCnt": "232501",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4141000000",
+  "ctpvNm": "경기도",
+  "sggNm": "군포시",
+  "totNmprCnt": "248959",
+  "hhCnt": "111814",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4143000000",
+  "ctpvNm": "경기도",
+  "sggNm": "의왕시",
+  "totNmprCnt": "167093",
+  "hhCnt": "69261",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4145000000",
+  "ctpvNm": "경기도",
+  "sggNm": "하남시",
+  "totNmprCnt": "327373",
+  "hhCnt": "141015",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4146000000",
+  "ctpvNm": "경기도",
+  "sggNm": "용인시",
+  "totNmprCnt": "1090103",
+  "hhCnt": "450991",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4146100000",
+  "ctpvNm": "경기도",
+  "sggNm": "용인시 처인구",
+  "totNmprCnt": "287389",
+  "hhCnt": "132171",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4146300000",
+  "ctpvNm": "경기도",
+  "sggNm": "용인시 기흥구",
+  "totNmprCnt": "434239",
+  "hhCnt": "178101",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4146500000",
+  "ctpvNm": "경기도",
+  "sggNm": "용인시 수지구",
+  "totNmprCnt": "368475",
+  "hhCnt": "140719",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4148000000",
+  "ctpvNm": "경기도",
+  "sggNm": "파주시",
+  "totNmprCnt": "536640",
+  "hhCnt": "239161",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4150000000",
+  "ctpvNm": "경기도",
+  "sggNm": "이천시",
+  "totNmprCnt": "227007",
+  "hhCnt": "110966",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4155000000",
+  "ctpvNm": "경기도",
+  "sggNm": "안성시",
+  "totNmprCnt": "199288",
+  "hhCnt": "99345",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4157000000",
+  "ctpvNm": "경기도",
+  "sggNm": "김포시",
+  "totNmprCnt": "483599",
+  "hhCnt": "208158",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4159000000",
+  "ctpvNm": "경기도",
+  "sggNm": "화성시",
+  "totNmprCnt": "1001559",
+  "hhCnt": "434633",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4159100000",
+  "ctpvNm": "경기도",
+  "sggNm": "화성시 만세구",
+  "totNmprCnt": "234224",
+  "hhCnt": "116669",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4159300000",
+  "ctpvNm": "경기도",
+  "sggNm": "화성시 효행구",
+  "totNmprCnt": "161176",
+  "hhCnt": "72035",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4159500000",
+  "ctpvNm": "경기도",
+  "sggNm": "화성시 병점구",
+  "totNmprCnt": "175331",
+  "hhCnt": "75991",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4159700000",
+  "ctpvNm": "경기도",
+  "sggNm": "화성시 동탄구",
+  "totNmprCnt": "430828",
+  "hhCnt": "169938",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4161000000",
+  "ctpvNm": "경기도",
+  "sggNm": "광주시",
+  "totNmprCnt": "401476",
+  "hhCnt": "178872",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4163000000",
+  "ctpvNm": "경기도",
+  "sggNm": "양주시",
+  "totNmprCnt": "298139",
+  "hhCnt": "133931",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4165000000",
+  "ctpvNm": "경기도",
+  "sggNm": "포천시",
+  "totNmprCnt": "140366",
+  "hhCnt": "74532",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4167000000",
+  "ctpvNm": "경기도",
+  "sggNm": "여주시",
+  "totNmprCnt": "113202",
+  "hhCnt": "57199",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4180000000",
+  "ctpvNm": "경기도",
+  "sggNm": "연천군",
+  "totNmprCnt": "43195",
+  "hhCnt": "23016",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4182000000",
+  "ctpvNm": "경기도",
+  "sggNm": "가평군",
+  "totNmprCnt": "61954",
+  "hhCnt": "33326",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4183000000",
+  "ctpvNm": "경기도",
+  "sggNm": "양평군",
+  "totNmprCnt": "127019",
+  "hhCnt": "64101",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5111000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "춘천시",
+  "totNmprCnt": "284801",
+  "hhCnt": "139667",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5113000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "원주시",
+  "totNmprCnt": "365634",
+  "hhCnt": "179243",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5115000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "강릉시",
+  "totNmprCnt": "205547",
+  "hhCnt": "106098",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5117000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "동해시",
+  "totNmprCnt": "85445",
+  "hhCnt": "43573",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5119000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "태백시",
+  "totNmprCnt": "36642",
+  "hhCnt": "20125",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5121000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "속초시",
+  "totNmprCnt": "78735",
+  "hhCnt": "41071",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5123000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "삼척시",
+  "totNmprCnt": "60057",
+  "hhCnt": "33423",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5172000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "홍천군",
+  "totNmprCnt": "65764",
+  "hhCnt": "35112",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5173000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "횡성군",
+  "totNmprCnt": "45417",
+  "hhCnt": "24175",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5175000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "영월군",
+  "totNmprCnt": "35570",
+  "hhCnt": "20705",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5176000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "평창군",
+  "totNmprCnt": "39854",
+  "hhCnt": "22285",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5177000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "정선군",
+  "totNmprCnt": "35137",
+  "hhCnt": "20514",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5178000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "철원군",
+  "totNmprCnt": "39593",
+  "hhCnt": "20281",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5179000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "화천군",
+  "totNmprCnt": "23023",
+  "hhCnt": "12444",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5180000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "양구군",
+  "totNmprCnt": "20322",
+  "hhCnt": "10479",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5181000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "인제군",
+  "totNmprCnt": "30636",
+  "hhCnt": "16622",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5182000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "고성군",
+  "totNmprCnt": "27203",
+  "hhCnt": "15628",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5183000000",
+  "ctpvNm": "강원특별자치도",
+  "sggNm": "양양군",
+  "totNmprCnt": "27321",
+  "hhCnt": "15149",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4311000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "청주시",
+  "totNmprCnt": "860937",
+  "hhCnt": "415906",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4311100000",
+  "ctpvNm": "충청북도",
+  "sggNm": "청주시 상당구",
+  "totNmprCnt": "192384",
+  "hhCnt": "89428",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4311200000",
+  "ctpvNm": "충청북도",
+  "sggNm": "청주시 서원구",
+  "totNmprCnt": "187520",
+  "hhCnt": "92574",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4311300000",
+  "ctpvNm": "충청북도",
+  "sggNm": "청주시 흥덕구",
+  "totNmprCnt": "295522",
+  "hhCnt": "142859",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4311400000",
+  "ctpvNm": "충청북도",
+  "sggNm": "청주시 청원구",
+  "totNmprCnt": "185511",
+  "hhCnt": "91045",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4313000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "충주시",
+  "totNmprCnt": "205581",
+  "hhCnt": "105369",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4315000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "제천시",
+  "totNmprCnt": "127880",
+  "hhCnt": "67211",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4372000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "보은군",
+  "totNmprCnt": "31566",
+  "hhCnt": "17518",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4373000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "옥천군",
+  "totNmprCnt": "50775",
+  "hhCnt": "26767",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4374000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "영동군",
+  "totNmprCnt": "43080",
+  "hhCnt": "23960",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4374500000",
+  "ctpvNm": "충청북도",
+  "sggNm": "증평군",
+  "totNmprCnt": "36769",
+  "hhCnt": "19207",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4375000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "진천군",
+  "totNmprCnt": "85620",
+  "hhCnt": "43479",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4376000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "괴산군",
+  "totNmprCnt": "37074",
+  "hhCnt": "22065",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4377000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "음성군",
+  "totNmprCnt": "96203",
+  "hhCnt": "52696",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4380000000",
+  "ctpvNm": "충청북도",
+  "sggNm": "단양군",
+  "totNmprCnt": "26457",
+  "hhCnt": "15176",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4413000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "천안시",
+  "totNmprCnt": "666700",
+  "hhCnt": "322739",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4413100000",
+  "ctpvNm": "충청남도",
+  "sggNm": "천안시 동남구",
+  "totNmprCnt": "263920",
+  "hhCnt": "129889",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4413300000",
+  "ctpvNm": "충청남도",
+  "sggNm": "천안시 서북구",
+  "totNmprCnt": "402780",
+  "hhCnt": "192850",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4415000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "공주시",
+  "totNmprCnt": "99424",
+  "hhCnt": "53977",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4418000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "보령시",
+  "totNmprCnt": "90916",
+  "hhCnt": "48906",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4420000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "아산시",
+  "totNmprCnt": "366594",
+  "hhCnt": "172774",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4421000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "서산시",
+  "totNmprCnt": "170634",
+  "hhCnt": "84274",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4423000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "논산시",
+  "totNmprCnt": "105661",
+  "hhCnt": "56880",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4425000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "계룡시",
+  "totNmprCnt": "45915",
+  "hhCnt": "19710",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4427000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "당진시",
+  "totNmprCnt": "172300",
+  "hhCnt": "86915",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4471000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "금산군",
+  "totNmprCnt": "48684",
+  "hhCnt": "26733",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4476000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "부여군",
+  "totNmprCnt": "57473",
+  "hhCnt": "31891",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4477000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "서천군",
+  "totNmprCnt": "46519",
+  "hhCnt": "25984",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4479000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "청양군",
+  "totNmprCnt": "29998",
+  "hhCnt": "17021",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4480000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "홍성군",
+  "totNmprCnt": "101926",
+  "hhCnt": "51488",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4481000000",
+  "ctpvNm": "충청남도",
+  "sggNm": "예산군",
+  "totNmprCnt": "78010",
+  "hhCnt": "41142",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4482500000",
+  "ctpvNm": "충청남도",
+  "sggNm": "태안군",
+  "totNmprCnt": "58804",
+  "hhCnt": "33419",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5211000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "전주시",
+  "totNmprCnt": "618328",
+  "hhCnt": "297505",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5211100000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "전주시 완산구",
+  "totNmprCnt": "312138",
+  "hhCnt": "152914",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5211300000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "전주시 덕진구",
+  "totNmprCnt": "306190",
+  "hhCnt": "144591",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5213000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "군산시",
+  "totNmprCnt": "255575",
+  "hhCnt": "127293",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5214000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "익산시",
+  "totNmprCnt": "266458",
+  "hhCnt": "134348",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5218000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "정읍시",
+  "totNmprCnt": "100531",
+  "hhCnt": "54653",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5219000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "남원시",
+  "totNmprCnt": "73452",
+  "hhCnt": "39798",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5221000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "김제시",
+  "totNmprCnt": "81522",
+  "hhCnt": "44785",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5271000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "완주군",
+  "totNmprCnt": "100719",
+  "hhCnt": "50634",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5272000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "진안군",
+  "totNmprCnt": "25006",
+  "hhCnt": "14195",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5273000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "무주군",
+  "totNmprCnt": "23499",
+  "hhCnt": "13506",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5274000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "장수군",
+  "totNmprCnt": "21183",
+  "hhCnt": "11977",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5275000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "임실군",
+  "totNmprCnt": "25344",
+  "hhCnt": "14826",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5277000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "순창군",
+  "totNmprCnt": "27666",
+  "hhCnt": "15189",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5279000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "고창군",
+  "totNmprCnt": "49996",
+  "hhCnt": "28339",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5280000000",
+  "ctpvNm": "전북특별자치도",
+  "sggNm": "부안군",
+  "totNmprCnt": "46950",
+  "hhCnt": "27409",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4711000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "포항시",
+  "totNmprCnt": "486788",
+  "hhCnt": "240723",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4711100000",
+  "ctpvNm": "경상북도",
+  "sggNm": "포항시 남구",
+  "totNmprCnt": "210751",
+  "hhCnt": "108057",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4711300000",
+  "ctpvNm": "경상북도",
+  "sggNm": "포항시 북구",
+  "totNmprCnt": "276037",
+  "hhCnt": "132666",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4713000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "경주시",
+  "totNmprCnt": "242405",
+  "hhCnt": "127133",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4715000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "김천시",
+  "totNmprCnt": "132274",
+  "hhCnt": "69002",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4717000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "안동시",
+  "totNmprCnt": "151366",
+  "hhCnt": "81460",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4719000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "구미시",
+  "totNmprCnt": "402657",
+  "hhCnt": "195556",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4721000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "영주시",
+  "totNmprCnt": "96133",
+  "hhCnt": "51307",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4723000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "영천시",
+  "totNmprCnt": "93387",
+  "hhCnt": "53414",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4725000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "상주시",
+  "totNmprCnt": "88825",
+  "hhCnt": "48817",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4728000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "문경시",
+  "totNmprCnt": "64669",
+  "hhCnt": "36024",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4729000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "경산시",
+  "totNmprCnt": "262849",
+  "hhCnt": "133541",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4773000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "의성군",
+  "totNmprCnt": "47861",
+  "hhCnt": "29230",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4775000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "청송군",
+  "totNmprCnt": "24618",
+  "hhCnt": "14602",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4776000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "영양군",
+  "totNmprCnt": "15960",
+  "hhCnt": "9200",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4777000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "영덕군",
+  "totNmprCnt": "32477",
+  "hhCnt": "19388",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4782000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "청도군",
+  "totNmprCnt": "39954",
+  "hhCnt": "23746",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4783000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "고령군",
+  "totNmprCnt": "29374",
+  "hhCnt": "17374",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4784000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "성주군",
+  "totNmprCnt": "40246",
+  "hhCnt": "23862",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4785000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "칠곡군",
+  "totNmprCnt": "103288",
+  "hhCnt": "53537",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4790000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "예천군",
+  "totNmprCnt": "53256",
+  "hhCnt": "27838",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4792000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "봉화군",
+  "totNmprCnt": "28013",
+  "hhCnt": "16458",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4793000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "울진군",
+  "totNmprCnt": "46382",
+  "hhCnt": "26365",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4794000000",
+  "ctpvNm": "경상북도",
+  "sggNm": "울릉군",
+  "totNmprCnt": "8724",
+  "hhCnt": "5546",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4812000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "창원시",
+  "totNmprCnt": "984721",
+  "hhCnt": "464666",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4812100000",
+  "ctpvNm": "경상남도",
+  "sggNm": "창원시 의창구",
+  "totNmprCnt": "209795",
+  "hhCnt": "99768",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4812300000",
+  "ctpvNm": "경상남도",
+  "sggNm": "창원시 성산구",
+  "totNmprCnt": "245153",
+  "hhCnt": "109970",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4812500000",
+  "ctpvNm": "경상남도",
+  "sggNm": "창원시 마산합포구",
+  "totNmprCnt": "173914",
+  "hhCnt": "86617",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4812700000",
+  "ctpvNm": "경상남도",
+  "sggNm": "창원시 마산회원구",
+  "totNmprCnt": "173485",
+  "hhCnt": "82755",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4812900000",
+  "ctpvNm": "경상남도",
+  "sggNm": "창원시 진해구",
+  "totNmprCnt": "182374",
+  "hhCnt": "85556",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4817000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "진주시",
+  "totNmprCnt": "333850",
+  "hhCnt": "163600",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4822000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "통영시",
+  "totNmprCnt": "115838",
+  "hhCnt": "59541",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4824000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "사천시",
+  "totNmprCnt": "107862",
+  "hhCnt": "56746",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4825000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "김해시",
+  "totNmprCnt": "533161",
+  "hhCnt": "241755",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4827000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "밀양시",
+  "totNmprCnt": "98171",
+  "hhCnt": "54294",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4831000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "거제시",
+  "totNmprCnt": "228629",
+  "hhCnt": "107474",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4833000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "양산시",
+  "totNmprCnt": "360962",
+  "hhCnt": "167332",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4872000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "의령군",
+  "totNmprCnt": "24520",
+  "hhCnt": "14905",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4873000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "함안군",
+  "totNmprCnt": "56522",
+  "hhCnt": "29859",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4874000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "창녕군",
+  "totNmprCnt": "54046",
+  "hhCnt": "31595",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4882000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "고성군",
+  "totNmprCnt": "46662",
+  "hhCnt": "26429",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4884000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "남해군",
+  "totNmprCnt": "41032",
+  "hhCnt": "23176",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4885000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "하동군",
+  "totNmprCnt": "39524",
+  "hhCnt": "23265",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4886000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "산청군",
+  "totNmprCnt": "32608",
+  "hhCnt": "19603",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4887000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "함양군",
+  "totNmprCnt": "35036",
+  "hhCnt": "20168",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4888000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "거창군",
+  "totNmprCnt": "58712",
+  "hhCnt": "31402",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "4889000000",
+  "ctpvNm": "경상남도",
+  "sggNm": "합천군",
+  "totNmprCnt": "38693",
+  "hhCnt": "23398",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5011000000",
+  "ctpvNm": "제주특별자치도",
+  "sggNm": "제주시",
+  "totNmprCnt": "484079",
+  "hhCnt": "228727",
+  "statsYm": "202609"
+ },
+ {
+  "admmCd": "5013000000",
+  "ctpvNm": "제주특별자치도",
+  "sggNm": "서귀포시",
+  "totNmprCnt": "178294",
+  "hhCnt": "89160",
+  "statsYm": "202609"
+ }
+]
