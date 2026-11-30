@@ -15,7 +15,7 @@ EXPLAIN_SCHEMA = {
     "properties": {"문장": {"type": "array", "minItems": 3, "maxItems": 5, "items": {"type": "string"}}},
 }
 
-_NUM = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?")
+_NUM = re.compile(r"(?<![\d.])-?\d+(?:\.\d+)?")  # 한글·영문에 붙은 숫자도 잡는다(전국3위, 상위10%)
 
 _SYSTEM = """너는 병원 평가 자료를 쉬운 한국어로 풀어 쓰는 도우미다. 사용자가 주는 json 근거만 보고 이 병원을 설명하고, 답은 json 한 개로만 낸다.
 
@@ -83,6 +83,7 @@ def _allowed(ev: dict) -> set:
     _values(ev, vals)
     ok = set()
     for v in vals:
+        # 한계: 절댓값을 허용하므로 부호가 뒤집힌 말(실제 -0.5를 "0.5만큼 올렸다")은 못 거른다. 의미 방향은 대조하지 못한다.
         for x in (v, abs(v)):  # "-0.5"를 "0.5만큼 낮췄다"로 쓰는 것도 같은 값이다
             ok.add(round(x, 9))
             for nd in (0, 1, 2):

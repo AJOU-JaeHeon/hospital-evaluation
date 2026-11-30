@@ -64,7 +64,7 @@ def show_score():
 def show_explain():
     if st.button("이 병원 설명 만들기", key="설명버튼"):
         cache = st.session_state.setdefault("병원설명", {})
-        if key not in cache:  # 같은 병원은 세션 안에서 다시 부르지 않는다
+        if not cache.get(key, {}).get("ok"):  # 성공한 병원만 다시 부르지 않는다. 실패는 버튼을 누르면 다시 시도한다
             with st.spinner("설명을 만드는 중입니다"):
                 cache[key] = explain_hospital(conn, key)
     r = st.session_state.get("병원설명", {}).get(key)

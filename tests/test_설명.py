@@ -101,3 +101,44 @@ def test_page3_button_without_key_does_not_crash(sample_db, monkeypatch):
     except Exception:
         pass
     st.cache_resource.clear()
+
+
+def test_check_numbers_catches_glued_digits():
+    ev = {"축소점수": 1.0}
+    assert check_numbers("전국3위이다", ev) == ["3"]
+    assert check_numbers("상위10%이다", ev) == ["10"]
+    assert extract_numbers("축소점수3.08이고 -0.5다") == ["3.08", "-0.5"]
+
+
+def test_page3_retry_after_failure_calls_llm_again(sample_db, monkeypatch):
+    import streamlit as st
+    from pathlib import Path
+    from streamlit.testing.v1 import AppTest
+    from 앱.연결 import get_conn
+    import 앱.설명 as mod
+    monkeypatch.setenv("DB_NAME", "hospital_test")
+    st.cache_resource.clear()
+    seq = [LLMUnavailable("x"), {"문장": ["축소점수는 1.0이다.", "평가항목수는 10개다.", "참고 지표다."]}]
+    calls = []
+
+    def fake(system, user, schema, thinking=False):
+        calls.append(1)
+        r = seq[len(calls) - 1] if len(calls) <= len(seq) else seq[-1]
+        if isinstance(r, Exception):
+            raise r
+        return r
+    monkeypatch.setattr(mod, "ask_json", fake)
+    monkeypatch.setattr(mod.explain_hospital, "__defaults__", (fake,))
+    at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "앱" / "pages" / "3_병원_상세.py"))
+    at.session_state["선택병원키"] = "A"
+    at.run(timeout=30)
+    at.button(key="설명버튼").click().run(timeout=30)
+    at.button(key="설명버튼").click().run(timeout=30)
+    assert len(calls) == 2 and not at.exception
+    at.button(key="설명버튼").click().run(timeout=30)
+    assert len(calls) == 2  # 성공은 다시 부르지 않는다
+    try:
+        get_conn().close()
+    except Exception:
+        pass
+    st.cache_resource.clear()
