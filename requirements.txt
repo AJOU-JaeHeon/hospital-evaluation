@@ -9,3 +9,4 @@ graphviz==0.21
 python-dotenv==1.2.4
 requests==2.34.2
 pytest==9.2.0
+openai==3.60.0
