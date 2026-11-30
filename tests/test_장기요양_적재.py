@@ -108,3 +108,53 @@ def test_run_ltc_step_skips_without_raw(ltc_db, tmp_path, capsys):
 def test_run_ltc_step_loads(ltc_db, raw_dir, capsys):
     from 적재.적재_실행 import run_ltc_step
     assert run_ltc_step(ltc_db, raw_dir=raw_dir, xlsx=XLSX)["기관수"] == 6
+
+
+def test_verification_section_survives_적재_검증(ltc_db, raw_dir, tmp_path):
+    from 적재.장기요양_적재 import SECTION, verification_lines, write_verification
+    from 적재.적재_검증 import write_report
+    st = load_ltc(ltc_db, XLSX, raw_dir)
+    lines = verification_lines(ltc_db, st)
+    md = tmp_path / "적재검증.md"
+    md.write_text("# 적재 검증\n\n| a |\n|---|\n| OLDROW |\n\n## 인구 결합 (x)\n\n- 인구 1행\n", encoding="utf-8")
+    write_verification(lines, md)
+    write_report(["# 적재 검증", "", "| a |", "|---|", "| NEWROW |"], md)      # 적재_검증이 다시 쓴다
+    text = md.read_text(encoding="utf-8")
+    assert "NEWROW" in text and "OLDROW" not in text            # 표 부분은 새로 쓴다
+    assert text.count(SECTION) == 1 and "## 인구 결합 (x)" in text   # 절은 남는다
+    assert "서울특별시 가상구" in text                             # 시군구 실패 지역 표
+
+
+def test_verification_lists_anomalies(ltc_db, raw_dir):
+    from 적재.장기요양_적재 import verification_lines
+    st = load_ltc(ltc_db, XLSX, raw_dir)
+    text = "\n".join(verification_lines(ltc_db, st))
+    for h in ("시도코드가 빈 기관", "옛 전북 코드", "주소가 빈 기관", "입소 정원 합이 0인 기관"):
+        assert h in text
+    assert "{" not in text and "((" not in text          # 파이썬 dict·튜플 표기가 없다
+    assert "| 11111000003 | 123456 |" in text            # 우편번호 6자리 목록
+
+
+def test_ensure_ltc_schema_creates_all_tables(empty_db):
+    from 적재.적재_실행 import reset_schema
+    from 적재.장기요양_적재 import LTC_TABLES, ensure_ltc_schema
+    run_sql_file(empty_db, __import__("db").SQL_DIR / "01_DDL.sql")
+    full = {r["t"] for r in query(empty_db, "SELECT table_name t FROM information_schema.tables WHERE table_schema=DATABASE()")}
+    with empty_db.cursor() as cur:                       # 장기요양 표와 고령인구수를 지워 옛 DB를 흉내 낸다
+        cur.execute("SET FOREIGN_KEY_CHECKS=0")
+        for t in LTC_TABLES:
+            cur.execute(f"DROP TABLE `{t}`")
+        cur.execute("ALTER TABLE 인구 DROP CHECK chk_인구_고령인구수")
+        cur.execute("ALTER TABLE 인구 DROP COLUMN 고령인구수")
+        cur.execute("SET FOREIGN_KEY_CHECKS=1")
+    empty_db.commit()
+    made = ensure_ltc_schema(empty_db)
+    got = {r["t"] for r in query(empty_db, "SELECT table_name t FROM information_schema.tables WHERE table_schema=DATABASE()")}
+    assert got == full and set(LTC_TABLES) <= got
+    assert "인구.고령인구수" in made
+
+
+def test_warns_when_no_admin_codes(ltc_db, raw_dir, capsys):
+    execute(ltc_db, "UPDATE 시군구 SET 행정기관코드=NULL")
+    load_ltc(ltc_db, XLSX, raw_dir)
+    assert "행정기관코드가 모두 비어" in capsys.readouterr().err

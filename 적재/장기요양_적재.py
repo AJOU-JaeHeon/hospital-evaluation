@@ -258,6 +258,9 @@ def read_eval_files(raw_dir: Path) -> list[tuple[str, list[dict]]]:
 
 def load_ltc(conn, xlsx_path: Path, raw_dir: Path) -> dict:
     """장기요양 표를 비우고 다시 넣는다. 적재 검증에 쓸 수치를 돌려준다."""
+    if not query(conn, "SELECT 1 FROM 시군구 WHERE 행정기관코드 IS NOT NULL LIMIT 1"):
+        print("경고: 시군구.행정기관코드가 모두 비어 있다(인구 수집 전). 행정코드 대응 없이 이름으로만 시군구를 붙인다.",
+              file=sys.stderr, flush=True)
     sheets = read_xlsx(Path(xlsx_path))
     general = _records(sheets["일반현황"])
     stat = {}
@@ -329,6 +332,7 @@ def load_ltc(conn, xlsx_path: Path, raw_dir: Path) -> dict:
         # 평가: 판 오름차순으로 읽어 같은 키는 나중 판이 이긴다.
         chosen: dict[tuple, dict] = {}
         n_in, no_inst, bad_grade = Counter(), Counter(), Counter()
+        no_inst_year = Counter()
         overlap = conflict = 0
         examples = []
         for 판, rows in read_eval_files(raw_dir):
@@ -340,6 +344,7 @@ def load_ltc(conn, xlsx_path: Path, raw_dir: Path) -> dict:
                     continue
                 if e["기관코드"] not in codes:
                     no_inst[판] += 1
+                    no_inst_year[(판, e['평가구분'], e['평가연도'])] += 1
                     continue
                 k = (e["기관코드"], e["평가구분"], e["평가연도"], e["급여종류"])
                 old = chosen.get(k)
@@ -391,7 +396,7 @@ def load_ltc(conn, xlsx_path: Path, raw_dir: Path) -> dict:
         "기관수": len(inst_rows), "입소기관수": len(inst_codes), "정원행수": len(cap_rows),
         "인력행수": len(staff_rows), "평가행수": len(ev_rows), "영역점수행수": len(area_rows),
         "시군구실패수": len(fails), "시군구실패_지역": fail_regions, "시군구실패_목록": fails,
-        "평가_기관없음수": dict(no_inst), "판충돌수": conflict, "판겹침수": overlap, "충돌예시": examples,
+        "평가_기관없음수": dict(no_inst), "평가_기관없음_판연도": dict(no_inst_year), "판충돌수": conflict, "판겹침수": overlap, "충돌예시": examples,
         "정원0기관수": sum(1 for c in inst_codes if cap_by_inst[c] == 0),
         "평가_원본행수": dict(n_in), "평가_등급무효수": dict(bad_grade),
         "우편번호_6자리": zip6, "우편번호_기타": zip_other, "정원_빈값_제외행수": cap_skipped,
@@ -405,54 +410,84 @@ def load_ltc(conn, xlsx_path: Path, raw_dir: Path) -> dict:
 SECTION = "## 장기요양 (엑셀 2026-06-10, 평가 API 5판)"
 
 
+def _table(head: list[str], rows: list[list]) -> list[str]:
+    out = ["| " + " | ".join(head) + " |", "|" + "|".join("---" for _ in head) + "|"]
+    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    return out + [""]
+
+
 def verification_lines(conn, st: dict) -> list[str]:
     """결과/적재검증.md 장기요양 절(설계 5.5 목록). 모든 값은 DB와 load_ltc 반환값에서 센 것이다."""
     one = lambda sql: list(query(conn, sql)[0].values())[0]
     L = [SECTION, ""]
-    L.append("| 표 | 행 수 |")
-    L.append("|---|---:|")
-    for t in LTC_TABLES:
-        L.append(f"| {t} | {one(f'SELECT COUNT(*) FROM {t}'):,} |")
+    L += _table(["표", "행 수"], [[t, f"{one(f'SELECT COUNT(*) FROM {t}'):,}"] for t in LTC_TABLES])
     inst = st["입소기관수"]
     matched_inst = one("SELECT COUNT(DISTINCT p.기관코드) FROM 요양기관_정원 p JOIN 요양기관유형 t USING (유형코드) "
                        "JOIN 요양기관 k USING (기관코드) WHERE t.입소여부=1 AND k.시군구코드 IS NOT NULL")
-    L += ["",
-          f"- 입소시설(A01~A05, S41) 기관 {inst:,}곳, 입소 정원 합 "
+    L += [f"- 입소시설(A01~A05, S41) 기관 {inst:,}곳, 입소 정원 합 "
           f"{one('SELECT SUM(p.정원) FROM 요양기관_정원 p JOIN 요양기관유형 t USING (유형코드) WHERE t.입소여부=1'):,}명",
           f"- 시군구가 붙은 기관 {st['시군구_채움수']:,}곳 / 전체 {st['기관수']:,}곳, 입소시설 {matched_inst:,}곳 / {inst:,}곳 "
           f"({matched_inst / inst * 100:.1f}%)",
           f"- 시군구 대응 실패 {st['시군구실패수']:,}곳(시도코드는 이름으로 채움). 입소시설 중 실패 "
-          f"{inst - matched_inst:,}곳. 지역별 실패 수: "
-          + ", ".join(f"{k} {v}" for k, v in sorted(Counter(
-              (f["시도명"] or "시도 없음") + " " + (f["시군구"].split()[0] if f["시군구"] else "")
-              for f in st["시군구실패_목록"]).items(), key=lambda kv: -kv[1])),
-          "- 실패 기관의 목록은 DB `요양기관`에서 `시군구코드 IS NULL`로 찾는다. 짐작으로 붙이지 않았다.",
-          f"- 평가 원본 행 {sum(st['평가_원본행수'].values()):,}(판별 {st['평가_원본행수']}), 등급이 A~E가 아니어서 뺀 행 "
-          f"{sum(st['평가_등급무효수'].values())}(판별 {st['평가_등급무효수']})",
-          f"- 평가 중 기관코드가 요양기관에 없어 빠진 행 {sum(st['평가_기관없음수'].values()):,}(판별 {st['평가_기관없음수']})",
-          f"- 판 사이 겹침 {st['판겹침수']:,}건, 이 중 등급·총점·평가일자가 다른 충돌 {st['판충돌수']}건(최신 판 값을 썼다). "
-          f"충돌 예 5건(키, 옛 판, 옛 등급, 새 판, 새 등급): {st['충돌예시']}",
-          f"- 입소시설인데 입소 정원 합이 0인 기관 {st['정원0기관수']}곳",
+          f"{inst - matched_inst:,}곳. 짐작으로 붙이지 않았다. 기관 목록은 DB에서 `시군구코드 IS NULL`로 찾는다.", ""]
+    reg = Counter((f["시도명"] or "시도 없음") + (" " + f["시군구"].split()[0] if f["시군구"] else "")
+                  for f in st["시군구실패_목록"])
+    L += ["### 시군구 대응 실패 지역", ""]
+    L += _table(["지역(원본 시도·시군구)", "기관 수"], [[k.strip(), v] for k, v in sorted(reg.items(), key=lambda kv: -kv[1])])
+
+    L += ["### 평가 원본과 기관코드 불일치", ""]
+    eds = sorted(st["평가_원본행수"])
+    L += _table(["판", "원본 행", "등급이 A~E가 아니어서 뺀 행", "기관코드가 요양기관에 없어 뺀 행"],
+                [[e, f"{st['평가_원본행수'][e]:,}", st["평가_등급무효수"].get(e, 0),
+                  f"{st['평가_기관없음수'].get(e, 0):,}"] for e in eds]
+                + [["합계", f"{sum(st['평가_원본행수'].values()):,}", sum(st["평가_등급무효수"].values()),
+                    f"{sum(st['평가_기관없음수'].values()):,}"]])
+    L += ["판과 평가연도별 기관코드 불일치(설계 5.1 비교용, 2025년 정기평가는 20260625판):", ""]
+    L += _table(["판", "평가구분", "평가연도", "기관코드 없음 행"],
+                [[a, b, c, f"{n:,}"] for (a, b, c), n in sorted(st["평가_기관없음_판연도"].items())])
+
+    L += [f"- 판 사이 겹침 {st['판겹침수']:,}건, 이 중 등급·총점·평가일자가 다른 충돌 {st['판충돌수']}건(최신 판 값을 썼다). 충돌 예:", ""]
+    L += _table(["기관코드", "평가구분", "평가연도", "급여종류", "옛 판", "옛 등급", "새 판", "새 등급"],
+                [[k[0], k[1], k[2], k[3], a, b, c, d] for k, a, b, c, d in st["충돌예시"]])
+
+    L += ["### 이상 행 목록(DB와 엑셀에서 만든 것)", ""]
+    def listing(title, sql):
+        rows = query(conn, sql)
+        L.append(f"{title}: {len(rows)}곳")
+        L.append("")
+        L.extend(_table(["기관코드", "기관명", "원본행정코드", "주소"],
+                        [[r["기관코드"], r["기관명"], r["원본행정코드"] or "-", r["주소"] or "-"] for r in rows]))
+    cols = "SELECT 기관코드, 기관명, 원본행정코드, 주소 FROM 요양기관 WHERE "
+    listing("시도코드가 빈 기관", cols + "시도코드 IS NULL ORDER BY 기관코드")
+    listing("옛 전북 코드(원본 시도코드 45) 기관", cols + "원본행정코드 LIKE '45%' ORDER BY 기관코드")
+    listing("주소가 빈 기관", cols + "주소 IS NULL ORDER BY 기관코드")
+    listing("입소시설인데 입소 정원 합이 0인 기관",
+            "SELECT k.기관코드, k.기관명, k.원본행정코드, k.주소 FROM 요양기관 k JOIN 요양기관_정원 p USING (기관코드) "
+            "JOIN 요양기관유형 t USING (유형코드) WHERE t.입소여부=1 GROUP BY k.기관코드, k.기관명, k.원본행정코드, k.주소 "
+            "HAVING SUM(p.정원)=0 ORDER BY k.기관코드")
+    L += [f"우편번호 6자리 {len(st['우편번호_6자리'])}행은 CHAR(5)에 맞지 않아 NULL로 적재했다. 그 밖에 5자리가 아닌 값 "
+          f"{len(st['우편번호_기타'])}행(빈 값)도 NULL이다. 6자리 목록:", ""]
+    z = st["우편번호_6자리"]
+    L += _table(["기관코드", "우편번호", "기관코드", "우편번호"],
+                [[*z[i], *(z[i + 1] if i + 1 < len(z) else ("", ""))] for i in range(0, len(z), 2)])
+
+    L += [f"- 날짜가 비어 NOT NULL 열에 못 넣은 기관 {st['날짜_NULL기관수']}곳",
           f"- 정원 값이 비어 적재하지 않은 입소인원 행 {st['정원_빈값_제외행수']}",
-          f"- 우편번호 6자리 {len(st['우편번호_6자리'])}행은 CHAR(5)에 맞지 않아 NULL로 적재했다. 기타 길이 "
-          f"{len(st['우편번호_기타'])}행(빈 값). 6자리 목록(기관코드:값): "
-          + ", ".join(f"{c}:{z}" for c, z in st["우편번호_6자리"]),
-          f"- 날짜가 비어 NOT NULL 열에 못 넣은 기관 {st['날짜_NULL기관수']}곳",
-          f"- 시도코드가 빈 기관 {one('SELECT COUNT(*) FROM 요양기관 WHERE 시도코드 IS NULL')}곳, 원본행정코드가 빈 기관 "
-          f"{one('SELECT COUNT(*) FROM 요양기관 WHERE 원본행정코드 IS NULL')}곳, 주소가 빈 기관 "
-          f"{one('SELECT COUNT(*) FROM 요양기관 WHERE 주소 IS NULL')}곳",
+          f"- 기관이 요양기관에 없는 입소인원 행 {st['입소인원_기관없음']}, 인력현황 행 {st['인력_기관없음']}, "
+          f"요양기관유형에 없는 유형코드 {len(st['알수없는유형'])}종",
           f"- 설립주체가 빈 기관(평가가 없거나 평가에 값이 없음) {one('SELECT COUNT(*) FROM 요양기관 WHERE 설립주체 IS NULL'):,}곳"]
     dem = query(conn, "SELECT p.기관코드, SUM(CASE WHEN LEFT(p.유형코드,1) IN ('G','M') THEN p.정원 ELSE 0 END) d, "
                       "SUM(CASE WHEN t.입소여부=1 THEN p.정원 ELSE 0 END) m FROM 요양기관_정원 p "
-                      "JOIN 요양기관유형 t USING (유형코드) GROUP BY p.기관코드 "
-                      "HAVING d > 0")
-    gt = [r for r in dem if r["m"] > 0 and r["d"] > r["m"]]
-    L += [f"- 치매전담실(G·M) 정원이 있는 기관 {len(dem)}곳 중 입소 정원이 있는 {sum(1 for r in dem if r['m'] > 0)}곳에서 "
-          f"치매전담실 정원이 입소 정원보다 큰 기관이 {len(gt)}곳이다. 항상 입소 정원 안에 들어 있다고 볼 수 없어 이중 집계 여부를 "
-          "확정하지 못했다. 규칙은 같다: 치매전담실 정원은 입소 정원 합에 넣지 않는다.",
+                      "JOIN 요양기관유형 t USING (유형코드) GROUP BY p.기관코드 HAVING d > 0")
+    zero = sum(1 for r in dem if r["m"] == 0)
+    gt = sum(1 for r in dem if r["m"] > 0 and r["d"] > r["m"])
+    L += [f"- 치매전담실(G·M) 정원이 있는 기관 {len(dem)}곳 중 입소 정원이 치매전담실 정원보다 작은 기관이 {zero + gt}곳이다"
+          f"(입소 정원 0 {zero}곳, 0보다 크지만 작은 {gt}곳). 이 기관들은 치매전담실이 입소 정원 밖에 더해진 값으로 보여 "
+          "치매전담실을 입소 정원 합에서 빼는 규칙이 정원을 적게 셀 수 있다. 항상 입소 정원 안에 들어 있다고 볼 수 없어 "
+          "이중 집계 여부를 확정하지 못했다. 규칙은 그대로다.",
           "- 인천 개편 구(옛 서구·중구·동구): 법정동을 새 구(영종구·제물포구·서해구·검단구)에 대응시키는 공식 출처를 "
           "인천시 안내 페이지와 법령 검색에서 찾지 못했다(구 단위 개편 설명만 있고 법정동 목록이 없었다). "
-          "그래서 이 기관들의 시군구는 확인하지 못했다. NULL로 두었다(위 지역별 실패 수)."]
+          "그래서 이 기관들의 시군구는 확인하지 못했다. NULL로 두었다(위 지역 표)."]
     return L
 
 
