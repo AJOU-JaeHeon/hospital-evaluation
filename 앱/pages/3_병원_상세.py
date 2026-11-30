@@ -8,6 +8,7 @@ import streamlit as st  # noqa: E402
 
 from 앱.공통 import (NO_SCORE, SCORE_LABEL, fmt, footer, grade_text, setup,  # noqa: E402
                     stop_with_footer)
+from 앱.설명 import explain_hospital  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.질의 import add_favorite, hospital_detail, list_users  # noqa: E402
 
@@ -60,6 +61,34 @@ def show_score():
                      hide_index=True, width="stretch")
 
 
+def show_explain():
+    if st.button("이 병원 설명 만들기", key="설명버튼"):
+        cache = st.session_state.setdefault("병원설명", {})
+        if key not in cache:  # 같은 병원은 세션 안에서 다시 부르지 않는다
+            with st.spinner("설명을 만드는 중입니다"):
+                cache[key] = explain_hospital(conn, key)
+    r = st.session_state.get("병원설명", {}).get(key)
+    if r is None:
+        return
+    if r["ok"]:
+        for s in r["문장"]:
+            st.write(s)
+    elif r["걸린숫자"]:
+        st.warning("설명을 만들지 못했습니다(근거에 없는 숫자)")
+        st.write("걸린 숫자: " + ", ".join(r["걸린숫자"]))
+    else:
+        st.warning(r["이유"])
+    if r["근거"]:
+        with st.expander("이 설명의 숫자는 모두 아래 값에서 나왔습니다"):
+            ev = r["근거"]
+            rows = [{"항목": k, "값": str(v)} for k, v in ev.items()
+                    if k not in ("등급", "올린항목", "내린항목")]
+            rows += [{"항목": f"등급: {k}", "값": str(v)} for k, v in ev["등급"].items()]
+            rows += [{"항목": f"올린항목: {c['항목명']}", "값": str(c["기여"])} for c in ev["올린항목"]]
+            rows += [{"항목": f"내린항목: {c['항목명']}", "값": str(c["기여"])} for c in ev["내린항목"]]
+            st.dataframe(rows, hide_index=True, width="stretch")
+
+
 if q is None:
     show_grades()
     st.subheader(SCORE_LABEL)
@@ -73,6 +102,7 @@ else:
         st.caption("원본에는 이 값이 없습니다. 등급표에서 계산했습니다")
         st.markdown(f"**{SCORE_LABEL}**")
         show_score()
+        show_explain()
 
 st.subheader("진료과목별 전문의수")
 if d["진료과목"]:
