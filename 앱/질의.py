@@ -22,6 +22,7 @@ __all__ = [
     "hidden_hospitals", "model_pipeline_summary", "read_size_r2",
     "ltc_in_sggu", "ltc_hospitals_in_sggu", "ltc_supply", "ltc_supply_ranking",
     "add_ltc_favorite", "remove_ltc_favorite", "list_ltc_favorites",
+    "ltc_supply_median", "ltc_ranking_exclusions", "ltc_sido_supply",
 ]
 
 DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
@@ -240,6 +241,28 @@ def ltc_supply(conn, 시군구코드: str):
 def ltc_supply_ranking(conn, n: int = 20) -> list:
     """고령 인구 1천 명당 입소 정원이 낮은 순. 대응 누락 시도와 고령 인구가 NULL인 시군구는 뺀다."""
     return _rows(query(conn, _sql("8_공급순위"), {"n": int(n)}))
+
+
+def ltc_supply_median(conn):
+    """고령 1천 명당 입소 정원의 시군구 중앙값. 순위와 같은 기준(요양원이 있고 시군구 확인 누락이 없는 시도, 고령 인구 있음).
+    대상이 없으면 None. 대상 시군구 수도 함께 돌려준다: (중앙값, 시군구 수)."""
+    vals = sorted(float(r["고령천명당정원"]) for r in query(conn, _sql("8_공급값목록")))
+    if not vals:
+        return None, 0
+    mid = len(vals) // 2
+    med = vals[mid] if len(vals) % 2 else (vals[mid - 1] + vals[mid]) / 2
+    return med, len(vals)
+
+
+def ltc_ranking_exclusions(conn) -> dict:
+    """공급 순위에서 뺀 시군구 수: {'요양원없음': n, '대응누락': m}."""
+    r = _rows(query(conn, _sql("8_순위제외수")))[0]
+    return {k: int(v) for k, v in r.items()}
+
+
+def ltc_sido_supply(conn) -> list:
+    """시도별 고령 1천 명당 입소 정원(낮은 순). 시군구 확인 누락이 있거나 고령 인구가 빈 시군구가 있는 시도는 없다."""
+    return _rows(query(conn, _sql("8_시도공급")))
 
 
 def add_ltc_favorite(conn, 사용자번호: int, 기관코드: str, 메모) -> bool:

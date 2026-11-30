@@ -59,6 +59,14 @@ def test_staff_ratio_null_when_zero(ltc):
     assert query(ltc, "SELECT 1 FROM v_요양원_인력비율 WHERE 기관코드=%s", (L5,)) == []   # 재가는 없다
 
 
+def test_staff_ratio_null_when_capacity_zero(ltc):
+    # 정원 0(치매전담실 정원만 있는 기관과 같은 꼴): 요양보호사가 있어도 비율은 0.0이 아니라 NULL
+    execute(ltc, "UPDATE 요양기관_정원 SET 정원=0 WHERE 기관코드=%s AND 유형코드='A03'", (L1,))
+    r1 = _one(ltc, "v_요양원_인력비율", L1)
+    assert r1["입소정원"] == 0 and r1["요양보호사당정원"] is None and r1["간호인력당정원"] is None
+    assert _one(ltc, "v_요양원_인력비율", L3)["요양보호사당정원"] == pytest.approx(3.0)   # 다른 기관은 그대로
+
+
 def test_supply_uses_2025_only(ltc):
     s = ltc_supply(ltc, "110001")
     assert s["입소시설수"] == 3 and s["입소정원"] == 79

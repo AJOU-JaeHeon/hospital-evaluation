@@ -115,12 +115,13 @@ GROUP BY 기관코드;
 -- v_요양원_인력비율 (P30)
 --   입소여부 = 1인 유형(A01~A05, S41)의 정원과 인력만 더한다. 치매전담실(G·M·H·I) 유형은 입소여부 0이라 들어가지 않는다(설계 5.1 ①, 조정자 결정).
 --   요양보호사당정원 = 입소정원 / 요양보호사 수, 간호인력당정원 = 입소정원 / (간호사 + 간호조무사). 분모가 0이거나 인력 행이 없으면 NULL.
+--   입소정원이 0이면 두 비율 모두 NULL이다(정원 0인 10곳은 치매전담실 정원만 있어, 0.0으로 보이면 인력이 없는 것처럼 오해한다. Task 28 조정자 결정).
 --   1.0e0을 곱해 실수로 나눈다(DECIMAL 나눗셈이 소수 넷째 자리에서 자르는 것을 피한다).
 CREATE OR REPLACE VIEW v_요양원_인력비율 AS
 SELECT c.기관코드, c.입소정원,
-       CASE WHEN w.요양보호사 IS NULL OR w.요양보호사 = 0 THEN NULL
+       CASE WHEN c.입소정원 = 0 OR w.요양보호사 IS NULL OR w.요양보호사 = 0 THEN NULL
             ELSE 1.0e0 * c.입소정원 / w.요양보호사 END AS 요양보호사당정원,
-       CASE WHEN w.간호인력 IS NULL OR w.간호인력 = 0 THEN NULL
+       CASE WHEN c.입소정원 = 0 OR w.간호인력 IS NULL OR w.간호인력 = 0 THEN NULL
             ELSE 1.0e0 * c.입소정원 / w.간호인력 END AS 간호인력당정원
 FROM (
     SELECT p.기관코드, SUM(p.정원) AS 입소정원

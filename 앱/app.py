@@ -19,9 +19,9 @@ conn = get_conn()
 summary = dashboard_summary(conn)
 
 # ① 요약 카드
-cards = st.columns(5)
-for col, label, key in zip(cards, ["병원", "종합병원급", "품질 점수 산출 병원", "숨은 우수 병원", "평가 항목"],
-                           ["병원수", "종합병원급_병원수", "품질점수_병원수", "숨은우수_병원수", "평가항목수"]):
+cards = st.columns(6)
+for col, label, key in zip(cards, ["병원", "종합병원급", "품질 점수 산출 병원", "숨은 우수 병원", "평가 항목", "요양원(입소시설)"],
+                           ["병원수", "종합병원급_병원수", "품질점수_병원수", "숨은우수_병원수", "평가항목수", "요양원수"]):
     col.metric(label, f"{summary[key]:,}")
 
 # ①-2 원본에 없는 정보: 모델이 만든 값의 흐름
@@ -112,6 +112,7 @@ with st.container(border=True):
     else:
         ym = summary["인구_적재월"]
         st.write(f"인구 통계연월: {ym[:4]}년 {ym[4:]}월")
+    st.write(f"장기요양 시설 현황 기준일: 2026-06-10 (건보공단), 평가 최신 판: {summary['요양평가_최신판'] or '없음'}")
     rng = summary["질병통계_연도범위"]
     if rng is None:
         st.write("질병통계: 적재되지 않았습니다")
