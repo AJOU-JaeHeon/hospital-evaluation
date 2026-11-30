@@ -20,6 +20,8 @@ __all__ = [
     "region_stats", "list_users", "add_favorite", "remove_favorite", "list_favorites",
     "dashboard_summary", "sido_first_grade_counts", "type_distribution", "score_histogram",
     "hidden_hospitals", "model_pipeline_summary", "read_size_r2",
+    "ltc_in_sggu", "ltc_hospitals_in_sggu", "ltc_supply", "ltc_supply_ranking",
+    "add_ltc_favorite", "remove_ltc_favorite", "list_ltc_favorites",
 ]
 
 DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
@@ -206,3 +208,72 @@ def read_size_r2(path: Path = ROOT / "결과" / "규모분석.md"):
         return None
     m = re.search(r"^\|\s*랜덤 포레스트\s*\|\s*(-?\d+(?:\.\d+)?)\s*\|", text, re.M)
     return float(m.group(1)) if m else None
+
+
+# ===== 장기요양(요양원) 질의. 요양원 등급(A~E)과 요양병원 등급(1~5)은 다른 잣대라 함수도 따로 둔다. =====
+
+def _bools(rows, *names):
+    """뷰의 0/1 열을 bool로 바꾼다(NULL은 그대로)."""
+    for r in rows:
+        for n in names:
+            if r.get(n) is not None:
+                r[n] = bool(r[n])
+    return rows
+
+
+def ltc_in_sggu(conn, 시군구코드: str) -> list:
+    """시군구의 입소시설(요양원). 등급 A→E, 평가 없음 맨 아래, 평가연도 최근 먼저, 정원 큰 순."""
+    return _bools(_rows(query(conn, _sql("8_요양원목록"), {"시군구코드": 시군구코드})), "이전주기")
+
+
+def ltc_hospitals_in_sggu(conn, 시군구코드: str) -> list:
+    """시군구의 요양병원(종별 28)과 적정성평가(항목 10) 등급. 등급 1→5."""
+    return _rows(query(conn, _sql("8_요양병원목록"), {"시군구코드": 시군구코드}))
+
+
+def ltc_supply(conn, 시군구코드: str):
+    """시군구의 요양 공급 지표 한 행. 없는 시군구면 None."""
+    rows = _bools(_rows(query(conn, _sql("8_시군구공급"), {"시군구코드": 시군구코드})), "대응누락")
+    return rows[0] if rows else None
+
+
+def ltc_supply_ranking(conn, n: int = 20) -> list:
+    """고령 인구 1천 명당 입소 정원이 낮은 순. 대응 누락 시도와 고령 인구가 NULL인 시군구는 뺀다."""
+    return _rows(query(conn, _sql("8_공급순위"), {"n": int(n)}))
+
+
+def add_ltc_favorite(conn, 사용자번호: int, 기관코드: str, 메모) -> bool:
+    """add_favorite와 같은 규칙: 한 트랜잭션, 이미 등록했으면 되돌리고 False."""
+    params = {"사용자번호": 사용자번호, "기관코드": 기관코드, "메모": 메모}
+    conn.begin()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(_sql("5_요양등록"), params)
+        conn.commit()
+        return True
+    except pymysql.err.IntegrityError as e:
+        conn.rollback()
+        if e.args and e.args[0] == DUPLICATE_KEY:
+            return False
+        raise
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def remove_ltc_favorite(conn, 사용자번호: int, 기관코드: str) -> int:
+    """한 트랜잭션으로 지운다. 지운 행 수를 돌려준다."""
+    conn.begin()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(_sql("5_요양삭제"), {"사용자번호": 사용자번호, "기관코드": 기관코드})
+            cnt = cur.rowcount
+        conn.commit()
+        return cnt
+    except Exception:
+        conn.rollback()
+        raise
+
+
+def list_ltc_favorites(conn, 사용자번호: int) -> list:
+    return _rows(query(conn, _sql("5_요양목록"), {"사용자번호": 사용자번호}))
