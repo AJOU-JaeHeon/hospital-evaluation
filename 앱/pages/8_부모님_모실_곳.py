@@ -19,6 +19,8 @@ CYCLE_NOTE = "평가 지표는 주기마다 다릅니다"
 OLD_CYCLE = "이전 주기 평가"
 SISI_NOTE = "정기평가와 기준이 다릅니다"
 NO_LTC = "이 시군구에는 요양원이 없습니다"
+UNKNOWN_MATCH = "이 시도에는 시군구를 확인하지 못한 기관이 있어, 이 시군구에 요양원이 있는지 알 수 없습니다."
+UNKNOWN_CODE = "이 시군구는 기관을 연결할 행정기관코드가 없어 요양원을 찾지 못했습니다. 요양원이 없다는 뜻이 아닙니다."
 DEMENTIA_NOTE = "입소 정원에 치매전담실 정원은 넣지 않았습니다."
 DIFF_PLACEHOLDER = "출처를 확인한 설명을 준비 중입니다"  # 사용자가 승인한 문장만 이 자리에 넣는다
 
@@ -51,11 +53,16 @@ if sggu_code is None:
 with st.expander("요양원과 요양병원은 어떻게 다른가"):
     st.write(DIFF_PLACEHOLDER)
 
+sup = ltc_supply(conn, sggu_code)
+unknown = None   # 입소시설이 0인 이유가 시군구를 연결하지 못한 것이면 '없다'고 말하지 않는다
+if sup is not None and sup["입소시설수"] == 0:
+    unknown = UNKNOWN_MATCH if sup["대응누락"] else UNKNOWN_CODE if sup["행정코드없음"] else None
+
 if view in ("둘 다", "요양원"):
     homes = ltc_in_sggu(conn, sggu_code)
     st.subheader(f"요양원 (건보공단 장기요양기관 평가, A~E) {len(homes):,}곳")
     if not homes:
-        st.info(NO_LTC)
+        st.info(unknown or NO_LTC)
     else:
         st.dataframe(
             [{"등급": r["등급"] or "평가 없음", "평가연도": r["평가연도"] if r["평가연도"] is not None else DASH,
@@ -107,8 +114,9 @@ if view in ("둘 다", "요양병원"):
 
 # 이 시군구의 자리
 st.subheader("이 시군구의 자리")
-sup = ltc_supply(conn, sggu_code)
-if sup is None or sup["입소시설수"] == 0:
+if unknown:
+    st.info(unknown)
+elif sup is None or sup["입소시설수"] == 0:
     st.info("요양원 없음: 이 시군구에는 입소시설(요양원)이 없어 공급 지표를 내지 않습니다")
 else:
     med, n_med = ltc_supply_median(conn)

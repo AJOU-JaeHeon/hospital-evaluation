@@ -7,7 +7,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from db import execute, query, run_sql_file
-from 앱.질의 import list_ltc_favorites, ltc_ranking_exclusions, ltc_supply_ranking
+from 앱.질의 import list_ltc_favorites, ltc_ranking_exclusions, ltc_sido_supply, ltc_supply_ranking
 from 적재.장기요양_적재 import load_ltc
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -144,3 +144,34 @@ def test_home_ltc_card(ltc):
     m = [x for x in at.metric if x.label == "요양원(입소시설)"]
     assert len(m) == 1 and m[0].value == "5"          # fixture 입소기관 5곳
     assert any("장기요양 시설 현황 기준일: 2026-06-10" in w.value for w in at.markdown)
+
+
+def _add_sggu(conn, code, sido, name, admin=None):
+    execute(conn, "INSERT INTO 시군구 (시군구코드, 시도코드, 시군구명, 행정기관코드) VALUES (%s,%s,%s,%s)", (code, sido, name, admin))
+
+
+def test_page8_zero_from_unmatched_sido_is_not_called_empty(ltc):
+    _add_sggu(ltc, "110002", "110000", "시험구", "1122000000")      # 서울에는 시군구를 못 찾은 기관(L6)이 있다
+    at = run8("110000", "110002")
+    assert has(at, "시군구를 확인하지 못한 기관이 있어, 이 시군구에 요양원이 있는지 알 수 없습니다")
+    assert not has(at, "이 시군구에는 요양원이 없습니다") and not has(at, "요양원 없음")
+
+
+def test_page8_zero_without_admin_code_is_not_called_empty(ltc):
+    _add_sggu(ltc, "260002", "260000", "코드없는구")                  # 화성시 312500과 같은 꼴: 행정기관코드 없음, 인구 없음
+    at = run8("260000", "260002")
+    assert has(at, "요양원이 없다는 뜻이 아닙니다")
+    assert not has(at, "이 시군구에는 요양원이 없습니다") and not has(at, "요양원 없음")
+
+
+def test_sido_with_codeless_sggu_stays_in_bar_chart(ltc):
+    _add_sggu(ltc, "260002", "260000", "코드없는구")
+    by = {r["시도코드"]: r for r in ltc_sido_supply(ltc)}
+    assert by["260000"]["고령없음수"] == 0 and by["260000"]["대응누락수"] == 0
+    assert by["260000"]["고령천명당정원"] == pytest.approx(5.0)     # 50명 / 고령 10,000명
+    assert by["110000"]["대응누락수"] == 1                          # 서울은 빠지고 이유가 화면에 나온다
+    execute(ltc, "UPDATE 시군구 SET 행정기관코드='2600000000' WHERE 시군구코드='260002'")
+    assert {r["시도코드"]: r for r in ltc_sido_supply(ltc)}["260000"]["고령없음수"] == 1   # 코드가 있는데 고령 인구가 비면 뺀다
+    at = AppTest.from_file(P4).run(timeout=90)
+    assert any("막대 그림에서 뺀 시도(시군구를 확인하지 못한 기관이 있음): 서울" in c.value for c in at.caption)
+    assert any("막대 그림에서 뺀 시도(고령 인구가 빈 시군구가 있음): 부산, 울산" in c.value for c in at.caption)

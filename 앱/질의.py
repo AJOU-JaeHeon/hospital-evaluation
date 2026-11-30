@@ -234,7 +234,7 @@ def ltc_hospitals_in_sggu(conn, 시군구코드: str) -> list:
 
 def ltc_supply(conn, 시군구코드: str):
     """시군구의 요양 공급 지표 한 행. 없는 시군구면 None."""
-    rows = _bools(_rows(query(conn, _sql("8_시군구공급"), {"시군구코드": 시군구코드})), "대응누락")
+    rows = _bools(_rows(query(conn, _sql("8_시군구공급"), {"시군구코드": 시군구코드})), "대응누락", "행정코드없음")
     return rows[0] if rows else None
 
 
@@ -261,8 +261,12 @@ def ltc_ranking_exclusions(conn) -> dict:
 
 
 def ltc_sido_supply(conn) -> list:
-    """시도별 고령 1천 명당 입소 정원(낮은 순). 시군구 확인 누락이 있거나 고령 인구가 빈 시군구가 있는 시도는 없다."""
-    return _rows(query(conn, _sql("8_시도공급")))
+    """모든 시도의 고령 1천 명당 입소 정원(낮은 순)과 제외 이유 열(대응누락수, 고령없음수).
+    둘 중 하나라도 0보다 큰 시도는 합이 모자라므로 막대에 쓰지 않는다. 이유는 화면이 적는다."""
+    rows = _rows(query(conn, _sql("8_시도공급")))
+    for r in rows:
+        r["대응누락수"], r["고령없음수"] = int(r["대응누락수"]), int(r["고령없음수"])
+    return rows
 
 
 def add_ltc_favorite(conn, 사용자번호: int, 기관코드: str, 메모) -> bool:
