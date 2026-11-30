@@ -33,7 +33,7 @@ def test_same_result_float_tolerance():
 
 def test_questions_file_valid():
     qs = acc.load_questions()
-    assert 20 <= len(qs) <= 30
+    assert 20 <= len(qs) <= 40
     assert len({q["번호"] for q in qs}) == len(qs)
     for q in qs:
         assert q["질문"].strip() and q["출처"].strip()

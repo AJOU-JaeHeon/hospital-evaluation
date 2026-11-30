@@ -22,7 +22,7 @@ __all__ = [
     "hidden_hospitals", "model_pipeline_summary", "read_size_r2",
     "ltc_in_sggu", "ltc_hospitals_in_sggu", "ltc_supply", "ltc_supply_ranking",
     "add_ltc_favorite", "remove_ltc_favorite", "list_ltc_favorites",
-    "ltc_supply_median", "ltc_ranking_exclusions", "ltc_sido_supply",
+    "ltc_supply_median", "ltc_ranking_exclusions", "ltc_sido_supply", "ltc_detail",
 ]
 
 DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
@@ -230,6 +230,12 @@ def ltc_in_sggu(conn, 시군구코드: str) -> list:
 def ltc_hospitals_in_sggu(conn, 시군구코드: str) -> list:
     """시군구의 요양병원(종별 28)과 적정성평가(항목 10) 등급. 등급 1→5."""
     return _rows(query(conn, _sql("8_요양병원목록"), {"시군구코드": 시군구코드}))
+
+
+def ltc_detail(conn, 기관코드: str):
+    """요양원 한 곳의 근거 값(설명용). 입소시설이 아니거나 없으면 None."""
+    rows = _bools(_rows(query(conn, _sql("8_요양원상세"), {"기관코드": 기관코드})), "이전주기")
+    return rows[0] if rows else None
 
 
 def ltc_supply(conn, 시군구코드: str):

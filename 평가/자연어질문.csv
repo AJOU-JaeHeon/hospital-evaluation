@@ -26,3 +26,11 @@ Q24,병원 수가 가장 적은 시도 3곳을 적은 순서로 시도명과 병
 Q25,서울 병원 중 모델버전 q1-20261118 축소점수가 가장 높은 3곳의 병원명과 축소점수를 보여 줘.,"SELECT q.병원명, q.축소점수 FROM v_llm_품질점수 q JOIN v_llm_병원 b ON b.병원키 = q.병원키 WHERE b.시도명 = '서울' AND q.모델버전 = 'q1-20261118' ORDER BY q.축소점수 DESC LIMIT 3",0,6_점수분포.sql
 Q26,요양병원으로 분류된 병원 수를 시도별로 시도명과 병원 수로 보여 줘.,"SELECT 시도명, COUNT(*) FROM v_llm_병원 WHERE 종별명 = '요양병원' GROUP BY 시도명",0,6_현황요약.sql
 Q27,대장암 평가에서 1등급인 상급종합 병원은 몇 곳이야? 개수 하나만 보여 줘.,SELECT COUNT(DISTINCT g.병원키) FROM v_llm_병원등급 g JOIN v_llm_병원 b ON b.병원키 = g.병원키 WHERE g.항목명 = '대장암' AND g.일등급여부 = 1 AND b.종별명 = '상급종합',0,1_1등급찾기.sql
+Q28,서울의 요양원 중 현재 등급이 A인 곳은 몇 곳이야? 개수 하나만 보여 줘.,SELECT COUNT(*) FROM v_llm_요양원 WHERE 시도명 = '서울' AND 현재등급 = 'A',0,8_요양원목록.sql
+Q29,서울 요양원을 현재 등급별로 등급과 기관 수로 보여 줘. 평가 기록이 없는 곳은 빼 줘.,"SELECT 현재등급, COUNT(*) FROM v_llm_요양원 WHERE 시도명 = '서울' AND 현재등급 IS NOT NULL GROUP BY 현재등급",0,8_요양원목록.sql
+Q30,현재 등급이 A인 요양원 중 입소 정원이 가장 큰 2곳의 기관명과 입소 정원을 큰 순서로 보여 줘.,"SELECT 기관명, 입소정원 FROM v_llm_요양원 WHERE 현재등급 = 'A' ORDER BY 입소정원 DESC LIMIT 2",1,8_요양원목록.sql
+Q31,"고령 인구 1천 명당 입소 정원이 가장 적은 시군구 3곳을 적은 순서로 시도명, 시군구명, 그 값으로 보여 줘. 요양원이 있고 시군구를 확인하지 못한 기관이 없는 시도의 시군구만, 고령 인구 값이 있는 곳만 봐 줘.","SELECT 시도명, 시군구명, 고령천명당정원 FROM v_llm_시군구_요양공급 WHERE 입소시설수 > 0 AND 대응누락 = 0 AND 고령천명당정원 IS NOT NULL ORDER BY 고령천명당정원 ASC LIMIT 3",1,8_공급순위.sql
+Q32,평가 기록이 없는 요양원은 몇 곳이야? 개수 하나만 보여 줘.,SELECT COUNT(*) FROM v_llm_요양원 WHERE 현재등급 IS NULL,0,8_요양원목록.sql
+Q33,A등급을 3회 이상 연속으로 받은 요양원은 몇 곳이야? 개수 하나만 보여 줘.,SELECT COUNT(*) FROM v_llm_요양원 WHERE 연속A >= 3,0,8_요양원목록.sql
+Q34,"요양원이 5곳 이상인 시군구 중 2025년 평가 기준 A등급 정원 비율이 가장 높은 3곳을 높은 순서로 시도명, 시군구명, 비율로 보여 줘.","SELECT 시도명, 시군구명, A정원비율 FROM v_llm_시군구_요양공급 WHERE 입소시설수 >= 5 AND A정원비율 IS NOT NULL ORDER BY A정원비율 DESC LIMIT 3",1,8_시군구공급.sql
+Q35,요양원이 있고 요양병원 1등급 병원도 있는 시군구는 몇 곳이야? 개수 하나만 보여 줘.,SELECT COUNT(*) FROM v_llm_시군구_요양공급 WHERE 요양병원1등급수 > 0 AND 입소시설수 > 0,0,8_시군구공급.sql

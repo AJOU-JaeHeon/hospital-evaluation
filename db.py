@@ -27,7 +27,7 @@ def connect(database=None):
     )
 
 
-# LLM(자연어 질문 화면)에 보이는 뷰. 읽기 전용 계정 hospital_reader는 이 뷰에만 SELECT, SHOW VIEW 권한을 가진다.
+# LLM(자연어 질문 화면)에 보이는 뷰 8개(병원 6개, 요양원 2개). 읽기 전용 계정 hospital_reader는 이 뷰에만 SELECT, SHOW VIEW 권한을 가진다.
 LLM_VIEWS = (
     "v_llm_병원",
     "v_llm_병원등급",
@@ -35,6 +35,8 @@ LLM_VIEWS = (
     "v_시도별_1등급_인구대비",
     "v_질환별_서울진료비율",
     "v_빅5급병원",
+    "v_llm_요양원",
+    "v_llm_시군구_요양공급",
 )
 
 

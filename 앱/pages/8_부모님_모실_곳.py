@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import streamlit as st  # noqa: E402
 
 from 앱.공통 import ELDERLY_BASIS_NOTE, footer, pick_sggu, setup  # noqa: E402
+from 앱.설명 import explain_ltc  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.질의 import (add_ltc_favorite, list_sggu, list_sido, list_users, ltc_hospitals_in_sggu,  # noqa: E402
                     ltc_in_sggu, ltc_supply, ltc_supply_median)
@@ -39,6 +40,38 @@ def remark(r):
     if r["수시연도"] is not None:
         parts.append(f"수시평가 {r['수시연도']} {r['수시등급']} ({SISI_NOTE})")
     return " / ".join(parts)
+
+
+def show_explain(homes):
+    """고른 요양원의 설명. 성공한 기관만 다시 부르지 않는다(실패는 버튼을 누르면 다시 시도한다)."""
+    with st.container(border=True):
+        st.markdown("**요양원 설명 만들기**")
+        names = {r["기관코드"]: r["기관명"] for r in homes}
+        if st.session_state.get("설명_기관") not in names:
+            st.session_state.pop("설명_기관", None)  # 시군구가 바뀌면 이전 기관은 선택지에 없다
+        code = st.selectbox("요양원", list(names), key="설명_기관", format_func=names.get)
+        if st.button("이 요양원 설명 만들기", key="요양설명버튼"):
+            cache = st.session_state.setdefault("요양원설명", {})
+            if not cache.get(code, {}).get("ok"):
+                with st.spinner("설명을 만드는 중입니다"):
+                    cache[code] = explain_ltc(conn, code)
+        r = st.session_state.get("요양원설명", {}).get(code)
+        if r is None:
+            return
+        if r["ok"]:
+            for t in r["문장"]:
+                st.write(t)
+            st.caption(GRADE_DIFF_NOTE)
+        elif r["걸린숫자"]:
+            st.warning("설명을 만들지 못했습니다(근거에 없는 숫자)")
+            st.write("걸린 숫자: " + ", ".join(r["걸린숫자"]))
+        else:
+            st.warning(r["이유"])
+        if r["근거"]:
+            with st.expander("이 설명의 숫자는 모두 아래 값에서 나왔습니다"):
+                rows = [{"항목": k, "값": str(v)} for k, v in r["근거"].items() if k != "시군구"]
+                rows += [{"항목": f"시군구: {k}", "값": str(v)} for k, v in r["근거"].get("시군구", {}).items()]
+                st.dataframe(rows, hide_index=True, width="stretch")
 
 
 setup("부모님 모실 곳 찾기")
@@ -74,6 +107,8 @@ if view in ("둘 다", "요양원"):
         st.caption(VACANCY_NOTE)
         st.caption(CYCLE_NOTE + ". 등급 이력은 그 해 기준으로 받은 등급의 나열이고, 총점은 주기 사이에서 비교하지 않습니다.")
         st.caption(DEMENTIA_NOTE + " 인력 비율은 입소 정원을 인원으로 나눈 값이고, 없으면 " + DASH + "로 보입니다.")
+
+        show_explain(homes)
 
         users = list_users(conn)
         with st.container(border=True):
