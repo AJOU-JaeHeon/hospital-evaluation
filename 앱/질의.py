@@ -1,4 +1,5 @@
 """화면이 부르는 질의 함수. SQL은 sql/질의/*.sql에 있고, 여기서는 불러서 값만 바꾼다."""
+import re
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -18,7 +19,7 @@ __all__ = [
     "near_big5_level", "scatter_points", "pareto_front", "hospital_detail",
     "region_stats", "list_users", "add_favorite", "remove_favorite", "list_favorites",
     "dashboard_summary", "sido_first_grade_counts", "type_distribution", "score_histogram",
-    "hidden_hospitals",
+    "hidden_hospitals", "model_pipeline_summary", "read_size_r2",
 ]
 
 DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
@@ -190,3 +191,18 @@ def score_histogram(conn, bins: int = 20) -> dict:
 
 def hidden_hospitals(conn, limit: int = 10) -> list:
     return _rows(query(conn, _sql("6_숨은우수목록"), {"모델버전": MODEL_VERSION, "limit": limit}))
+
+
+def model_pipeline_summary(conn) -> dict:
+    """홈의 모델 흐름(원본 등급표 -> 행렬분해 -> 숨은 우수)에 쓰는 숫자. 모두 DB에서 센다."""
+    return _rows(query(conn, _sql("6_모델흐름"), {"모델버전": MODEL_VERSION}))[0]
+
+
+def read_size_r2(path: Path = ROOT / "결과" / "규모분석.md"):
+    """결과/규모분석.md의 `| 랜덤 포레스트 | 0.7060 |` 행 값. 파일이나 행이 없으면 None(지어내지 않는다)."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r"^\|\s*랜덤 포레스트\s*\|\s*(-?\d+(?:\.\d+)?)\s*\|", text, re.M)
+    return float(m.group(1)) if m else None

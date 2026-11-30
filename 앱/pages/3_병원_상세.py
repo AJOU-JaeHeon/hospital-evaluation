@@ -31,18 +31,19 @@ st.write(f"주소: {base['주소']}")
 st.write(f"전화번호: {base['전화번호'] or '없음'}")
 st.caption(f"총의사수 {fmt(base['총의사수'], 0)} · 의과전문의수 {fmt(base['의과전문의수'], 0)} · 총병상수 {fmt(base['총병상수'], 0)}")
 
-st.subheader("공식 평가 등급")
-if not d["평가"]:
-    st.info("평가 대상 아님")
-else:
-    st.dataframe([{"평가항목": r["항목명"], "등급": grade_text(r)} for r in d["평가"]],
-                 hide_index=True, width="stretch")
-
-st.subheader(SCORE_LABEL)
 q = d["품질"]
-if q is None:
-    st.info(NO_SCORE)  # 명세서 29: 품질 점수가 없는 병원은 이 문구를 쓴다
-else:
+
+
+def show_grades():
+    st.subheader("공식 평가 등급")
+    if not d["평가"]:
+        st.info("평가 대상 아님")
+    else:
+        st.dataframe([{"평가항목": r["항목명"], "등급": grade_text(r)} for r in d["평가"]],
+                     hide_index=True, width="stretch")
+
+
+def show_score():
     c = st.columns(4)
     c[0].metric("축소점수", fmt(q["축소점수"]))
     c[1].metric("원점수", fmt(q["원점수"]))
@@ -57,6 +58,21 @@ else:
         st.dataframe([{"평가항목": r["항목명"], "등급": int(r["등급"]), "항목평균": round(r["항목평균"], 2),
                        "기여": round(r["기여"], 3)} for r in d["기여항목"]],
                      hide_index=True, width="stretch")
+
+
+if q is None:
+    show_grades()
+    st.subheader(SCORE_LABEL)
+    st.info(NO_SCORE)  # 명세서 29: 품질 점수가 없는 병원은 이 문구를 쓴다
+else:
+    left, right = st.columns(2)
+    with left:
+        show_grades()
+    with right:
+        st.subheader("이 프로젝트가 만든 값")
+        st.caption("원본에는 이 값이 없습니다. 등급표에서 계산했습니다")
+        st.markdown(f"**{SCORE_LABEL}**")
+        show_score()
 
 st.subheader("진료과목별 전문의수")
 if d["진료과목"]:
