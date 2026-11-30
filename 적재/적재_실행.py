@@ -195,6 +195,19 @@ def reset_schema(conn, expected_db):
     run_sql_file(conn, SQL_DIR / "02_코드입력.sql")
 
 
+def run_ltc_step(conn, raw_dir=None, xlsx=None):
+    """장기요양 단계. 평가 원본 JSON(결과/원본/장기요양평가_*.json)이나 엑셀이 없으면 건너뛴다."""
+    from 적재 import 장기요양_적재 as ltc
+    raw_dir = Path(raw_dir) if raw_dir else ltc.RAW_DIR
+    xlsx = Path(xlsx) if xlsx else ltc.XLSX_DEFAULT
+    if not list(raw_dir.glob("장기요양평가_*.json")) or not xlsx.exists():
+        print("장기요양 원본이 없어 건너뜁니다", flush=True)
+        return None
+    st = ltc.load_ltc(conn, xlsx, raw_dir)
+    print(f"장기요양 적재: 기관 {st['기관수']:,}, 평가 {st['평가행수']:,}, 영역점수 {st['영역점수행수']:,}", flush=True)
+    return st
+
+
 def main(argv=None) -> None:
     db_name = target_db_name()
     require_yes(argv, f"경고: `{db_name}` DB의 모든 테이블을 지우고 원본에서 다시 만든다. "
@@ -241,6 +254,7 @@ def main(argv=None) -> None:
         run_sql_file(conn, SQL_DIR / "03_인덱스.sql")
         run_sql_file(conn, SQL_DIR / "04_뷰.sql")
         run_sql_file(conn, SQL_DIR / "09_LLM뷰.sql")
+        run_ltc_step(conn)
     finally:
         conn.close()
     elapsed = time.time() - t0

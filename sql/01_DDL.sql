@@ -1,7 +1,8 @@
--- 쓰임: 명세서 문장 1~23 테이블 생성(설계/05_테이블명세서.csv의 문장번호 1~23 전부)
--- 01_DDL.sql: 23개 테이블. 설계/05_테이블명세서.csv(.md)를 한 테이블씩 옮겼다(교재 그림 8-50 형식).
+-- 쓰임: 명세서 문장 1~23 테이블 생성, 문장 46~57 장기요양 테이블 생성(설계/05_테이블명세서.csv 전부)
+-- 01_DDL.sql: 30개 테이블(1~23: 병원 쪽, 24~30: 장기요양 쪽 7개, req-v4 Task 25). 설계/05_테이블명세서.csv(.md)를 한 테이블씩 옮겼다(교재 그림 8-50 형식).
 -- 열 순서 = 명세서 행 순서. 부모 테이블 먼저. 추가 인덱스는 03_인덱스.sql(Task 11)에 둔다.
--- INDEX fk_<테이블>_<열> 15개는 설계/06_물리적설계.md 2-1절. 기본키 맨 앞 열인 외래키 11개는 따로 두지 않는다.
+-- INDEX fk_<테이블>_<열> 20개(병원 쪽 15 + 장기요양 5)는 설계/06_물리적설계.md 2-1절·8-1절.
+-- 기본키 맨 앞 열인 외래키와 기본키 앞 열과 같은 복합 외래키는 따로 두지 않는다.
 -- 문장 끝 ;는 줄 끝에만 둔다(db.run_sql_file 분리 규칙).
 
 CREATE TABLE 시도 (
@@ -29,9 +30,11 @@ CREATE TABLE 인구 (
   통계연월 CHAR(6) NOT NULL,
   총인구수 INT NOT NULL,
   세대수 INT NOT NULL,
+  고령인구수 INT,
   PRIMARY KEY (시군구코드, 통계연월),
   CHECK (총인구수 >= 0),
   CHECK (세대수 >= 0),
+  CONSTRAINT chk_인구_고령인구수 CHECK (고령인구수 >= 0),
   FOREIGN KEY (시군구코드) REFERENCES 시군구 (시군구코드) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -245,4 +248,113 @@ CREATE TABLE 품질모델_항목 (
   PRIMARY KEY (모델버전, 항목코드),
   INDEX fk_품질모델_항목_항목코드 (항목코드),
   FOREIGN KEY (항목코드) REFERENCES 평가항목 (항목코드) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- ===== 장기요양(req-v4, 문장 46~57). 원천: 건보공단 시설별 현황 엑셀, 평가 API =====
+CREATE TABLE 요양기관유형 (
+  유형코드 CHAR(3) NOT NULL,
+  유형명 VARCHAR(40) NOT NULL,
+  입소여부 BOOLEAN NOT NULL,
+  PRIMARY KEY (유형코드)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE 요양기관 (
+  기관코드 CHAR(11) NOT NULL,
+  기관명 VARCHAR(100) NOT NULL,
+  시도코드 CHAR(6),
+  시군구코드 CHAR(6),
+  원본행정코드 CHAR(5),
+  법정동명 VARCHAR(60),
+  주소 VARCHAR(200),
+  우편번호 CHAR(5),
+  지정일자 DATE NOT NULL,
+  설치신고일자 DATE NOT NULL,
+  설립주체 VARCHAR(20),
+  PRIMARY KEY (기관코드),
+  INDEX fk_요양기관_시도코드 (시도코드),
+  INDEX fk_요양기관_시군구코드 (시군구코드),
+  FOREIGN KEY (시도코드) REFERENCES 시도 (시도코드) ON DELETE RESTRICT,
+  FOREIGN KEY (시군구코드) REFERENCES 시군구 (시군구코드) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE 요양기관_정원 (
+  기관코드 CHAR(11) NOT NULL,
+  유형코드 CHAR(3) NOT NULL,
+  정원 INT NOT NULL,
+  PRIMARY KEY (기관코드, 유형코드),
+  CHECK (정원 >= 0),
+  INDEX fk_요양기관_정원_유형코드 (유형코드),
+  FOREIGN KEY (기관코드) REFERENCES 요양기관 (기관코드) ON DELETE CASCADE,
+  FOREIGN KEY (유형코드) REFERENCES 요양기관유형 (유형코드) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE 요양기관_인력 (
+  기관코드 CHAR(11) NOT NULL,
+  유형코드 CHAR(3) NOT NULL,
+  시설장 INT NOT NULL,
+  사무국장 INT NOT NULL,
+  사회복지사 INT NOT NULL,
+  의사_전임 INT NOT NULL,
+  의사_촉탁 INT NOT NULL,
+  간호사 INT NOT NULL,
+  간호조무사 INT NOT NULL,
+  치위생사 INT NOT NULL,
+  물리치료사 INT NOT NULL,
+  작업치료사 INT NOT NULL,
+  요양보호사 INT NOT NULL,
+  영양사 INT NOT NULL,
+  기타 INT NOT NULL,
+  PRIMARY KEY (기관코드, 유형코드),
+  CHECK (시설장 >= 0),
+  CHECK (사무국장 >= 0),
+  CHECK (사회복지사 >= 0),
+  CHECK (의사_전임 >= 0),
+  CHECK (의사_촉탁 >= 0),
+  CHECK (간호사 >= 0),
+  CHECK (간호조무사 >= 0),
+  CHECK (치위생사 >= 0),
+  CHECK (물리치료사 >= 0),
+  CHECK (작업치료사 >= 0),
+  CHECK (요양보호사 >= 0),
+  CHECK (영양사 >= 0),
+  CHECK (기타 >= 0),
+  INDEX fk_요양기관_인력_유형코드 (유형코드),
+  FOREIGN KEY (기관코드) REFERENCES 요양기관 (기관코드) ON DELETE CASCADE,
+  FOREIGN KEY (유형코드) REFERENCES 요양기관유형 (유형코드) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE 요양기관_평가 (
+  기관코드 CHAR(11) NOT NULL,
+  평가구분 ENUM('정기','수시') NOT NULL,
+  평가연도 SMALLINT NOT NULL,
+  급여종류 VARCHAR(30) NOT NULL,
+  평가일자 DATE NOT NULL,
+  등급 CHAR(1) NOT NULL,
+  총점 DECIMAL(5,2),
+  원본판 CHAR(8) NOT NULL,
+  PRIMARY KEY (기관코드, 평가구분, 평가연도, 급여종류),
+  CHECK (등급 IN ('A','B','C','D','E')),
+  FOREIGN KEY (기관코드) REFERENCES 요양기관 (기관코드) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE 요양평가_영역점수 (
+  기관코드 CHAR(11) NOT NULL,
+  평가구분 ENUM('정기','수시') NOT NULL,
+  평가연도 SMALLINT NOT NULL,
+  급여종류 VARCHAR(30) NOT NULL,
+  영역명 VARCHAR(20) NOT NULL,
+  점수 DECIMAL(5,2) NOT NULL,
+  PRIMARY KEY (기관코드, 평가구분, 평가연도, 급여종류, 영역명),
+  FOREIGN KEY (기관코드, 평가구분, 평가연도, 급여종류) REFERENCES 요양기관_평가 (기관코드, 평가구분, 평가연도, 급여종류) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE 관심요양기관 (
+  사용자번호 INT NOT NULL,
+  기관코드 CHAR(11) NOT NULL,
+  등록일 DATE NOT NULL DEFAULT (CURRENT_DATE),
+  메모 VARCHAR(200),
+  PRIMARY KEY (사용자번호, 기관코드),
+  INDEX fk_관심요양기관_기관코드 (기관코드),
+  FOREIGN KEY (사용자번호) REFERENCES 사용자 (사용자번호) ON DELETE CASCADE,
+  FOREIGN KEY (기관코드) REFERENCES 요양기관 (기관코드) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

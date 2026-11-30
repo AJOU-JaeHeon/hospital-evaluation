@@ -11,7 +11,7 @@ def test_explain_returns_plan_rows(sample_db):
 
 
 def test_measured_sizes_covers_all_tables(sample_db):
-    assert len({r["테이블"] for r in measured_sizes(sample_db)}) == 23
+    assert len({r["테이블"] for r in measured_sizes(sample_db)}) == 30
 
 
 def test_query_list_covers_all_sql_files():
