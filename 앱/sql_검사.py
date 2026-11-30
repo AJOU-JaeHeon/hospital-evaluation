@@ -6,8 +6,9 @@ _FORBIDDEN = ("INSERT", "UPDATE", "DELETE", "REPLACE", "DROP", "CREATE", "ALTER"
               "DUMPFILE", "SLEEP", "BENCHMARK", "LOAD_FILE", "SHOW", "USE")
 _FORBIDDEN_RE = re.compile(r"\b(" + "|".join(_FORBIDDEN) + r")\b", re.I)
 _FOR_RE = re.compile(r"\bFOR\s+(UPDATE|SHARE)\b|\bLOCK\s+IN\s+SHARE\s+MODE\b", re.I)
-_STOP = {"WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "JOIN", "ON", "UNION", "LEFT", "RIGHT", "INNER",
-         "CROSS", "STRAIGHT_JOIN", "NATURAL", "USING", "WINDOW", "FOR", "INTERSECT", "EXCEPT"}
+# FROM 절(표 참조 구간)이 끝나는 낱말. JOIN ... ON 뒤 쉼표 조인도 구간 안에서 잡으려고 JOIN·ON은 넣지 않는다
+_STOP = {"WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "UNION", "WINDOW", "FOR", "INTERSECT", "EXCEPT"}
+_STR_RE = re.compile(r"'(?:[^'\\]|\\.|'')*'|\"(?:[^\"\\]|\\.|\"\")*\"")
 _WORD = re.compile(r"[\w가-힣]+")
 _CTE_RE = re.compile(r"(?:\bWITH\s+(?:RECURSIVE\s+)?|,\s*)`?([\w가-힣]+)`?\s+AS\s*\(", re.I)
 _REF_RE = re.compile(r"\b(?:FROM|JOIN)\s+(\(|`[^`]+`(?:\.`[^`]+`)?|[\w가-힣]+(?:\.[\w가-힣]+)?)", re.I)
@@ -52,6 +53,7 @@ def check_llm_sql(sql: str, allowed: tuple[str, ...]) -> str | None:
         return f"허용하지 않는 낱말입니다: {m.group(1).upper()}"
     if _FOR_RE.search(s):
         return "잠금 조회(FOR UPDATE 등)는 허용하지 않습니다"
+    s = _STR_RE.sub("''", s)  # 이름 검사는 문자열 리터럴 안을 보지 않는다(가짜 CTE·표 이름 방지)
     ctes = set(_CTE_RE.findall(s))
     ok = set(allowed) | ctes
     for ref in _REF_RE.findall(s):

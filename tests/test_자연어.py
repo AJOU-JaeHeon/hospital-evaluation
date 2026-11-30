@@ -63,6 +63,10 @@ def test_check_rejects_comments(sql):
     "SELECT * FROM information_schema.COLUMNS",
     "SELECT * FROM hospital.v_llm_병원",
     "SELECT * FROM (SELECT * FROM 사용자) t",
+    "SELECT * FROM v_llm_병원 a JOIN v_llm_병원등급 b ON a.병원키=b.병원키, 사용자",
+    "SELECT * FROM v_llm_병원 a JOIN v_llm_병원등급 b ON a.병원키=b.병원키 WHERE 1=1 UNION SELECT * FROM 사용자",
+    "SELECT * FROM 사용자 WHERE 1=0 OR '0' = ', 사용자 AS ('",
+    "SELECT * FROM 사용자 WHERE 병원명 = 'FROM v_llm_병원 JOIN v_llm_병원등급'",
 ])
 def test_check_rejects_other_tables(sql):
     assert isinstance(check_llm_sql(sql, ALLOWED), str)
@@ -297,11 +301,12 @@ def test_page7_with_fake_llm(sample_db, page_env, monkeypatch):
     assert any("LLM이 쓴 SQL입니다. 결과는 DB에서 나온 값입니다." in c.value for c in at.caption)
 
 
-def test_page7_permission_check_shows_mysql_error(sample_db, page_env, monkeypatch):
-    """접기 상자의 고정 UPDATE가 MySQL 오류로 끝나면 번호와 메시지를 그대로 보인다(여기서는 앱 계정이라 권한 오류가 아닌 오류가 날 수 있다)."""
+def test_page7_permission_check_shows_privilege_error(sample_db, reader, page_env, monkeypatch):
+    """질문을 실행해 세션이 READ ONLY가 된 뒤에도, 상자는 read-only 오류(1792)가 아닌 권한 오류(1142)를 보인다."""
     import 앱.연결 as conn_mod
-    monkeypatch.setattr(conn_mod, "get_reader_conn", lambda: sample_db)
+    monkeypatch.setattr(conn_mod, "get_reader_conn", lambda: reader)
+    run_llm_sql(reader, "SELECT 병원명 FROM v_llm_병원")  # 세션을 READ ONLY로 만든다
     at = AppTest.from_file(PAGE7).run(timeout=60)
     next(b for b in at.button if b.key == "권한확인").click().run(timeout=60)
     assert not at.exception
-    assert any(c.value.startswith("오류 ") for c in at.code) or any("막히지 않았습니다" in e.value for e in at.error)
+    assert any(c.value.startswith("오류 1142") for c in at.code), [c.value for c in at.code]

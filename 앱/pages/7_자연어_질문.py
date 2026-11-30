@@ -73,6 +73,8 @@ with st.expander("DB 권한 확인"):
     if st.button("실행", key="권한확인"):
         try:
             with reader.cursor() as cur:
+                # 질문 실행이 세션을 READ ONLY로 걸어 두었다. 그대로면 권한 오류(1142) 대신 1792가 나온다
+                cur.execute("SET SESSION TRANSACTION READ WRITE")
                 cur.execute(PERMISSION_SQL)
             reader.rollback()
             st.error("막히지 않았습니다. 읽기 전용 계정의 권한을 확인해야 합니다")
