@@ -24,6 +24,7 @@
 `05_구현/.env`에 아래 키를 둔다. 이름은 `.env.example`과 같다. 값은 저장소에 넣지 않는다(`.gitignore`).
 
 - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+- `DB_READER_PASSWORD`(읽기 전용 계정 `hospital_reader`의 비밀번호. 선택으로 `DB_READER_USER`), `DEEPSEEK_API_KEY`(자연어 질문·병원 설명 화면용 LLM 키)
 - `DATA_GO_KR_SERVICE_KEY`(공공데이터포털 키. 인구 수집에만 쓴다)
 
 ## 계정과 DB 만들기
@@ -38,13 +39,29 @@ cd 05_구현
 (set -a; . ./.env; sed "s/__DB_PASSWORD__/${DB_PASSWORD}/" sql/00_계정생성.sql) | mysql -u root -p
 ```
 
+### 읽기 전용 계정 만들기
+
+자연어 질문 화면이 LLM의 SQL을 실행할 때 쓰는 계정이다. `hospital_app`과 달리 LLM용 뷰 6개에만 `SELECT`, `SHOW VIEW` 권한을 가진다(`설계/06_물리적설계.md` 7절).
+순서는 다음과 같다.
+
+1. `hospital`에 `sql/04_뷰.sql`, `sql/09_LLM뷰.sql`이 적용되어 있어야 한다(적재를 다시 하면 적용된다). `hospital_test`에는 시험을 한 번 돌리면 뷰가 생긴다. MySQL은 없는 뷰에 대한 GRANT를 허용하지 않는다.
+2. `.env`에 `DB_READER_PASSWORD`를 넣는다.
+3. `sql/00_계정생성_읽기전용.sql`을 root로 실행한다. `__DB_READER_PASSWORD__`는 실행할 때 바꿔 넣는다. 바꾼 내용을 파일에 저장하지 않는다.
+
+```
+cd 05_구현
+(set -a; . ./.env; sed "s/__DB_READER_PASSWORD__/${DB_READER_PASSWORD}/" sql/00_계정생성_읽기전용.sql) | mysql -u root -p
+```
+
+계정이 없으면 `tests/test_LLM뷰.py`의 권한 시험 3개는 건너뛴다(skip).
+
 ## 다시 만드는 순서
 
 모든 명령은 `05_구현/`에서 실행한다. `python`은 `~/.venvs/hospital/bin/python`이다.
 `적재.적재_실행`, `분석.품질점수`, `분석.규모분석`은 `--yes`가 없으면 무엇을 지우는지 보이고 멈춘다. 다른 스크립트에는 이 보호 장치가 없다. 특히 `적재.인구_수집`은 `인구` 표의 해당 월 행을 지우고 다시 넣는다. `분석.explain_비교`는 인덱스를 잠시 숨겼다가 되돌리고, `적재.적재_검증`과 `분석.요양병원_음성결과`는 결과 파일을 다시 쓴다.
 
 1. 적재: `python -m 적재.적재_실행 --yes`
-   `.env`의 `DB_NAME` DB의 테이블을 모두 지우고 DDL, 코드 입력, 원본 적재, `06_필요역량.sql`, `07_빅5.sql`, `03_인덱스.sql`, `04_뷰.sql` 순서로 다시 만든다.
+   `.env`의 `DB_NAME` DB의 테이블을 모두 지우고 DDL, 코드 입력, 원본 적재, `06_필요역량.sql`, `07_빅5.sql`, `03_인덱스.sql`, `04_뷰.sql`, `09_LLM뷰.sql` 순서로 다시 만든다.
 2. 적재 검증: `python -m 적재.적재_검증`
    `결과/적재검증.md`를 새로 쓴다. 원본 행 수 = 적재 행 수 + 제외 행 수가 어긋나면 AssertionError를 낸다.
 3. 인구 수집: `python -m 적재.인구_수집`
