@@ -1,4 +1,4 @@
-"""시연 시나리오 (처리 P27, 명세서 문장 42). 시나리오 5개를 보이고, 버튼을 누르면 값을 정해 해당 화면으로 보낸다.
+"""시연 시나리오 (처리 P27, 명세서 문장 42). 시나리오 7개를 보이고, 버튼을 누르면 값을 정해 해당 화면으로 보낸다.
 시도·시군구·항목·사용자·병원은 코드를 적지 않고 이름이나 질의 결과로 찾는다. DB는 읽기만 한다."""
 import sys
 from pathlib import Path
@@ -9,6 +9,7 @@ import streamlit as st  # noqa: E402
 
 from 앱.공통 import DETAIL_PAGE, find_sggu_by_name, footer, setup  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
+from 앱.자연어 import EXAMPLES  # noqa: E402
 from 앱.질의 import (find_top_hospitals, hidden_hospitals, list_items,  # noqa: E402
                     list_sggu, list_sido, list_users)
 
@@ -16,6 +17,7 @@ PAGE_1 = "pages/1_질환별_1등급_찾기.py"
 PAGE_2 = "pages/2_서울_대신_여기.py"
 PAGE_4 = "pages/4_지역_통계.py"
 PAGE_5 = "pages/5_관심_병원.py"
+PAGE_7 = "pages/7_자연어_질문.py"
 
 setup("시연 시나리오")
 st.write("발표 순서대로 누르면 해당 화면이 고른 값으로 열립니다. 이 화면은 DB를 읽기만 합니다.")
@@ -78,6 +80,13 @@ scenarios = [
      "등록, 같은 병원 다시 등록하면 `이미 등록한 병원입니다`, 삭제", PAGE_5,
      {"사용자": user2, "선택병원키": fav["병원키"] if fav else None},
      None if (user2 is not None and fav) else "시연사용자2 또는 등록할 병원"),
+    ("6. 자연어로 묻기", "화면 7 · 예시 질문 하나",
+     f"질문 칸에 `{EXAMPLES[0]}`가 채워진다. `질문하기`를 누르면 LLM이 쓴 SQL, 검사 결과, EXPLAIN, 결과가 나온다(키가 있어야 한다)", PAGE_7,
+     {"질문": EXAMPLES[0]}, None),
+    ("7. 근거 있는 병원 설명", f"화면 3 · {s3['병원명'] if s3 else '숨은 우수 병원 하나'}",
+     "`이 병원 설명 만들기`를 누르면 근거 값만으로 쓴 설명과 숫자 대조 결과가 나온다(키가 있어야 한다)", DETAIL_PAGE,
+     {"선택병원키": s3["병원키"] if s3 else None},
+     None if s3 else "숨은 우수 병원"),
 ]
 
 for i, (title, where, expect, page, state, missing) in enumerate(scenarios, 1):

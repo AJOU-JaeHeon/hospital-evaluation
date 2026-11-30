@@ -6,6 +6,10 @@ from 앱.llm import ask_json
 from 앱.sql_검사 import check_llm_sql, limit_rows
 
 MAX_ROWS = 100
+# 화면 7의 예시 질문 버튼과 시연 시나리오 6이 같은 문장을 쓴다
+EXAMPLES = ["서울에서 천식 1등급인 병원을 보여 줘",
+            "품질 점수가 가장 높은 병원 5곳은?",
+            "시도별로 폐렴 1등급 병원 수를 알려 줘"]
 
 SQL_SCHEMA = {
     "type": "object",

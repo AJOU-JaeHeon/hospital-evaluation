@@ -12,11 +12,8 @@ import streamlit as st  # noqa: E402
 from 앱.공통 import footer, setup  # noqa: E402
 from 앱.llm import LLMUnavailable  # noqa: E402
 from 앱.연결 import get_conn, get_reader_conn  # noqa: E402
-from 앱.자연어 import answer_question  # noqa: E402
+from 앱.자연어 import EXAMPLES, answer_question  # noqa: E402
 
-EXAMPLES = ["서울에서 천식 1등급인 병원을 보여 줘",
-            "품질 점수가 가장 높은 병원 5곳은?",
-            "시도별로 폐렴 1등급 병원 수를 알려 줘"]
 PRIVACY = "질문에 이름·연락처 같은 개인 정보를 쓰지 마세요. 질문은 DeepSeek 서버로 보내집니다."
 PERMISSION_SQL = "UPDATE v_llm_병원 SET 병원명 = 병원명 WHERE 1 = 0"
 
