@@ -87,8 +87,8 @@ def test_page3_button_without_key_does_not_crash(sample_db, monkeypatch):
     from pathlib import Path
     from 앱.연결 import get_conn
     monkeypatch.setenv("DB_NAME", "hospital_test")
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "")  # 앱.llm이 load_dotenv를 이미 묶었으므로 dotenv를 바꿔도 소용없다
+    monkeypatch.setattr("앱.llm.load_dotenv", lambda *a, **k: False)
     st.cache_resource.clear()
     at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "앱" / "pages" / "3_병원_상세.py"))
     at.session_state["선택병원키"] = "A"
@@ -210,8 +210,8 @@ def test_page8_explain_button_without_key_does_not_crash(ltc, monkeypatch):
     from streamlit.testing.v1 import AppTest
     from 앱.연결 import get_conn
     monkeypatch.setenv("DB_NAME", "hospital_test")
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "")  # 앱.llm이 load_dotenv를 이미 묶었으므로 dotenv를 바꿔도 소용없다
+    monkeypatch.setattr("앱.llm.load_dotenv", lambda *a, **k: False)
     st.cache_resource.clear()
     at = AppTest.from_file(str(_Path(__file__).resolve().parent.parent / "앱" / "pages" / "8_부모님_모실_곳.py")).run(timeout=60)
     at.selectbox(key="시도").select("110000").run(timeout=60)
@@ -219,6 +219,31 @@ def test_page8_explain_button_without_key_does_not_crash(ltc, monkeypatch):
     at.button(key="요양설명버튼").click().run(timeout=60)
     assert not at.exception
     assert any("LLM을 지금 쓸 수 없습니다" in w.value for w in at.warning)
+    try:
+        get_conn().close()
+    except Exception:
+        pass
+    st.cache_resource.clear()
+
+
+def test_page3_explanation_tilde_is_escaped(sample_db, monkeypatch):
+    import streamlit as st
+    from pathlib import Path
+    from streamlit.testing.v1 import AppTest
+    from 앱.연결 import get_conn
+    import 앱.설명 as mod
+    monkeypatch.setenv("DB_NAME", "hospital_test")
+    st.cache_resource.clear()
+    fake = lambda system, user, schema, thinking=False: {"문장": ["축소점수는 1.0이다.", "평가항목수는 10개(~다)이다.", "참고 지표(~이다)다."]}
+    monkeypatch.setattr(mod, "ask_json", fake)
+    monkeypatch.setattr(mod.explain_hospital, "__defaults__", (fake,))
+    at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "앱" / "pages" / "3_병원_상세.py"))
+    at.session_state["선택병원키"] = "A"
+    at.run(timeout=30)
+    at.button(key="설명버튼").click().run(timeout=30)
+    assert not at.exception
+    texts = [m.value for m in at.markdown]
+    assert any("(\\~다)" in x for x in texts) and not any("(~다)" in x for x in texts)
     try:
         get_conn().close()
     except Exception:

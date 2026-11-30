@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import streamlit as st  # noqa: E402
 
-from 앱.공통 import (NO_SCORE, SCORE_LABEL, fmt, footer, grade_text, setup,  # noqa: E402
+from 앱.공통 import (NO_SCORE, SCORE_LABEL, fmt, footer, grade_text, md_safe, setup,  # noqa: E402
                     stop_with_footer)
 from 앱.설명 import explain_hospital  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
@@ -72,12 +72,12 @@ def show_explain():
         return
     if r["ok"]:
         for s in r["문장"]:
-            st.write(s)
+            st.write(md_safe(s))
     elif r["걸린숫자"]:
         st.warning("설명을 만들지 못했습니다(근거에 없는 숫자)")
-        st.write("걸린 숫자: " + ", ".join(r["걸린숫자"]))
+        st.write(md_safe("걸린 숫자: " + ", ".join(r["걸린숫자"])))
     else:
-        st.warning(r["이유"])
+        st.warning(md_safe(r["이유"]))
     if r["근거"]:
         with st.expander("이 설명의 숫자는 모두 아래 값에서 나왔습니다"):
             ev = r["근거"]

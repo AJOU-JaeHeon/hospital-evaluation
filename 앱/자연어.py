@@ -1,11 +1,15 @@
 """자연어 질문 → SQL → 검사 → 읽기 전용 실행. LLM 호출은 앱/llm.py의 ask_json 하나다."""
 import time
 
+import pymysql
+
 from db import LLM_VIEWS, query
 from 앱.llm import ask_json
 from 앱.sql_검사 import check_llm_sql, limit_rows
 
 MAX_ROWS = 100
+EXPLAIN_NO_PRIV = 1345  # EXPLAIN/SHOW can not be issued; lacking privileges for underlying table
+EXPLAIN_NOTE = "읽기 전용 계정은 뷰 밑 테이블 권한이 없어 실행 계획을 볼 수 없습니다"
 # 화면 7의 예시 질문 버튼과 시연 시나리오 6이 같은 문장을 쓴다
 EXAMPLES = ["서울에서 천식 1등급인 병원을 보여 줘",
             "품질 점수가 가장 높은 병원 5곳은?",
@@ -71,11 +75,21 @@ def run_llm_sql(reader_conn, sql: str) -> dict:
         cur.execute("SET SESSION TRANSACTION READ ONLY")
         cur.execute("SET SESSION MAX_EXECUTION_TIME=3000")
     reader_conn.commit()
-    explain = query(reader_conn, "EXPLAIN " + sql.strip().rstrip(";"))
+    explain, note = [], None
+    try:
+        explain = query(reader_conn, "EXPLAIN " + sql.strip().rstrip(";"))
+    except pymysql.err.MySQLError as e:
+        if not e.args or e.args[0] != EXPLAIN_NO_PRIV:
+            raise
+        reader_conn.rollback()
+        note = EXPLAIN_NOTE  # 뷰 밑 표 권한이 없으면 MySQL이 EXPLAIN을 거절할 수 있다. 질의는 그대로 실행한다
     t0 = time.perf_counter()
     rows = query(reader_conn, limit_rows(sql, MAX_ROWS))
     ms = (time.perf_counter() - t0) * 1000
-    return {"explain": explain, "rows": rows[:MAX_ROWS], "잘림": len(rows) > MAX_ROWS, "ms": round(ms, 1)}
+    out = {"explain": explain, "rows": rows[:MAX_ROWS], "잘림": len(rows) > MAX_ROWS, "ms": round(ms, 1)}
+    if note:
+        out["explain_안내"] = note
+    return out
 
 
 def answer_question(conn, reader_conn, question: str, llm=None) -> dict:
@@ -84,7 +98,7 @@ def answer_question(conn, reader_conn, question: str, llm=None) -> dict:
     llm = llm or ask_json
     out = llm(schema_prompt(conn), question, SQL_SCHEMA, thinking=True)
     sql = out["sql"].strip()
-    res = {"sql": sql, "설명": out["설명"], "거절이유": check_llm_sql(sql, LLM_VIEWS), "explain": [], "rows": [],
+    res = {"sql": sql, "설명": out["설명"], "거절이유": check_llm_sql(sql, LLM_VIEWS), "explain": [], "explain_안내": None, "rows": [],
            "잘림": False, "ms": None, "실행오류": None, "usage": out.get("_usage")}
     if res["거절이유"]:
         return res

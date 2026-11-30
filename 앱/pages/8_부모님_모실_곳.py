@@ -157,16 +157,19 @@ elif sup is None or sup["입소시설수"] == 0:
 else:
     med, n_med = ltc_supply_median(conn)
     cols = st.columns(5)
+    H_PER1000 = "고령 인구 1천 명당 입소 정원"
     if sup["고령천명당정원"] is None:
-        cols[0].metric("고령 인구 1천 명당 입소 정원", DASH, "고령 인구 자료가 없습니다", delta_color="off")
+        cols[0].metric("고령천명당 정원", DASH, "고령 인구 자료가 없습니다", delta_color="off", help=H_PER1000)
     else:
-        cols[0].metric("고령 인구 1천 명당 입소 정원", f"{sup['고령천명당정원']:.1f}",
-                       f"전국 시군구 중앙값 {med:.1f}" if med is not None else None, delta_color="off")
-    cols[1].metric("입소시설 수", f"{sup['입소시설수']:,}곳")
+        cols[0].metric("고령천명당 정원", f"{sup['고령천명당정원']:.1f}",
+                       f"전국 시군구 중앙값 {med:.1f}" if med is not None else None, delta_color="off", help=H_PER1000)
+    cols[1].metric("입소시설", f"{sup['입소시설수']:,}곳", help="입소시설 수")
     cols[2].metric("입소 정원", f"{int(sup['입소정원']):,}명")
-    cols[3].metric("A등급 정원 비율(2025년 평가)", DASH if sup["A정원비율"] is None else f"{sup['A정원비율'] * 100:.1f}%")
-    cols[4].metric("평가 기록이 없는 기관의 정원 비율",
-                   DASH if sup["평가없음정원비율"] is None else f"{sup['평가없음정원비율'] * 100:.1f}%")
+    cols[3].metric("A등급 정원", DASH if sup["A정원비율"] is None else f"{sup['A정원비율'] * 100:.1f}%",
+                   help="A등급 정원 비율(2025년 평가)")
+    cols[4].metric("평가없음 정원",
+                   DASH if sup["평가없음정원비율"] is None else f"{sup['평가없음정원비율'] * 100:.1f}%",
+                   help="평가 기록이 없는 기관의 정원 비율")
     st.caption(ELDERLY_BASIS_NOTE)
     if med is not None:
         st.caption(f"중앙값은 요양원이 있고 시군구를 모두 확인한 시도의 시군구 {n_med:,}곳으로 셉니다.")

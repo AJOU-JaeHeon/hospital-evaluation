@@ -67,6 +67,14 @@ def test_check_rejects_comments(sql):
     "SELECT * FROM v_llm_병원 a JOIN v_llm_병원등급 b ON a.병원키=b.병원키 WHERE 1=1 UNION SELECT * FROM 사용자",
     "SELECT * FROM 사용자 WHERE 1=0 OR '0' = ', 사용자 AS ('",
     "SELECT * FROM 사용자 WHERE 병원명 = 'FROM v_llm_병원 JOIN v_llm_병원등급'",
+    "SELECT * FROM v_llm_병원 a JOIN (사용자) ON 1=1",
+    "SELECT * FROM v_llm_병원 a STRAIGHT_JOIN 사용자",
+    "SELECT * FROM (사용자)",
+    "SELECT * FROM((사용자)) t",
+    "WITH x AS (TABLE 사용자) SELECT * FROM x",
+    "SELECT 병원키 FROM v_llm_병원 UNION TABLE 사용자",
+    "SELECT * FROM (VALUES ROW(1)) t",
+    "WITH x AS (VALUES ROW(1)) SELECT * FROM x",
 ])
 def test_check_rejects_other_tables(sql):
     assert isinstance(check_llm_sql(sql, ALLOWED), str)
@@ -94,7 +102,7 @@ def test_run_llm_sql_limits_rows(sample_db):
 def test_run_llm_sql_with_reader(reader):
     big = ("SELECT a.병원키 FROM v_llm_병원등급 a, v_llm_병원등급 b, v_llm_병원등급 c")  # 쉼표 조인: 검사는 안 거치고 실행만 본다
     out = run_llm_sql(reader, big)
-    assert len(out["rows"]) == 100 and out["잘림"] is True and out["ms"] >= 0 and out["explain"]
+    assert len(out["rows"]) == 100 and out["잘림"] is True and out["ms"] >= 0 and (out["explain"] or out.get("explain_안내"))
     out = run_llm_sql(reader, "SELECT 병원명 FROM v_llm_병원 WHERE 1 = 0")
     assert out["rows"] == [] and out["잘림"] is False
 
@@ -116,7 +124,7 @@ def test_answer_question_with_fake_llm(sample_db, reader):
 
     r = answer_question(sample_db, reader, "병원 이름을 모두 보여 줘", llm=fake)
     assert len(r["rows"]) == 5 and r["거절이유"] is None and r["설명"] == "x" and r["잘림"] is False
-    assert r["sql"].startswith("SELECT") and r["explain"] and r["usage"]["출력"] == 5
+    assert r["sql"].startswith("SELECT") and (r["explain"] or r["explain_안내"]) and r["usage"]["출력"] == 5
     assert seen["thinking"] is True and seen["user"] == "병원 이름을 모두 보여 줘" and seen["schema"] is SQL_SCHEMA
 
 
@@ -296,7 +304,8 @@ def test_page7_with_fake_llm(sample_db, page_env, monkeypatch):
     at.text_input[0].set_value("병원 이름 전부")
     next(b for b in at.button if b.key == "질문하기").click().run(timeout=60)
     assert not at.exception
-    assert any("검사 통과" in m.value for m in at.success)
+    assert any("코드 검사를 통과했습니다" in m.value for m in at.success)
+    assert not any("허용한 뷰만" in m.value for m in at.success)
     assert len(at.dataframe) == 2
     assert any("LLM이 쓴 SQL입니다. 결과는 DB에서 나온 값입니다." in c.value for c in at.caption)
 
@@ -310,3 +319,80 @@ def test_page7_permission_check_shows_privilege_error(sample_db, reader, page_en
     next(b for b in at.button if b.key == "권한확인").click().run(timeout=60)
     assert not at.exception
     assert any(c.value.startswith("오류 1142") for c in at.code), [c.value for c in at.code]
+
+
+# ---- EXPLAIN 1345 ----
+class _Cur:
+    def __init__(self, conn):
+        self.c, self.rows = conn, []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def execute(self, sql, params=None):
+        self.c.log.append(sql)
+        if sql.startswith("EXPLAIN"):
+            if self.c.explain_error:
+                raise self.c.explain_error
+            self.rows = [{"id": 1}]
+        elif sql.startswith("SELECT * FROM ("):
+            self.rows = [{"병원명": "가"}, {"병원명": "나"}]
+        else:
+            self.rows = []
+
+    def fetchall(self):
+        return self.rows
+
+
+class _FakeConn:
+    def __init__(self, explain_error=None):
+        self.explain_error, self.log, self.rollbacks = explain_error, [], 0
+
+    def cursor(self):
+        return _Cur(self)
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        self.rollbacks += 1
+
+
+def test_run_llm_sql_explain_1345_gives_note_and_still_runs():
+    conn = _FakeConn(pymysql.err.OperationalError(1345, "EXPLAIN/SHOW can not be issued; lacking privileges for underlying table"))
+    out = run_llm_sql(conn, "SELECT 병원명 FROM v_llm_병원")
+    assert out["explain"] == [] and "실행 계획을 볼 수 없습니다" in out["explain_안내"]
+    assert [r["병원명"] for r in out["rows"]] == ["가", "나"]
+    assert any(s.startswith("SELECT * FROM (") for s in conn.log)
+
+
+def test_run_llm_sql_explain_other_errors_still_raise():
+    conn = _FakeConn(pymysql.err.OperationalError(1142, "SELECT command denied"))
+    with pytest.raises(pymysql.err.OperationalError):
+        run_llm_sql(conn, "SELECT 병원명 FROM v_llm_병원")
+    assert not any(s.startswith("SELECT * FROM (") for s in conn.log)
+
+
+def test_run_llm_sql_explain_ok_has_no_note():
+    out = run_llm_sql(_FakeConn(), "SELECT 병원명 FROM v_llm_병원")
+    assert out["explain"] == [{"id": 1}] and "explain_안내" not in out
+
+
+def test_page7_shows_explain_note_instead_of_plan(sample_db, page_env, monkeypatch):
+    import 앱.연결 as conn_mod
+    import 앱.자연어 as nl
+    monkeypatch.setattr(conn_mod, "get_reader_conn", lambda: sample_db)
+    monkeypatch.setattr(nl, "ask_json", lambda *a, **k: {"sql": "SELECT 병원명 FROM v_llm_병원", "설명": "목록이다. 1~5곳이다. ~다"})
+    real = nl.run_llm_sql
+    monkeypatch.setattr(nl, "run_llm_sql", lambda c, s: {**real(c, s), "explain": [], "explain_안내": nl.EXPLAIN_NOTE})
+    at = AppTest.from_file(PAGE7).run(timeout=60)
+    at.text_input[0].set_value("병원")
+    next(b for b in at.button if b.key == "질문하기").click().run(timeout=60)
+    assert not at.exception
+    assert any("실행 계획을 볼 수 없습니다" in m.value for m in at.info)
+    assert len(at.dataframe) == 1  # 결과 표만 있다
+    # LLM이 쓴 설명의 ~가 취소선이 되지 않는다
+    assert any("1\\~5곳" in m.value for m in at.markdown)

@@ -99,6 +99,22 @@ def test_reload_keeps_favorites(ltc_db, raw_dir):
     assert query(ltc_db, "SELECT COUNT(*) n FROM 관심요양기관")[0]["n"] == 1
 
 
+def test_failed_evaluation_step_keeps_favorites(ltc_db, raw_dir, monkeypatch):
+    """평가 단계에서 실패해도 삭제가 되돌아가 관심요양기관과 기관 표가 그대로다."""
+    import 적재.장기요양_적재 as mod
+    load_ltc(ltc_db, XLSX, raw_dir)
+    execute(ltc_db, "INSERT INTO 관심요양기관 (사용자번호, 기관코드) VALUES (1,'11111000001')")
+    before = query(ltc_db, "SELECT COUNT(*) n FROM 요양기관")[0]["n"]
+
+    def boom(*a, **k):
+        raise RuntimeError("평가 읽기 실패")
+    monkeypatch.setattr(mod, "read_eval_files", boom)
+    with pytest.raises(RuntimeError):
+        load_ltc(ltc_db, XLSX, raw_dir)
+    assert query(ltc_db, "SELECT COUNT(*) n FROM 관심요양기관")[0]["n"] == 1
+    assert query(ltc_db, "SELECT COUNT(*) n FROM 요양기관")[0]["n"] == before
+
+
 def test_run_ltc_step_skips_without_raw(ltc_db, tmp_path, capsys):
     from 적재.적재_실행 import run_ltc_step
     assert run_ltc_step(ltc_db, raw_dir=tmp_path, xlsx=XLSX) is None

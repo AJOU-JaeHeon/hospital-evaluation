@@ -327,7 +327,7 @@ def load_ltc(conn, xlsx_path: Path, raw_dir: Path) -> dict:
                                    "주소", "우편번호", "지정일자", "설치신고일자", "설립주체"], inst_rows)
             _bulk(cur, "요양기관_정원", ["기관코드", "유형코드", "정원"], cap_rows)
             _bulk(cur, "요양기관_인력", ["기관코드", "유형코드"] + STAFF_COLS, staff_rows)
-        conn.commit()
+        # 여기서 commit하지 않는다. 평가 단계가 실패하면 삭제까지 되돌려 관심요양기관을 잃지 않는다
 
         # 평가: 판 오름차순으로 읽어 같은 키는 나중 판이 이긴다.
         chosen: dict[tuple, dict] = {}

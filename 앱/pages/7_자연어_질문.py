@@ -9,7 +9,7 @@ import pandas as pd  # noqa: E402
 import pymysql  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from 앱.공통 import footer, setup  # noqa: E402
+from 앱.공통 import footer, md_safe, setup  # noqa: E402
 from 앱.llm import LLMUnavailable  # noqa: E402
 from 앱.연결 import get_conn, get_reader_conn  # noqa: E402
 from 앱.자연어 import EXAMPLES, answer_question  # noqa: E402
@@ -49,16 +49,19 @@ r = st.session_state.get("자연어결과")
 if r:
     st.subheader("LLM이 쓴 SQL")
     st.code(r["sql"], language="sql")
-    st.write(r["설명"])
+    st.write(md_safe(r["설명"]))
     if r["거절이유"]:
-        st.error(f"검사에서 거절했습니다: {r['거절이유']}")
+        st.error(md_safe(f"검사에서 거절했습니다: {r['거절이유']}"))
     else:
-        st.success("검사 통과: 조회 한 문장이고 허용한 뷰만 씁니다")
+        st.success("코드 검사를 통과했습니다(최종 확인은 DB 권한)")
         if r["실행오류"]:
-            st.error(f"실행하지 못했습니다. {r['실행오류']}")
+            st.error(md_safe(f"실행하지 못했습니다. {r['실행오류']}"))
         else:
             st.subheader("EXPLAIN")
-            st.dataframe(pd.DataFrame(r["explain"]), hide_index=True)
+            if r.get("explain_안내"):
+                st.info(r["explain_안내"])
+            else:
+                st.dataframe(pd.DataFrame(r["explain"]), hide_index=True)
             st.subheader("결과")
             st.dataframe(pd.DataFrame(r["rows"]), hide_index=True)
             st.caption(f"{len(r['rows'])}행, {r['ms']} ms" + (" (100행에서 잘림)" if r["잘림"] else ""))

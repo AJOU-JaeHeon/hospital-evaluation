@@ -3,7 +3,7 @@ import re
 
 _FORBIDDEN = ("INSERT", "UPDATE", "DELETE", "REPLACE", "DROP", "CREATE", "ALTER", "TRUNCATE", "RENAME",
               "GRANT", "REVOKE", "CALL", "DO", "HANDLER", "LOAD", "SET", "LOCK", "UNLOCK", "INTO", "OUTFILE",
-              "DUMPFILE", "SLEEP", "BENCHMARK", "LOAD_FILE", "SHOW", "USE")
+              "DUMPFILE", "SLEEP", "BENCHMARK", "LOAD_FILE", "SHOW", "USE", "TABLE", "VALUES")
 _FORBIDDEN_RE = re.compile(r"\b(" + "|".join(_FORBIDDEN) + r")\b", re.I)
 _FOR_RE = re.compile(r"\bFOR\s+(UPDATE|SHARE)\b|\bLOCK\s+IN\s+SHARE\s+MODE\b", re.I)
 # FROM 절(표 참조 구간)이 끝나는 낱말. JOIN ... ON 뒤 쉼표 조인도 구간 안에서 잡으려고 JOIN·ON은 넣지 않는다
@@ -11,7 +11,9 @@ _STOP = {"WHERE", "GROUP", "ORDER", "HAVING", "LIMIT", "UNION", "WINDOW", "FOR",
 _STR_RE = re.compile(r"'(?:[^'\\]|\\.|'')*'|\"(?:[^\"\\]|\\.|\"\")*\"")
 _WORD = re.compile(r"[\w가-힣]+")
 _CTE_RE = re.compile(r"(?:\bWITH\s+(?:RECURSIVE\s+)?|,\s*)`?([\w가-힣]+)`?\s+AS\s*\(", re.I)
-_REF_RE = re.compile(r"\b(?:FROM|JOIN)\s+(\(|`[^`]+`(?:\.`[^`]+`)?|[\w가-힣]+(?:\.[\w가-힣]+)?)", re.I)
+_REF_RE = re.compile(r"\b(?:FROM|STRAIGHT_JOIN|JOIN)\s+(\(|`[^`]+`(?:\.`[^`]+`)?|[\w가-힣]+(?:\.[\w가-힣]+)?)", re.I)
+# FROM·JOIN 바로 뒤 여는 괄호 다음 낱말. 부분 질의(SELECT·WITH)만 허용하고 (사용자) 같은 괄호 표 이름은 거절한다
+_PAREN_RE = re.compile(r"\b(?:FROM|STRAIGHT_JOIN|JOIN)\s*\(+\s*([\w가-힣`]*)", re.I)
 
 
 def _from_segments(sql: str):
@@ -56,6 +58,9 @@ def check_llm_sql(sql: str, allowed: tuple[str, ...]) -> str | None:
     s = _STR_RE.sub("''", s)  # 이름 검사는 문자열 리터럴 안을 보지 않는다(가짜 CTE·표 이름 방지)
     ctes = set(_CTE_RE.findall(s))
     ok = set(allowed) | ctes
+    for first in _PAREN_RE.findall(s):
+        if first.upper() not in ("SELECT", "WITH"):
+            return "FROM·JOIN 뒤 괄호에는 SELECT나 WITH만 쓸 수 있습니다"
     for ref in _REF_RE.findall(s):
         if ref == "(":
             continue

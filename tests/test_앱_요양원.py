@@ -190,7 +190,7 @@ def test_page8_sends_escaped_tilde_and_own_footer(ltc):
     assert "요양원 등급은 건보공단 장기요양기관 평가, 요양병원 등급은 심평원 요양병원 적정성평가 결과입니다." in cap
     assert not any("품질 점수" in c for c in cap)          # 병원용 안내는 이 화면에 맞지 않는다
     assert all(isinstance(v, str) for v in at.dataframe[0].value["평가연도"])
-    assert [m.label for m in at.metric][:5] == ["고령 인구 1천 명당 입소 정원", "입소시설 수", "입소 정원", "A등급 정원 비율(2025년 평가)", "평가 기록이 없는 기관의 정원 비율"]
+    assert [m.label for m in at.metric][:5] == ["고령천명당 정원", "입소시설", "입소 정원", "A등급 정원", "평가없음 정원"]
 
 
 def test_scenario_caption_escapes_tilde(sample_db):
