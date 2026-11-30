@@ -1,4 +1,4 @@
-"""시연 시나리오 (처리 P27, 명세서 문장 42). 시나리오 7개를 보이고, 버튼을 누르면 값을 정해 해당 화면으로 보낸다.
+"""시연 시나리오 (처리 P27, 명세서 문장 42). 시나리오 8개를 보이고, 버튼을 누르면 값을 정해 해당 화면으로 보낸다.
 시도·시군구·항목·사용자·병원은 코드를 적지 않고 이름이나 질의 결과로 찾는다. DB는 읽기만 한다."""
 import sys
 from pathlib import Path
@@ -18,6 +18,7 @@ PAGE_2 = "pages/2_서울_대신_여기.py"
 PAGE_4 = "pages/4_지역_통계.py"
 PAGE_5 = "pages/5_관심_병원.py"
 PAGE_7 = "pages/7_자연어_질문.py"
+PAGE_8 = "pages/8_부모님_모실_곳.py"
 
 setup("시연 시나리오")
 st.write("발표 순서대로 누르면 해당 화면이 고른 값으로 열립니다. 이 화면은 DB를 읽기만 합니다.")
@@ -51,6 +52,8 @@ s1_sido, s1_sggu = find_sggu_by_name(conn, "전남 목포시", list_sido, list_s
 if s1_sggu is None:
     s1_sido, s1_sggu = find_sggu_by_name(conn, "목포시", list_sido, list_sggu)
 s2_sido, s2_sggu = find_sggu_by_name(conn, "울산 동구", list_sido, list_sggu)
+# 시나리오 8: 2025년 평가 A·B가 섞인 요양원과 1등급을 포함한 요양병원이 함께 있는 시군구(실데이터에서 골랐다, 결과/시연_스크립트.md)
+s8_sido, s8_sggu = find_sggu_by_name(conn, "대전 동구", list_sido, list_sggu)
 hidden = hidden_hospitals(conn, 1)
 s3 = hidden[0] if hidden else None
 user2 = find_user("시연사용자2")
@@ -87,6 +90,10 @@ scenarios = [
      "`이 병원 설명 만들기`를 누르면 근거 값만으로 쓴 설명과 숫자 대조 결과가 나온다(키가 있어야 한다)", DETAIL_PAGE,
      {"선택병원키": s3["병원키"] if s3 else None},
      None if s3 else "숨은 우수 병원"),
+    ("8. 부모님 모실 곳 찾기", "화면 8 · 대전 동구",
+     "같은 시군구의 요양원(건보공단 A~E, 평가연도 함께)과 요양병원(심평원 1~5등급)이 따로 두 표로 나오고, 둘이 다른 평가라는 안내가 보인다", PAGE_8,
+     {"시도": s8_sido and s8_sido["시도코드"], "시군구": s8_sggu and s8_sggu["시군구코드"], "보기": "둘 다"},
+     None if s8_sggu else "대전 동구"),
 ]
 
 for i, (title, where, expect, page, state, missing) in enumerate(scenarios, 1):
