@@ -24,6 +24,11 @@ def footer():
     st.caption(DISCLAIMER)
 
 
+def md_safe(text):
+    """마크다운으로 그려지는 글에서 ~ 두 개가 취소선이 되지 않게 역슬래시를 붙인다. 상수 원문은 고치지 않고 화면에 보낼 때만 쓴다."""
+    return text.replace("~", "\\~")
+
+
 def stop_with_footer():
     footer()
     st.stop()

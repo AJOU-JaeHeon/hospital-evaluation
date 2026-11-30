@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import streamlit as st  # noqa: E402
 
-from 앱.공통 import ELDERLY_BASIS_NOTE, footer, pick_sggu, setup  # noqa: E402
+from 앱.공통 import ELDERLY_BASIS_NOTE, md_safe, pick_sggu, setup  # noqa: E402
 from 앱.설명 import explain_ltc  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.질의 import (add_ltc_favorite, list_sggu, list_sido, list_users, ltc_hospitals_in_sggu,  # noqa: E402
@@ -23,6 +23,7 @@ NO_LTC = "이 시군구에는 요양원이 없습니다"
 UNKNOWN_MATCH = "이 시도에는 시군구를 확인하지 못한 기관이 있어, 이 시군구에 요양원이 있는지 알 수 없습니다."
 UNKNOWN_CODE = "이 시군구는 기관을 연결할 행정기관코드가 없어 요양원을 찾지 못했습니다. 요양원이 없다는 뜻이 아닙니다."
 DEMENTIA_NOTE = "입소 정원에 치매전담실 정원은 넣지 않았습니다."
+SOURCE_NOTE = "요양원 등급은 건보공단 장기요양기관 평가, 요양병원 등급은 심평원 요양병원 적정성평가 결과입니다."
 DIFF_PLACEHOLDER = "출처를 확인한 설명을 준비 중입니다"  # 사용자가 승인한 문장만 이 자리에 넣는다
 
 
@@ -60,13 +61,13 @@ def show_explain(homes):
             return
         if r["ok"]:
             for t in r["문장"]:
-                st.write(t)
-            st.caption(GRADE_DIFF_NOTE)
+                st.write(md_safe(t))
+            st.caption(md_safe(GRADE_DIFF_NOTE))
         elif r["걸린숫자"]:
             st.warning("설명을 만들지 못했습니다(근거에 없는 숫자)")
             st.write("걸린 숫자: " + ", ".join(r["걸린숫자"]))
         else:
-            st.warning(r["이유"])
+            st.warning(md_safe(r["이유"]))
         if r["근거"]:
             with st.expander("이 설명의 숫자는 모두 아래 값에서 나왔습니다"):
                 rows = [{"항목": k, "값": str(v)} for k, v in r["근거"].items() if k != "시군구"]
@@ -80,7 +81,7 @@ conn = get_conn()
 sggu_code, sggu_row = pick_sggu(conn, list_sido, list_sggu)
 view = st.radio("보기", ["둘 다", "요양원", "요양병원"], key="보기", horizontal=True)
 if sggu_code is None:
-    footer()
+    st.caption(SOURCE_NOTE)
     st.stop()
 
 with st.expander("요양원과 요양병원은 어떻게 다른가"):
@@ -98,7 +99,7 @@ if view in ("둘 다", "요양원"):
         st.info(unknown or NO_LTC)
     else:
         st.dataframe(
-            [{"등급": r["등급"] or "평가 없음", "평가연도": r["평가연도"] if r["평가연도"] is not None else DASH,
+            [{"등급": r["등급"] or "평가 없음", "평가연도": str(r["평가연도"]) if r["평가연도"] is not None else DASH,
               "비고": remark(r), "기관명": r["기관명"], "유형": r["유형명"] or DASH,
               "정원": int(r["입소정원"]), "요양보호사 1명당 정원": ratio(r["요양보호사당정원"]),
               "간호인력 1명당 정원": ratio(r["간호인력당정원"]), "등급 이력": r["이력"] or DASH,
@@ -132,13 +133,13 @@ if view in ("둘 다", "요양원"):
                         st.warning("이미 등록한 요양원입니다")
 
 if view == "둘 다":
-    st.caption(GRADE_DIFF_NOTE)
+    st.caption(md_safe(GRADE_DIFF_NOTE))
 
 if view in ("둘 다", "요양병원"):
     hosp = ltc_hospitals_in_sggu(conn, sggu_code)
     st.subheader(f"요양병원 (심평원 요양병원 적정성평가, 1~5등급) {len(hosp):,}곳")
     if view == "요양병원":
-        st.caption(GRADE_DIFF_NOTE)
+        st.caption(md_safe(GRADE_DIFF_NOTE))
     if not hosp:
         st.info("이 시군구에는 등급을 받은 요양병원이 없습니다")
     else:
@@ -155,15 +156,16 @@ elif sup is None or sup["입소시설수"] == 0:
     st.info("요양원 없음: 이 시군구에는 입소시설(요양원)이 없어 공급 지표를 내지 않습니다")
 else:
     med, n_med = ltc_supply_median(conn)
-    cols = st.columns(4)
+    cols = st.columns(5)
     if sup["고령천명당정원"] is None:
         cols[0].metric("고령 인구 1천 명당 입소 정원", DASH, "고령 인구 자료가 없습니다", delta_color="off")
     else:
         cols[0].metric("고령 인구 1천 명당 입소 정원", f"{sup['고령천명당정원']:.1f}",
                        f"전국 시군구 중앙값 {med:.1f}" if med is not None else None, delta_color="off")
-    cols[1].metric("입소시설 · 입소 정원", f"{sup['입소시설수']:,}곳 · {int(sup['입소정원']):,}명")
-    cols[2].metric("A등급 정원 비율(2025년 평가)", DASH if sup["A정원비율"] is None else f"{sup['A정원비율'] * 100:.1f}%")
-    cols[3].metric("평가 기록이 없는 기관의 정원 비율",
+    cols[1].metric("입소시설 수", f"{sup['입소시설수']:,}곳")
+    cols[2].metric("입소 정원", f"{int(sup['입소정원']):,}명")
+    cols[3].metric("A등급 정원 비율(2025년 평가)", DASH if sup["A정원비율"] is None else f"{sup['A정원비율'] * 100:.1f}%")
+    cols[4].metric("평가 기록이 없는 기관의 정원 비율",
                    DASH if sup["평가없음정원비율"] is None else f"{sup['평가없음정원비율'] * 100:.1f}%")
     st.caption(ELDERLY_BASIS_NOTE)
     if med is not None:
@@ -171,4 +173,4 @@ else:
     st.caption("A등급 정원 비율은 2025년 평가를 받은 기관의 정원만 분모로 씁니다.")
     if sup["대응누락"]:
         st.caption("이 시도에는 시군구를 확인하지 못한 기관이 있어, 이 시군구 값에 들어가지 않은 정원이 있을 수 있습니다.")
-footer()
+st.caption(SOURCE_NOTE)

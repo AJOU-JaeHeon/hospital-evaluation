@@ -53,7 +53,7 @@ def texts(at):
 
 
 def has(at, s):
-    return any(s in t for t in texts(at))
+    return any(s in t.replace("\\~", "~") for t in texts(at))   # 화면에는 ~를 \\~로 보낸다(취소선 방지)
 
 
 def test_page8_lists_both(ltc):
@@ -175,3 +175,25 @@ def test_sido_with_codeless_sggu_stays_in_bar_chart(ltc):
     at = AppTest.from_file(P4).run(timeout=90)
     assert any("막대 그림에서 뺀 시도(시군구를 확인하지 못한 기관이 있음): 서울" in c.value for c in at.caption)
     assert any("막대 그림에서 뺀 시도(고령 인구가 빈 시군구가 있음): 부산, 울산" in c.value for c in at.caption)
+
+
+def test_md_safe_escapes_tilde():
+    from 앱.공통 import md_safe
+    assert md_safe("A~E와 1~5") == "A\\~E와 1\\~5" and md_safe("물결 없음") == "물결 없음"
+
+
+def test_page8_sends_escaped_tilde_and_own_footer(ltc):
+    at = run8()
+    note = "요양원 등급(A~E, 건보공단)과 요양병원 등급(1~5, 심평원)은 서로 다른 평가입니다."
+    cap = [c.value for c in at.caption]
+    assert note.replace("~", "\\~") in cap and note not in cap
+    assert "요양원 등급은 건보공단 장기요양기관 평가, 요양병원 등급은 심평원 요양병원 적정성평가 결과입니다." in cap
+    assert not any("품질 점수" in c for c in cap)          # 병원용 안내는 이 화면에 맞지 않는다
+    assert all(isinstance(v, str) for v in at.dataframe[0].value["평가연도"])
+    assert [m.label for m in at.metric][:5] == ["고령 인구 1천 명당 입소 정원", "입소시설 수", "입소 정원", "A등급 정원 비율(2025년 평가)", "평가 기록이 없는 기관의 정원 비율"]
+
+
+def test_scenario_caption_escapes_tilde(sample_db):
+    at = AppTest.from_file(str(ROOT / "앱" / "pages" / "6_시연_시나리오.py")).run(timeout=60)
+    cap = [c.value for c in at.caption if "A\\~E" in c.value or "A~E" in c.value]
+    assert cap and all("A\\~E" in c and "A~E" not in c.replace("A\\~E", "") for c in cap)

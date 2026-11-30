@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import streamlit as st  # noqa: E402
 
-from 앱.공통 import DETAIL_PAGE, find_sggu_by_name, footer, setup  # noqa: E402
+from 앱.공통 import DETAIL_PAGE, find_sggu_by_name, footer, md_safe, setup  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.자연어 import EXAMPLES  # noqa: E402
 from 앱.질의 import (find_top_hospitals, hidden_hospitals, list_items,  # noqa: E402
@@ -100,7 +100,7 @@ for i, (title, where, expect, page, state, missing) in enumerate(scenarios, 1):
     with st.container(border=True):
         st.subheader(title)
         st.write(where)
-        st.caption(f"보여 줄 것: {expect}")
+        st.caption(md_safe(f"보여 줄 것: {expect}"))
         if missing:
             st.info(f"{missing}을(를) 찾을 수 없습니다")
         if st.button("이 시나리오로 이동", key=f"시나리오_{i}", disabled=bool(missing)):
