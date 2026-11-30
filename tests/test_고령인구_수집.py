@@ -53,3 +53,16 @@ def test_fixture_same_sggu_count_as_group():
 def test_no_key_in_module(tmp_path):
     src = (Path(__file__).parent.parent / "적재" / "고령인구_수집.py").read_text(encoding="utf-8")
     assert "serviceKey" not in src and "DATA_GO_KR" not in src
+
+
+def test_write_section_replaces_own_section_only(tmp_path):
+    from 적재.고령인구_수집 import SECTION, write_section
+    path = tmp_path / "적재검증.md"
+    path.write_text("표\n\n## 인구 결합 (202609)\n\n- 인구 줄\n\n## 장기요양 적재\n\n- 장기요양 줄\n", encoding="utf-8")
+    write_section(["", f"{SECTION} (첫째)", "", "- 첫 값"], path)
+    write_section(["", f"{SECTION} (둘째)", "", "- 둘째 값"], path)
+    text = path.read_text(encoding="utf-8")
+    assert text.count(SECTION) == 1 and "둘째 값" in text and "첫 값" not in text
+    assert "- 인구 줄" in text and "- 장기요양 줄" in text
+    write_section(["", f"{SECTION} (셋째)"], path)  # 고령 절이 가운데 있어도 뒤 절은 남는다
+    assert path.read_text(encoding="utf-8").count(SECTION) == 1

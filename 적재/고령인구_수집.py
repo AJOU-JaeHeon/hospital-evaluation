@@ -75,6 +75,20 @@ def fetch_elderly(path, sggu: list[dict]) -> tuple[dict[str, int], list[str], st
     return {k: v[0] for k, v in matched.items()}, unmatched, base_month(df)
 
 
+SECTION = "## 고령 인구 결합"
+
+
+def write_section(lines: list[str], path: Path | None = None) -> None:
+    """적재검증.md에서 기존 고령 인구 절만 지우고 끝에 붙인다. 다른 절은 그대로 둔다."""
+    path = path or ROOT / "결과" / "적재검증.md"
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if "\n" + SECTION in text:
+        head, _, tail = text.partition("\n" + SECTION)
+        nxt = tail.find("\n## ")
+        text = head + (tail[nxt:] if nxt >= 0 else "")
+    path.write_text(text.rstrip("\n") + "\n\n" + "\n".join(lines).strip("\n") + "\n", encoding="utf-8")
+
+
 def main() -> None:
     files = sorted(CSV_DIR.glob("*.csv"))
     if len(files) != 1:
@@ -102,7 +116,7 @@ def main() -> None:
         conn, "SELECT 시군구코드, COUNT(*) AS n FROM 병원 GROUP BY 시군구코드")}
     un_hosp = sum(hosp.get(u.split()[0], 0) for u in unmatched)
     size_mb = path.stat().st_size / 1e6
-    lines = ["", f"## 고령 인구 결합 (65세 이상, 행정안전부 15099158)", "",
+    lines = ["", f"{SECTION} (65세 이상, 행정안전부 15099158)", "",
              f"- 원천: {SOURCE_URL}, 파일 `{path.name}` ({size_mb:.1f} MB, {len(df):,}행, 법정동 단위, 1세 단위 연령)",
              f"- 파일 기준연월 {ym[:4]}-{ym[4:]}. 기존 `인구`의 통계연월은 {STATS_YM}이다."
              + (" 기준 월이 다르다. 받을 수 있는 최신 파일이 이것 하나여서 그대로 썼고, 총인구(202609, API)와 "
@@ -114,8 +128,7 @@ def main() -> None:
              f"- 전국 고령 비율(같은 파일 기준, 대응 시군구): {elderly_sum / file_total_sum:.2%} "
              f"= {elderly_sum:,} / {file_total_sum:,}; 파일 전체 {all_elderly / all_total:.2%}",
              f"- `인구.총인구수`(202609) 대비: {filled['e'] / filled['t']:.2%} = {int(filled['e']):,} / {int(filled['t']):,}"]
-    with open(ROOT / "결과" / "적재검증.md", "a", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    write_section(lines)
     conn.close()
     print("\n".join(lines))
 
