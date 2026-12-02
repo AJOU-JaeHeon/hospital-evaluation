@@ -150,6 +150,16 @@ def test_run_disables_access_log(monkeypatch):
     assert seen["kwargs"] == {"host": "127.0.0.1", "port": 8000, "access_log": False}
 
 
+# 2026-12-02 DDL에 있는 좌표 열(병원과 시군구의 고정 위치). 사용자 좌표가 아니다.
+COORD_ALLOWED = {
+    ("시군구", "대표위도"),   # 시군구 대표 위치(병원 좌표의 평균)
+    ("시군구", "대표경도"),
+    ("병원", "위도"),         # 병원 소재지
+    ("병원", "경도"),
+    ("병원", "위치"),         # 병원 소재지 POINT(공간 질의용)
+}
+
+
 def _ddl_tables():
     """sql/01_DDL.sql의 CREATE TABLE에서 {표: {열}}을 만든다."""
     text = (ROOT / "sql" / "01_DDL.sql").read_text(encoding="utf-8")
@@ -177,7 +187,7 @@ def test_no_coordinate_columns_in_db(schema_db):
     for r in rows:
         actual.setdefault(r["t"], set()).add(r["c"])
     assert actual == expected
-    # 좌표 열은 병원과 시군구(대표 위치)에만 있다. 사용자 좌표를 담는 표나 열이 없다.
-    with_coord = {t for t, cols in actual.items() if {"위도", "경도"} & cols or "위치" in cols}
-    assert with_coord == {t for t in with_coord if t in {"병원", "시군구"}}
-    assert not any(t in actual for t in ("사용자위치", "검색기록", "위치기록"))
+    # 좌표처럼 보이는 열은 아래 허용 목록뿐이다. 사용자 좌표 열이 새로 생기면 여기서 실패한다.
+    found = {(t, c) for t, cols in actual.items() for c in cols
+             if re.search(r"위도|경도|위치|좌표|lat|lon", c, re.I)}
+    assert found == COORD_ALLOWED
