@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from db import execute, load_sql, query  # noqa: E402
+from 앱.문구 import UNKNOWN_CODE, UNKNOWN_MATCH  # noqa: E402
 from 분석.품질점수 import MODEL_VERSION  # noqa: E402
 
 __all__ = [
@@ -24,7 +25,7 @@ __all__ = [
     "hidden_hospitals", "model_pipeline_summary", "read_size_r2",
     "ltc_in_sggu", "ltc_hospitals_in_sggu", "ltc_supply", "ltc_supply_ranking",
     "add_ltc_favorite", "remove_ltc_favorite", "list_ltc_favorites",
-    "ltc_supply_median", "ltc_ranking_exclusions", "ltc_sido_supply", "ltc_detail",
+    "ltc_supply_median", "ltc_unknown_note", "ltc_ranking_exclusions", "ltc_sido_supply", "ltc_detail",
 ]
 
 DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
@@ -271,6 +272,14 @@ def ltc_supply(conn, 시군구코드: str):
     """시군구의 요양 공급 지표 한 행. 없는 시군구면 None."""
     rows = _bools(_rows(query(conn, _sql("8_시군구공급"), {"시군구코드": 시군구코드})), "대응누락", "행정코드없음")
     return rows[0] if rows else None
+
+
+def ltc_unknown_note(supply):
+    """입소시설이 0인 이유가 시군구를 연결하지 못한 것이면 그 안내 문구, 아니면 None.
+    이 경우에는 '요양원이 없다'고 말하지 않는다. 화면 8과 웹 API가 같이 쓴다."""
+    if supply is None or supply["입소시설수"] != 0:
+        return None
+    return UNKNOWN_MATCH if supply["대응누락"] else UNKNOWN_CODE if supply["행정코드없음"] else None
 
 
 def ltc_supply_ranking(conn, n: int = 20) -> list:

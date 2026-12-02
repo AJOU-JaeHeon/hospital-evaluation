@@ -12,7 +12,7 @@ from 앱.문구 import (CYCLE_NOTE, DEMENTIA_NOTE, DIFF_SENTENCES, GRADE_DIFF_NO
 from 앱.설명 import explain_ltc  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.질의 import (add_ltc_favorite, list_sggu, list_sido, list_users, ltc_hospitals_in_sggu,  # noqa: E402
-                    ltc_in_sggu, ltc_supply, ltc_supply_median)
+                    ltc_in_sggu, ltc_supply, ltc_supply_median, ltc_unknown_note)
 
 DASH = "—"  # 값이 없을 때(0으로 나누지 못하거나 원본에 없음)
 
@@ -80,9 +80,7 @@ with st.expander("요양원과 요양병원은 어떻게 다른가"):
         st.caption(md_safe(f"출처: {source}"))
 
 sup = ltc_supply(conn, sggu_code)
-unknown = None   # 입소시설이 0인 이유가 시군구를 연결하지 못한 것이면 '없다'고 말하지 않는다
-if sup is not None and sup["입소시설수"] == 0:
-    unknown = UNKNOWN_MATCH if sup["대응누락"] else UNKNOWN_CODE if sup["행정코드없음"] else None
+unknown = ltc_unknown_note(sup)   # 입소시설이 0인 이유가 시군구를 연결하지 못한 것이면 '없다'고 말하지 않는다
 
 if view in ("둘 다", "요양원"):
     homes = ltc_in_sggu(conn, sggu_code)
