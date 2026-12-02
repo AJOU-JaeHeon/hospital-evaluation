@@ -80,7 +80,7 @@ def test_write_report(tmp_path):
     acc.write_report(p, qs, res, "hospital_test", today="2026-01-01")
     text = p.read_text(encoding="utf-8")
     assert "문항 수: 2" in text and "1/2 = 50.0%" in text and "거절 수: 1" in text and "총 토큰: 17" in text
-    assert "gemini-3.1-flash-lite" in text and "m1" in text and "질문 문장은 팀이 만든 시험 입력이다." in text
+    assert "gemini-3.5-flash-lite" in text and "m1" in text and "질문 문장은 팀이 만든 시험 입력이다." in text
 
 
 def test_main_requires_yes(monkeypatch, capsys):

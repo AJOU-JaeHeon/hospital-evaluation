@@ -125,8 +125,9 @@ def main(argv=None) -> None:
     questions = load_questions()
     n = len(questions)
     inp, out = estimate(n)
-    # Google Gemini API Standard(텍스트), 2026-12-02. https://ai.google.dev/gemini-api/docs/pricing
-    paid_usd = (inp * 0.25 + out * 1.50) / 1_000_000
+    # Gemini 3.5 Flash-Lite 표준 텍스트 요금, 2026-12-02.
+    # https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite
+    paid_usd = (inp * 0.30 + out * 2.50) / 1_000_000
     require_yes(argv, f"`{db_name}` DB에서 {MODEL}에 {n}문항을 보낸다. 기본 {n}회, "
                       f"응답 형식 재시도를 포함해 최대 {n * MAX_ATTEMPTS}회 호출한다. "
                       f"재시도 전 추정 입력 {inp:,}·출력 {out:,}토큰, "

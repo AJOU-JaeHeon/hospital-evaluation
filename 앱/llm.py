@@ -1,6 +1,7 @@
 """Gemini 호출 한 곳. 시험은 client를 가짜로 넘기거나 이 모듈을 쓰는 함수를 바꾼다.
 키(GEMINI_API_KEY)는 .env에서만 읽고, 오류 메시지·로그에 넣지 않는다."""
 import json
+import logging
 import os
 from enum import Enum
 from pathlib import Path
@@ -11,9 +12,10 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 
-MODEL = "gemini-3.1-flash-lite"
+MODEL = "gemini-3.5-flash-lite"
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 MAX_ATTEMPTS = 2
+logger = logging.getLogger(__name__)
 
 
 class Failure(Enum):
@@ -125,7 +127,12 @@ def ask_json(system: str, user: str, schema: dict, thinking: bool = False, clien
         try:
             resp = client.chat.completions.create(**kwargs)
         except Exception as error:
-            raise LLMUnavailable(_failure(error)) from None
+            reason = _failure(error)
+            status = getattr(error, "status_code", None)
+            logger.warning("Gemini 요청 실패 category=%s http_status=%s exception=%s",
+                           reason.name, status if type(status) is int else "none",
+                           type(error).__name__)
+            raise LLMUnavailable(reason) from None
         for name, count in _usage(resp).items():
             usage[name] = None if count is None or usage[name] is None else usage[name] + count
         if not resp.choices:

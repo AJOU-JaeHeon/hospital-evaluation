@@ -183,7 +183,7 @@ def test_ask_json_returns_dict_with_usage_and_model():
     assert out["sql"] == "SELECT 1" and out["_model"] == "gemini-test-response"
     assert out["_usage"] == {"입력": 100, "캐시적중": 40, "출력": 7}
     kw = c.calls[0]
-    assert kw["model"] == "gemini-3.1-flash-lite" and kw["max_tokens"] == 4000
+    assert kw["model"] == "gemini-3.5-flash-lite" and kw["max_tokens"] == 4000
     assert kw["response_format"] == {"type": "json_schema", "json_schema": {"name": "answer", "schema": SQL_SCHEMA}}
     assert [m["role"] for m in kw["messages"]] == ["system", "user"]
 
@@ -235,13 +235,15 @@ def test_ask_json_api_error_has_no_key_in_message():
 @pytest.mark.parametrize("status,expected", [(401, Failure.AUTH), (403, Failure.AUTH), (429, Failure.QUOTA),
                                              (400, Failure.REQUEST), (422, Failure.REQUEST), (503, Failure.CONNECTION),
                                              (504, Failure.TIMEOUT)])
-def test_provider_status_messages_are_safe(status, expected):
+def test_provider_status_messages_are_safe(status, expected, caplog):
     error = RuntimeError("secret in upstream message")
     error.status_code = status
     with pytest.raises(LLMUnavailable) as caught:
         ask_json("json", "q", SQL_SCHEMA, client=FakeClient(error))
     assert str(caught.value) == expected.value
     assert "secret" not in str(caught.value)
+    assert f"category={expected.name} http_status={status}" in caplog.text
+    assert "secret" not in caplog.text
 
 
 def test_provider_connection_timeout_and_invalid_key():
