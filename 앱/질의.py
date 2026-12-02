@@ -1,4 +1,5 @@
 """화면이 부르는 질의 함수. SQL은 sql/질의/*.sql에 있고, 여기서는 불러서 값만 바꾼다."""
+import math
 import re
 import sys
 from decimal import Decimal
@@ -16,6 +17,7 @@ from 분석.품질점수 import MODEL_VERSION  # noqa: E402
 
 __all__ = [
     "distance_km", "list_items", "list_sido", "list_sggu", "find_top_hospitals",
+    "nearest_sggu", "find_top_hospitals_near",
     "near_big5_level", "scatter_points", "pareto_front", "hospital_detail",
     "region_stats", "list_users", "add_favorite", "remove_favorite", "list_favorites",
     "dashboard_summary", "sido_first_grade_counts", "type_distribution", "score_histogram",
@@ -64,6 +66,33 @@ def find_top_hospitals(conn, 항목코드: str, 시군구코드: str, 반경_km=
         sql = _sql("1_1등급찾기")
     else:
         sql = _sql("1_반경내_1등급찾기")
+        params["반경_km"] = float(반경_km)
+    return _rows(query(conn, sql, params))
+
+
+def _point(lat, lon):
+    """좌표를 float 두 개로 바꾼다. 숫자가 아니거나 유한하지 않으면 ValueError(SQL에는 가지 않는다)."""
+    lat, lon = float(lat), float(lon)
+    if not (math.isfinite(lat) and math.isfinite(lon)):
+        raise ValueError("좌표는 유한한 숫자여야 한다")
+    return lat, lon
+
+
+def nearest_sggu(conn, lat: float, lon: float):
+    """(위도, 경도)에서 가장 가까운 병원이 속한 시군구. 병원이 없으면 None. 좌표는 바인딩 값이다."""
+    lat, lon = _point(lat, lon)
+    rows = _rows(query(conn, _sql("9_가까운시군구"), {"lat": lat, "lon": lon}))
+    return rows[0] if rows else None
+
+
+def find_top_hospitals_near(conn, 항목코드: str, lat: float, lon: float, 반경_km=None, limit: int = 20) -> list:
+    """find_top_hospitals와 같은 행. 거리는 시군구 대표 위치가 아니라 (위도, 경도)에서 잰다."""
+    lat, lon = _point(lat, lon)
+    params = {"항목코드": 항목코드, "lat": lat, "lon": lon, "limit": limit, "모델버전": MODEL_VERSION}
+    if 반경_km is None:
+        sql = _sql("9_가까운1등급")
+    else:
+        sql = _sql("9_가까운1등급_반경내")
         params["반경_km"] = float(반경_km)
     return _rows(query(conn, sql, params))
 
