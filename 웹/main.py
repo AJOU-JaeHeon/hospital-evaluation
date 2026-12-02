@@ -8,18 +8,22 @@ if str(ROOT) not in sys.path:
 
 from fastapi import Depends, FastAPI  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
+from pymysql.err import InterfaceError, OperationalError  # noqa: E402
 
-from 웹.의존 import get_db  # noqa: E402
+from 웹.의존 import DbUnavailable, get_db  # noqa: E402
 
 DB_DOWN = "데이터베이스에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
 
 app = FastAPI(title="병원평가 웹앱")
 
 
-@app.exception_handler(Exception)
-async def _server_error(request, exc):
-    """DB 오류 문구에는 호스트·계정이 들어 있을 수 있어 본문에 싣지 않는다."""
+async def _db_down(request, exc):
+    """DB 오류 문구에는 호스트·계정이 들어 있을 수 있어 본문에 싣지 않는다. 다른 예외는 잡지 않는다."""
     return JSONResponse({"ok": False, "message": DB_DOWN}, status_code=503)
+
+
+for _exc in (DbUnavailable, OperationalError, InterfaceError):
+    app.add_exception_handler(_exc, _db_down)
 
 
 @app.get("/api/health")

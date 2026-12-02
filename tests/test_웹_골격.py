@@ -40,12 +40,10 @@ MOVED_FROM_PAGE8 = ("GRADE_DIFF_NOTE", "VACANCY_NOTE", "NO_RECORD", "CYCLE_NOTE"
 
 
 def test_copy_module_has_no_streamlit():
+    """앱/문구.py는 import가 하나도 없다. 앱.공통을 가져오면 streamlit이 딸려 오므로 그것도 막는다."""
     tree = ast.parse((ROOT / "앱" / "문구.py").read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            assert not any(a.name.split(".")[0] == "streamlit" for a in node.names)
-        if isinstance(node, ast.ImportFrom):
-            assert (node.module or "").split(".")[0] != "streamlit"
+    imports = [n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))]
+    assert imports == []
 
 
 def test_copy_constants_unchanged():
@@ -80,11 +78,13 @@ def test_health_ok(client):
 
 
 def test_health_reports_db_failure():
+    import pymysql
     from 웹.main import app
     from 웹.의존 import get_db
 
     def broken():
-        raise RuntimeError("Can't connect to MySQL server on 'dbhost.example' (user=secretuser password=secretpw)")
+        raise pymysql.err.OperationalError(
+            2003, "Can't connect to MySQL server on 'dbhost.example' (user=secretuser password=secretpw)")
         yield  # pragma: no cover
 
     app.dependency_overrides[get_db] = broken
@@ -95,6 +95,36 @@ def test_health_reports_db_failure():
     assert r.status_code == 503
     for leak in ("dbhost", "secretuser", "secretpw", "password", "Traceback"):
         assert leak not in r.text
+
+
+def test_get_db_connect_failure_is_db_unavailable_without_secrets(monkeypatch):
+    import pymysql
+    import 웹.의존 as 의존
+
+    def fail(name):
+        raise pymysql.err.OperationalError(2003, "host=dbhost.example user=secretuser")
+
+    monkeypatch.setenv("DB_NAME", "hospital_test")
+    monkeypatch.setattr(의존.db, "connect", fail)
+    with pytest.raises(의존.DbUnavailable) as e:
+        next(의존.get_db())
+    assert "dbhost" not in str(e.value) and "secretuser" not in str(e.value)
+    assert e.value.__cause__ is None and e.value.__suppress_context__
+
+
+def test_unexpected_error_is_500_not_503(client):
+    from 웹.main import app
+
+    @app.get("/api/_boom")
+    def boom():
+        raise RuntimeError("버그")
+
+    try:
+        r = TestClient(app, raise_server_exceptions=False).get("/api/_boom")
+    finally:
+        app.router.routes[:] = [x for x in app.router.routes if getattr(x, "path", "") != "/api/_boom"]
+    assert r.status_code == 500
+    assert "데이터베이스" not in r.text
 
 
 def test_get_db_opens_once_and_closes(monkeypatch):
@@ -118,4 +148,23 @@ def test_get_db_opens_once_and_closes(monkeypatch):
     assert opened == ["hospital_test"]
     with pytest.raises(StopIteration):
         next(gen)
+    assert conn.closed == 1
+
+
+def test_get_db_closes_even_when_route_raises(monkeypatch):
+    import 웹.의존 as 의존
+
+    class Conn:
+        closed = 0
+
+        def close(self):
+            self.closed += 1
+
+    conn = Conn()
+    monkeypatch.setenv("DB_NAME", "hospital_test")
+    monkeypatch.setattr(의존.db, "connect", lambda name: conn)
+    gen = 의존.get_db()
+    next(gen)
+    with pytest.raises(RuntimeError):
+        gen.throw(RuntimeError("route failed"))
     assert conn.closed == 1
