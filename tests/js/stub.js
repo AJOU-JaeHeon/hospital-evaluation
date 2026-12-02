@@ -1,0 +1,72 @@
+// 가짜 DOM과 가짜 fetch. jsc(JavaScriptCore 셸)에서 웹/static/app.js를 돌리기 위한 최소 구현이다.
+// 좌표는 아래 고정 값만 쓰고, 출력하지 않는다. 시험은 이 값이 주소나 저장소에 없는지만 본다.
+const FAKE_LAT = 35.1;
+const FAKE_LON = 129.0;
+class N {
+  constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.listeners = {}; this.hidden = false; this._text = ''; this._v = ''; this.dataset = {}; this.className = ''; this.parent = null; this.disabled = false; }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
+  set textContent(v) { this.children = []; this._text = String(v); }
+  get firstChild() { return this.children[0]; }
+  get value() { if (this.tag === 'select') { const o = this.children.filter((c) => c.tag === 'option'); return o.some((c) => c.value === this._v) ? this._v : (o[0] ? o[0].value : ''); } return this._v; }
+  set value(v) { this._v = String(v); }
+  append(...k) { for (let x of k) { if (typeof x === 'string') { const t = new N('#text'); t._text = x; x = t; } x.parent = this; this.children.push(x); } }
+  replaceChildren(...k) { this.children = []; this._text = ''; this.append(...k); }
+  setAttribute(k, v) { this.attrs[k] = v; }
+  addEventListener(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); }
+  async click() { for (const f of (this.listeners.click || [])) await f({}); }
+  async change() { for (const f of (this.listeners.change || [])) await f({}); }
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); }
+  replaceWith(n) { const p = this.parent; const i = p.children.indexOf(this); n.parent = p; p.children[i] = n; }
+  after(n) { const p = this.parent; const i = p.children.indexOf(this); n.parent = p; p.children.splice(i + 1, 0, n); }
+  find(pred, acc = []) { if (pred(this)) acc.push(this); this.children.forEach((c) => c.find(pred, acc)); return acc; }
+}
+const __nodes = {};
+for (const [tag, id, hid] of __IDS) { const n = new N(tag === 'select' ? 'select' : tag); n.id = id; n.hidden = hid; __nodes[id] = n; }
+__nodes.copy.textContent = JSON.stringify(__COPY);
+var document = {
+  getElementById: (id) => __nodes[id] || null,
+  body: { dataset: { page: __PAGE } },
+  title: '',
+  querySelector: () => ({ value: 'both' }),
+  querySelectorAll: () => [],
+  createElement: (t) => new N(t),
+};
+if (__nodes.detail) __nodes.detail.dataset.key = 'A<b>&"';
+
+// 시험이 바꾸는 값: __GEO('ok'|'denied'|'timeout'|'none'), __STORAGE('ok'|'throws'), __STORE_INIT(문자열 또는 undefined)
+var __store = {};
+if (typeof __STORE_INIT !== 'undefined') __store['hospital-favorites-v1'] = __STORE_INIT;
+const __throws = typeof __STORAGE !== 'undefined' && __STORAGE === 'throws';
+var window = {
+  isSecureContext: true,
+  localStorage: {
+    getItem: (k) => { if (__throws) throw new Error('blocked'); return k in __store ? __store[k] : null; },
+    setItem: (k, v) => { if (__throws) throw new Error('blocked'); __store[k] = v; },
+  },
+};
+const __geo = typeof __GEO === 'undefined' ? 'ok' : __GEO;
+var navigator = __geo === 'none' ? {} : {
+  geolocation: {
+    getCurrentPosition: (ok, err) => {
+      if (__geo === 'ok') ok({ coords: { latitude: FAKE_LAT, longitude: FAKE_LON } });
+      else err({ code: __geo === 'timeout' ? 3 : 1 });
+    },
+  },
+};
+var __log = [];
+var fetch = async (path, opts) => {
+  __log.push({ method: (opts && opts.method) || 'GET', path, body: opts && opts.body });
+  const r = __routes(path, opts);
+  return { ok: r[0] < 400, status: r[0], json: async () => r[1] };
+};
+async function __ticks(n = 40) { for (let i = 0; i < n; i++) await Promise.resolve(); }
+function assert(cond, msg) { if (!cond) throw new Error('assert: ' + msg); }
+function eq(a, b, msg) { if (a !== b) throw new Error('eq: ' + msg + ' | ' + JSON.stringify(a) + ' != ' + JSON.stringify(b)); }
+// 좌표 숫자가 주소나 저장소에 새지 않았는지
+function assertNoCoordsLeak() {
+  const needles = [String(FAKE_LAT), String(FAKE_LON)];
+  for (const e of __log) for (const n of needles) assert(!e.path.includes(n), 'coordinate in URL');
+  const stored = JSON.stringify(__store);
+  for (const n of needles) assert(!stored.includes(n), 'coordinate in storage');
+  for (const id of Object.keys(__nodes)) for (const n of needles) assert(!__nodes[id].textContent.includes(n) || id === 'copy', 'coordinate in DOM ' + id);
+}

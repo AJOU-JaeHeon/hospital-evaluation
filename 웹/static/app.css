@@ -30,6 +30,9 @@
 
 * { box-sizing: border-box; }
 
+/* hidden 속성이 display를 가진 규칙(예: fieldset.seg)에 밀리지 않게 한다 */
+[hidden] { display: none !important; }
+
 html { -webkit-text-size-adjust: 100%; }
 
 body {

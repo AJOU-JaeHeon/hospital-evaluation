@@ -29,9 +29,9 @@
   <select id="sggu"><option value="">시도를 먼저 고르세요</option></select>
 </section>
 
-<section id="results" aria-live="polite">
+<section id="results">
   <h2>가까운 순</h2>
-  <p id="results-msg" class="msg"></p>
+  <p id="results-msg" class="msg" role="status" aria-live="polite"></p>
   <ul id="list" class="cards"></ul>
   <p id="results-note" class="note" hidden></p>
   <p id="score-note" class="note" hidden>{{ c.SCORE_LABEL }}. 점수 칸이 '없음'이면 {{ c.NO_SCORE }}.</p>

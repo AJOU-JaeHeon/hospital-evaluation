@@ -188,6 +188,31 @@ function readFav() {
   }
 }
 
+function favHas(fav, kind, id) {
+  return kind === 'ltc' ? fav.ltc.some((x) => x.code === id) : fav.hospitals.includes(id);
+}
+
+// 담기/빼기 한 번. 저장소를 못 쓰면 msg에 알리고 null, 되면 true(담음) 또는 false(뺌)를 돌려준다.
+function toggleFav(kind, id, entry, msg) {
+  const cur = readFav();
+  if (!cur.ok) {
+    setMsg(msg, T.noStorage, 'warn');
+    return null;
+  }
+  const has = favHas(cur, kind, id);
+  if (kind === 'ltc') {
+    cur.ltc = has ? cur.ltc.filter((x) => x.code !== id) : cur.ltc.concat([entry]);
+  } else {
+    cur.hospitals = has ? cur.hospitals.filter((k) => k !== id) : cur.hospitals.concat([id]);
+  }
+  if (!writeFav(cur)) {
+    setMsg(msg, T.noStorage, 'warn');
+    return null;
+  }
+  setMsg(msg, has ? T.favRemoved : T.favAdded);
+  return !has;
+}
+
 function writeFav(fav) {
   try {
     window.localStorage.setItem(FAV_STORE, JSON.stringify({ hospitals: fav.hospitals, ltc: fav.ltc }));
@@ -551,23 +576,11 @@ function initDetail() {
     const state = readFav();
     if (!state.ok) setMsg(msg, T.noStorage, 'warn');
     const label = () => {
-      btn.textContent = readFav().hospitals.includes(key) ? T.favRemove : T.favAdd;
+      btn.textContent = favHas(readFav(), 'hospitals', key) ? T.favRemove : T.favAdd;
     };
     label();
     btn.addEventListener('click', () => {
-      const cur = readFav();
-      if (!cur.ok) {
-        setMsg(msg, T.noStorage, 'warn');
-        return;
-      }
-      const has = cur.hospitals.includes(key);
-      cur.hospitals = has ? cur.hospitals.filter((k) => k !== key) : cur.hospitals.concat([key]);
-      if (!writeFav(cur)) {
-        setMsg(msg, T.noStorage, 'warn');
-        return;
-      }
-      setMsg(msg, has ? T.favRemoved : T.favAdded);
-      label();
+      if (toggleFav('hospitals', key, null, msg) !== null) label();
     });
   }
 }
@@ -608,13 +621,12 @@ function initParents() {
     try {
       const found = await postJson('/api/near-sggu', { lat: pos.lat, lon: pos.lon });
       setMsg($('loc-msg'), '');
-      const ok = await region.choose(found.시도코드, found.시군구코드);
+      await region.choose(found.시도코드, found.시군구코드);
       $('basis').textContent = fill(COPY.LOCATION_BASIS, { '이름': found.시도명 + ' ' + found.시군구명 });
       show($('basis'), true);
       const far = Number(found.거리_km) >= 50;
       if (far) $('far').textContent = fill(COPY.LOCATION_FAR, { '거리': Number(found.거리_km).toFixed(1) });
       show($('far'), far);
-      if (!ok) setMsg($('loc-msg'), '');
       loadSggu(found.시군구코드);
     } catch (e) {
       setMsg($('loc-msg'), messageOf(e) + ' 아래에서 지역을 직접 골라 주세요.', 'warn');
@@ -663,25 +675,16 @@ function initParents() {
     const aiBtn = el('button', { cls: 'btn', type: 'button', text: T.aiButton });
     const favBtn = el('button', { cls: 'btn', type: 'button' });
     const favMsg = el('p', { cls: 'msg' });
+    aiBtn.setAttribute('aria-label', T.aiButton + ': ' + r.기관명);
     const refresh = () => {
-      favBtn.textContent = readFav().ltc.some((x) => x.code === r.기관코드) ? T.favRemove : T.favAdd;
+      const label = favHas(readFav(), 'ltc', r.기관코드) ? T.favRemove : T.favAdd;
+      favBtn.textContent = label;
+      favBtn.setAttribute('aria-label', label + ': ' + r.기관명);
     };
     refresh();
     favBtn.addEventListener('click', () => {
-      const cur = readFav();
-      if (!cur.ok) {
-        setMsg(favMsg, T.noStorage, 'warn');
-        return;
-      }
-      const has = cur.ltc.some((x) => x.code === r.기관코드);
       // 요양원은 이름을 돌려주는 경로가 없어 이름도 이 브라우저에만 함께 저장한다
-      cur.ltc = has ? cur.ltc.filter((x) => x.code !== r.기관코드) : cur.ltc.concat([{ code: r.기관코드, name: r.기관명 }]);
-      if (!writeFav(cur)) {
-        setMsg(favMsg, T.noStorage, 'warn');
-        return;
-      }
-      setMsg(favMsg, has ? T.favRemoved : T.favAdded);
-      refresh();
+      if (toggleFav('ltc', r.기관코드, { code: r.기관코드, name: r.기관명 }, favMsg) !== null) refresh();
     });
     wireExplain(aiBtn, outBox, '/api/explain/ltc', { '기관코드': r.기관코드 }, 'ltc');
 
@@ -800,8 +803,10 @@ function initFavorites() {
   const fav = readFav();
   if (!fav.ok) setMsg(msg, T.noStorage, 'warn');
 
-  function removeButton(onRemove) {
-    return el('button', { cls: 'btn', type: 'button', text: T.favRemove, on: { click: onRemove } });
+  function removeButton(onRemove, label) {
+    const b = el('button', { cls: 'btn', type: 'button', text: T.favRemove, on: { click: onRemove } });
+    b.setAttribute('aria-label', T.favRemove + ': ' + label);
+    return b;
   }
 
   function save(next) {
@@ -824,13 +829,14 @@ function initFavorites() {
       save(cur);
       item.remove();
       toggleEmpty(hospList, $('fav-hospitals-empty'));
-    });
+    }, '병원');
     item.append(el('div', { cls: 'row' }, nameBox), remove);
     hospList.append(item);
     getJson('/api/hospitals/' + encodeURIComponent(key))
       .then((d) => {
         const link = el('a', { cls: 'name', href: hospitalHref(key), text: d.기본.병원명 });
         nameBox.replaceWith(link);
+        remove.setAttribute('aria-label', T.favRemove + ': ' + d.기본.병원명);
         link.after(el('p', { cls: 'sub', text: d.기본.종별명 + ' · ' + d.기본.시도명 + ' ' + d.기본.시군구명 }));
       })
       .catch((e) => {
@@ -847,7 +853,7 @@ function initFavorites() {
       save(cur);
       item.remove();
       toggleEmpty(ltcList, $('fav-ltc-empty'));
-    });
+    }, x.name);
     item.append(el('div', { cls: 'row' }, el('span', { cls: 'name', text: x.name })), remove);
     ltcList.append(item);
   }

@@ -56,8 +56,7 @@ def test_find_page_has_picker_and_fallback(client):
     assert esc(문구.LOCATION_NOTICE) in page       # 허용 창 전에 보인다
     assert "가까운 순" in page
     assert esc(문구.DISCLAIMER) in page
-    # 위치가 막히면 고르기로 넘어가는 코드
-    assert "getCurrentPosition" in APP_JS and "isSecureContext" in APP_JS
+    # 위치가 막혔을 때의 동작은 tests/test_웹_js.py(find_geo_denied 등)가 jsc로 돌려 본다
 
 
 def test_parents_page_has_copy_constants(client):
@@ -76,7 +75,7 @@ def test_parents_page_has_far_warning_text(client):
     assert head and tail
     assert head in page or head in APP_JS
     assert tail in page or tail in APP_JS
-    assert "50" in APP_JS                           # 50km 이상일 때만 보인다
+    # 50km 이상일 때만 보이는 동작은 tests/test_웹_js.py(parents_far, parents_near)가 본다
 
 
 def test_parents_page_has_both_diff_sources(client):
@@ -97,7 +96,6 @@ def test_detail_page_has_ai_button_and_no_hospital_data_inline(client):
     assert esc(문구.DISCLAIMER) in page
     # 병원 이름·주소·등급 같은 값이 HTML에 박혀 있지 않다
     assert "병원명" not in page and "축소점수" not in page
-    assert "/api/hospitals/" in APP_JS and "/api/explain/hospital" in APP_JS
 
 
 def test_detail_page_escapes_key(client):
@@ -172,25 +170,12 @@ def test_favorites_use_local_storage_only():
             assert not re.search(r"fav|관심", line), line
 
 
-def test_local_storage_calls_are_guarded():
-    """localStorage는 읽기·쓰기마다 try 안에서만 쓴다."""
-    lines = APP_JS.splitlines()
-    for i, line in enumerate(lines):
-        if "localStorage" in line:
-            assert any(re.search(r"\btry\b", l) for l in lines[max(0, i - 6):i + 1]), line
-
-
 def test_js_does_not_leak_coordinates():
     assert "console." not in APP_JS
     assert "alert(" not in APP_JS
     # 좌표는 JSON 본문에만: 주소 문자열에 lat·lon을 붙이지 않는다
     assert not re.search(r"['\"`][^'\"`]*[?&]\s*(lat|lon)", APP_JS)
     assert not re.search(r"\+\s*(lat|lon)\b", APP_JS)
-    assert "JSON.stringify" in APP_JS
-
-
-def test_js_reads_errors_not_detail_for_422():
-    assert "errors" in APP_JS and "안내" in APP_JS
 
 
 def test_css_has_dark_mode_and_big_tap_targets():
@@ -198,3 +183,10 @@ def test_css_has_dark_mode_and_big_tap_targets():
     assert ":root" in APP_CSS and "var(--" in APP_CSS
     assert "min-height: 44px" in APP_CSS or "min-height:44px" in APP_CSS
     assert not re.search(r"text-decoration\s*:\s*line-through", APP_CSS)
+
+
+def test_css_hidden_attribute_always_wins():
+    """display를 가진 규칙(fieldset.seg 등)이 hidden 속성을 이기지 못하게 하는 전역 규칙."""
+    assert re.search(r"\[hidden\]\s*\{\s*display:\s*none\s*!important\s*;?\s*\}", APP_CSS)
+    # hidden으로 시작하는 요소가 템플릿에 실제로 있다(규칙이 필요한 상황)
+    assert any("hidden>" in p.read_text(encoding="utf-8") for p in (ROOT / "웹" / "templates").glob("*.html"))
