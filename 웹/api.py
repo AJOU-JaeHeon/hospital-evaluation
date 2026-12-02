@@ -5,6 +5,7 @@
 PyMySQL은 블로킹이라 경로 함수는 일반 def로 둔다(FastAPI가 스레드 풀에서 돌린다)."""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel, ConfigDict, Field
 
 from 앱 import 질의
 from 앱.문구 import NO_LTC
@@ -61,3 +62,30 @@ def ltc(sggu_code: str, conn=Depends(get_db)):
         "공급중앙값": {"값": med, "시군구수": n},
         "안내": note,
     })
+
+
+class _Point(BaseModel):
+    """좌표는 POST 본문으로만 받는다. 범위를 벗어나거나 유한하지 않으면 422다."""
+    model_config = ConfigDict(extra="ignore")
+    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
+class NearBody(_Point):
+    항목코드: str
+    반경_km: float | None = Field(None, gt=0, allow_inf_nan=False)
+
+
+@router.post("/near")
+def near(body: NearBody, conn=Depends(get_db)):
+    """내 위치에서 가까운 1등급 병원 20곳. 거리_km는 그대로 돌려주고 멀다는 안내는 화면이 한다.
+    좌표는 이 요청 안에서만 쓰고 저장하거나 기록하지 않는다."""
+    return jsonable_encoder(질의.find_top_hospitals_near(conn, body.항목코드, body.lat, body.lon, body.반경_km, limit=20))
+
+
+@router.post("/near-sggu")
+def near_sggu(body: _Point, conn=Depends(get_db)):
+    found = 질의.nearest_sggu(conn, body.lat, body.lon)
+    if found is None:
+        raise HTTPException(status_code=404, detail="가까운 병원을 찾지 못했습니다")
+    return jsonable_encoder(found)

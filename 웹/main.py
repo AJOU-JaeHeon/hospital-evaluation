@@ -7,6 +7,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from fastapi import Depends, FastAPI  # noqa: E402
+from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from pymysql.err import InterfaceError, OperationalError  # noqa: E402
 
@@ -26,6 +27,17 @@ async def _db_down(request, exc):
 
 for _exc in (DbUnavailable, OperationalError, InterfaceError):
     app.add_exception_handler(_exc, _db_down)
+
+
+async def _invalid(request, exc):
+    """422는 틀린 위치(loc)만 알린다. 기본 응답은 보낸 값(input)을 되돌려 주므로 좌표가 반사된다."""
+    errors = [{"loc": [str(p) for p in e.get("loc", ())], "message": "값이 올바르지 않습니다"}
+              for e in exc.errors()]
+    return JSONResponse({"ok": False, "message": "요청 값이 올바르지 않습니다", "errors": errors},
+                        status_code=422)
+
+
+app.add_exception_handler(RequestValidationError, _invalid)
 
 
 @app.get("/api/health")
