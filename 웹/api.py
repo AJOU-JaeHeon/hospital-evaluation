@@ -3,16 +3,19 @@
 /api/sggu/{시군구코드}/hospitals의 목록은 시군구 대표 위치에서 가까운 순이다. 다른 시군구의 병원이 섞일 수 있고,
 없는 시군구 코드도 404가 아니라 200과 목록을 돌려준다. 행마다 거리_km와 주소가 있어 화면이 그 사실을 알릴 수 있다.
 PyMySQL은 블로킹이라 경로 함수는 일반 def로 둔다(FastAPI가 스레드 풀에서 돌린다)."""
+from typing import Annotated, Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from 앱 import 질의
 from 앱.llm import Failure, LLMUnavailable
 from 앱.문구 import NO_LTC
 from 앱.설명 import explain_hospital, explain_ltc
-from 웹.의존 import get_db
+from 앱.자연어 import answer_question
+from 웹.의존 import get_db, get_reader_db
 
 router = APIRouter(prefix="/api")
 
@@ -35,9 +38,17 @@ def sggu(sido_code: str, conn=Depends(get_db)):
 @router.get("/sggu/{sggu_code}/hospitals")
 def hospitals(sggu_code: str, item: str,
               radius: float | None = Query(None, gt=0, allow_inf_nan=False),
+              scope: Literal["top", "all"] | None = None,
               conn=Depends(get_db)):
     """radius(km)는 없으면 전체, 있으면 0보다 큰 유한한 수. 화면이 쓰는 1·10·50·100에 묶지 않는다."""
-    return jsonable_encoder(질의.find_top_hospitals(conn, item, sggu_code, radius))
+    if scope is None:
+        return jsonable_encoder(질의.find_top_hospitals(conn, item, sggu_code, radius))
+    return jsonable_encoder(질의.web_hospital_candidates(conn, item, scope, radius, district=sggu_code))
+
+
+@router.get("/hidden-hospitals")
+def hidden_hospitals(conn=Depends(get_db)):
+    return jsonable_encoder(질의.hidden_hospitals(conn, limit=None))
 
 
 @router.get("/hospitals/{hospital_key}")
@@ -77,13 +88,18 @@ class _Point(BaseModel):
 class NearBody(_Point):
     항목코드: str
     반경_km: float | None = Field(None, gt=0, allow_inf_nan=False)
+    범위: Literal["top", "all"] | None = None
 
 
 @router.post("/near")
 def near(body: NearBody, response: Response, conn=Depends(get_db)):
     """내 위치에서 가까운 1등급 병원 20곳. 거리_km는 그대로 돌려주고 멀다는 안내는 화면이 한다.
     좌표는 이 요청 안에서만 쓰고 저장하거나 기록하지 않는다."""
-    rows = 질의.find_top_hospitals_near(conn, body.항목코드, body.lat, body.lon, body.반경_km, limit=20)
+    if body.범위 is None:
+        rows = 질의.find_top_hospitals_near(conn, body.항목코드, body.lat, body.lon, body.반경_km, limit=20)
+    else:
+        rows = 질의.web_hospital_candidates(
+            conn, body.항목코드, body.범위, body.반경_km, point=(body.lat, body.lon))
     response.headers["Cache-Control"] = "no-store"
     # 조건에 맞는 병원이 가까우면 전체 병원의 최단 거리를 다시 계산할 필요가 없다.
     if not rows or rows[0]["거리_km"] >= 50:
@@ -132,3 +148,26 @@ def explain_hospital_route(body: ExplainHospitalBody, request: Request, conn=Dep
 @router.post("/explain/ltc")
 def explain_ltc_route(body: ExplainLtcBody, request: Request, conn=Depends(get_db)):
     return _explained(request, explain_ltc, conn, body.기관코드)
+
+
+class QuestionBody(BaseModel):
+    질문: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    검색조건: bool = False
+
+
+@router.post("/ask")
+def ask(body: QuestionBody, request: Request, response: Response,
+        conn=Depends(get_db), reader=Depends(get_reader_db)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        result = answer_question(conn, reader, body.질문, llm=getattr(request.app.state, "llm", None),
+                                 include_search=body.검색조건)
+    except LLMUnavailable as error:
+        return JSONResponse({"안내": error.reason.value}, status_code=503, headers={"Cache-Control": "no-store"})
+    if "검색조건" in result:
+        return {"ok": True, "검색조건": result["검색조건"]}
+    if result["거절이유"]:
+        return {"ok": False, "안내": "안전하게 조회할 수 없는 질문입니다. 조회할 지역이나 평가항목을 구체적으로 적어 주세요."}
+    if result["실행오류"]:
+        return {"ok": False, "안내": "검색 결과를 불러오지 못했습니다. 지역과 평가항목을 구체적으로 적어 다시 시도해 주세요."}
+    return jsonable_encoder({"ok": True, "rows": result["rows"], "잘림": result["잘림"]})

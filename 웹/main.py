@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates  # noqa: E402
 from pymysql.err import InterfaceError, OperationalError  # noqa: E402
 
 from 앱 import 문구  # noqa: E402
+from 앱.자연어 import EXAMPLES  # noqa: E402
 from 웹.api import router  # noqa: E402
 from 웹.의존 import DbUnavailable, get_db  # noqa: E402
 
@@ -81,12 +82,21 @@ def page(request: Request, name: str, active: str, **extra):
 
 @app.get("/")
 def home(request: Request):
-    return page(request, "home.html", "home")
+    examples = ("대구 북구 근처에서 위암 평가가 좋은 병원을 찾고 싶어",
+                EXAMPLES[2], "대전 동구에 A등급 요양원이 어디 있어?")
+    return page(request, "home.html", "home", examples=examples)
 
 
 @app.get("/찾기")
-def find(request: Request):
-    return page(request, "찾기.html", "find")
+def find(request: Request, item: str = "", sido: str = "", sggu: str = "", scope: str = "",
+         sort: str = "", radius: str = "", origin: str = ""):
+    return page(request, "찾기.html", "find", item=item, sido=sido, sggu=sggu,
+                scope=scope, sort=sort, radius=radius, origin=origin)
+
+
+@app.get("/우수병원")
+def hidden_hospitals_page(request: Request):
+    return page(request, "우수병원.html", "find")
 
 
 @app.get("/병원/{hospital_key}")

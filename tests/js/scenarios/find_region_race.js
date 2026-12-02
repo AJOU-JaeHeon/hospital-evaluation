@@ -22,5 +22,5 @@ async function run() {
   __nodes.sggu.value = '260'; await __nodes.sggu.change(); await __ticks();
   deny({code: 1}); await locating;
   __nodes.item.value = '13'; await __nodes.item.change(); await __ticks();
-  assert(__log.some(e => e.path === '/api/sggu/260/hospitals?item=13'), 'new item used after late denial');
+  assert(__log.some(e => e.path === '/api/sggu/260/hospitals?item=13&scope=top'), 'new item used after late denial');
 }

@@ -99,6 +99,15 @@ def find_top_hospitals_near(conn, 항목코드: str, lat: float, lon: float, 반
     return _rows(query(conn, sql, params))
 
 
+def web_hospital_candidates(conn, item, scope, radius, *, district=None, point=None) -> list:
+    """공식 평가와 모델 근거를 포함한 웹 검색 후보 20곳."""
+    lat, lon = _point(*point) if point is not None else (None, None)
+    return _rows(query(conn, _sql("웹_병원후보"), {
+        "항목코드": item, "등급범위": scope, "반경_km": radius, "시군구코드": district,
+        "lat": lat, "lon": lon, "모델버전": MODEL_VERSION,
+    }))
+
+
 def near_big5_level(conn, 시군구코드: str, limit: int = 20) -> list:
     rows = _rows(query(conn, _sql("2_빅5급_가까운"),
                        {"시군구코드": 시군구코드, "limit": limit, "모델버전": MODEL_VERSION}))
@@ -223,8 +232,9 @@ def score_histogram(conn, bins: int = 20) -> dict:
     return {"구간경계": [float(e) for e in edges], "병원수": [int(c) for c in counts], "빅5점수": big5}
 
 
-def hidden_hospitals(conn, limit: int = 10) -> list:
-    return _rows(query(conn, _sql("6_숨은우수목록"), {"모델버전": MODEL_VERSION, "limit": limit}))
+def hidden_hospitals(conn, limit: int | None = 10) -> list:
+    rows = query(conn, _sql("6_숨은우수목록"), {"모델버전": MODEL_VERSION})
+    return _rows(rows[:limit])
 
 
 def model_pipeline_summary(conn) -> dict:

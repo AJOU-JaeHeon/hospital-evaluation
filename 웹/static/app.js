@@ -68,6 +68,15 @@ function clear(node) {
   node.replaceChildren();
 }
 
+function setItems(select, rows) {
+  clear(select);
+  for (const row of rows) {
+    const option = el('option', { text: row.항목명 });
+    option.value = row.항목코드;
+    select.append(option);
+  }
+}
+
 function show(node, on) {
   node.hidden = !on;
 }
@@ -106,6 +115,58 @@ function kvItem(label, value) {
 
 function hospitalHref(key) {
   return '/병원/' + encodeURIComponent(key);
+}
+
+function regionLabel(sido = '', sggu = '') {
+  return sido && sggu.startsWith(sido) ? sggu : [sido, sggu].filter(Boolean).join(' ');
+}
+
+function hiddenReason(row) {
+  return el('details', { cls: 'hidden-reason' },
+    el('summary', { text: '규모 대비 평가가 좋은 병원 · 선정 이유' }),
+    el('p', { text: '여러 공개 평가를 종합한 점수가 이 병원 규모에서 예측한 수준보다 높았습니다.' }),
+    el('dl', { cls: 'facts' },
+      pairRow('평가 종합 점수', fmt(row.축소점수)),
+      pairRow('규모로 예측한 점수', fmt(row.규모예측점수)),
+      pairRow('두 점수의 차이', fmt(row.잔차)),
+      pairRow('반영한 평가항목', fmt(row.평가항목수, 0, '개'))),
+    el('a', { href: hospitalHref(row.병원키) + '#model', text: '병원 상세에서 분석 근거 보기' }));
+}
+
+function officialRank(row) {
+  if (row.결과구분 === '양호') return 1;
+  return row.결과구분 === '등급' && row.등급 != null ? Number(row.등급) : Infinity;
+}
+
+function orderedCandidates(rows, sort) {
+  return sort === 'grade'
+    ? [...rows].sort((a, b) => officialRank(a) - officialRank(b) || a.거리_km - b.거리_km)
+    : rows;
+}
+
+function candidatePath(district, item, scope, radius) {
+  const params = new URLSearchParams({ item, scope });
+  if (radius !== null) params.set('radius', String(radius));
+  return '/api/sggu/' + encodeURIComponent(district) + '/hospitals?' + params;
+}
+
+const SEARCH_CONTEXT = 'hospital-search-context-v1';
+
+function rememberSearch(item, sido, sggu) {
+  try {
+    // 검색에 쓴 평가항목과 공개 행정구역 코드만 이 탭에 남긴다.
+    window.sessionStorage.setItem(SEARCH_CONTEXT, JSON.stringify({ item, sido, sggu }));
+  } catch (_error) {
+    // 저장소를 쓸 수 없어도 검색과 비교는 가능하다.
+  }
+}
+
+function lastSearch() {
+  try {
+    return JSON.parse(window.sessionStorage.getItem(SEARCH_CONTEXT)) || {};
+  } catch (_error) {
+    return {};
+  }
 }
 
 /* ===== 3. 서버에 묻기 ===== */
@@ -223,6 +284,27 @@ function writeFav(fav) {
   }
 }
 
+function candidateFavorite(row) {
+  const status = el('p', { cls: 'msg', live: 'polite' });
+  const button = el('button', { type: 'button', cls: 'btn candidate-favorite' });
+  button.dataset.hospital = row.병원키;
+  button.dataset.name = row.병원명;
+  const refresh = (target, saved) => {
+    target.textContent = saved ? T.favRemove : T.favAdd;
+    target.setAttribute('aria-label', target.textContent + ': ' + target.dataset.name);
+  };
+  refresh(button, favHas(readFav(), 'hospital', row.병원키));
+  button.addEventListener('click', () => {
+    const saved = toggleFav('hospital', row.병원키, null, status);
+    if (saved === null) return;
+    refresh(button, saved);
+    for (const other of document.querySelectorAll('.candidate-favorite')) {
+      if (other !== button && other.dataset.hospital === row.병원키) refresh(other, saved);
+    }
+  });
+  return el('div', { cls: 'actions candidate-actions' }, button, status);
+}
+
 /* ===== 5. 위치 ===== */
 // 좌표는 이 함수의 결과로만 돌려주고 어디에도 두지 않는다.
 function getPosition() {
@@ -262,9 +344,11 @@ function makeRegion(onPick) {
   const sido = $('sido');
   const sggu = $('sggu');
   let revision = 0;
+  let districts = [];
 
   async function loadSggu(sidoCode) {
     const mine = ++revision;
+    districts = [];
     setOptions(sggu, [], sidoCode ? T.loading : T.pickSido);
     if (!sidoCode) {
       return true;
@@ -272,6 +356,7 @@ function makeRegion(onPick) {
     try {
       const rows = await getJson('/api/sido/' + encodeURIComponent(sidoCode) + '/sggu');
       if (mine !== revision) return false;
+      districts = rows;
       setOptions(sggu, rows.map((r) => [r.시군구코드, r.시군구명]), rows.length ? T.pickSggu : T.noSggu);
       return true;
     } catch (e) {
@@ -299,6 +384,7 @@ function makeRegion(onPick) {
 
   return {
     ready,
+    selected: () => districts.find(row => row.시군구코드 === sggu.value),
     // 위치로 찾은 시군구를 두 칸에 채운다. 목록 불러오기는 부른 쪽이 한다.
     async choose(sidoCode, sgguCode) {
       const before = revision;
@@ -380,24 +466,49 @@ function initFind() {
   const itemSel = $('item');
   const radiusSel = $('radius');
   const locBtn = $('locate');
+  const scopeSel = $('grade-scope');
+  const sortBtns = { distance: $('sort-distance'), grade: $('sort-grade') };
+  const filters = $('find-filters').dataset;
+  let sort = filters.sort === 'grade' ? 'grade' : 'distance';
+  let results = [];
   let mode = null; // 'loc' 또는 'sggu'. 위치 좌표는 기억하지 않는다
   let seq = 0;
 
   const region = makeRegion(() => search('sggu'));
 
+  scopeSel.value = scopeSel.dataset.scope === 'all' ? 'all' : 'top';
+  const initialRadius = Number(filters.radius);
+  if (Number.isFinite(initialRadius) && initialRadius > 0) {
+    if (!Array.from(radiusSel.children).some(option => option.value === String(initialRadius))) {
+      const option = el('option', { text: initialRadius + 'km' });
+      option.value = String(initialRadius);
+      radiusSel.append(option);
+    }
+    radiusSel.value = String(initialRadius);
+  }
+
   getJson('/api/items')
-    .then((rows) => {
+    .then(async (rows) => {
       if (!rows.length) {
         setMsg($('results-msg'), T.noItem);
         return;
       }
-      clear(itemSel);
-      for (const r of rows) {
-        const opt = el('option', { text: r.항목명 });
-        opt.value = r.항목코드;
-        itemSel.append(opt);
+      setItems(itemSel, rows);
+      if (rows.some(r => String(r.항목코드) === itemSel.dataset.item)) {
+        itemSel.value = itemSel.dataset.item;
+      } else if (filters.sido || filters.origin === 'loc' || filters.sort) {
+        const option = el('option', { text: '평가항목을 고르세요' });
+        option.value = '';
+        itemSel.prepend(option);
+        itemSel.value = '';
       }
       showAsthmaNote();
+      if (!seq && filters.sido && await region.choose(filters.sido, filters.sggu || '') && filters.sggu && itemSel.value && !seq) {
+        search('sggu');
+      }
+      if (filters.origin === 'loc' && !seq) {
+        setMsg($('results-msg'), '내 위치로 찾기를 눌러 거리를 확인하세요. 지역을 직접 고를 수도 있습니다.');
+      }
     })
     .catch((e) => setMsg($('results-msg'), messageOf(e), 'warn'));
 
@@ -405,36 +516,51 @@ function initFind() {
     show($('asthma-note'), itemSel.value === '16');
   }
 
-  function renderRows(rows, kind) {
+  function renderRows(rows, kind, item) {
     const list = $('list');
     clear(list);
     show($('results-note'), false);
     show($('score-note'), false);
+    show($('sort-controls'), rows.length > 0);
+    for (const [key, button] of Object.entries(sortBtns)) button.setAttribute('aria-pressed', String(key === sort));
     if (!rows.length) {
-      setMsg($('results-msg'), COPY.NO_RESULT);
+      const message = scopeSel.value === 'all' ? '이 조건에 맞는 공개 평가 결과가 없습니다.' : COPY.NO_RESULT;
+      setMsg($('results-msg'), message);
       return;
     }
-    setMsg($('results-msg'), '1등급 병원 ' + rows.length + '곳(가까운 순, 최대 20곳). 이름을 누르면 병원 상세로 갑니다.');
-    for (const r of rows) {
-      const need = (done, all) => (all === 0 ? '기준 없음' : done + '/' + all);
+    const category = scopeSel.value === 'all' ? '공개 평가 병원' : (item === '16' ? '천식 평가 기준에 맞는 병원' : '1등급 병원');
+    const basis = sort === 'grade' ? '같은 후보를 공식 평가순으로 표시합니다. 같은 결과는 거리순입니다.' : '거리순으로 표시합니다.';
+    setMsg($('results-msg'), category + ' ' + rows.length + '곳(최대 20곳). ' + basis);
+    const itemName = Array.from(itemSel.children).find(option => option.value === item)?.textContent || '선택한 항목';
+    for (const r of orderedCandidates(rows, sort)) {
+      const facts = [];
+      if (r.필요과목_전체 > 0) facts.push(pairRow('필요 전문의', r.필요과목_충족 + '/' + r.필요과목_전체));
+      if (r.필요장비_전체 > 0) facts.push(pairRow('필요 장비', r.필요장비_충족 + '/' + r.필요장비_전체));
+      if (r.축소점수 != null) facts.push(pairRow('품질 점수', fmt(r.축소점수)));
       list.append(
         el(
           'li',
-          { cls: 'card' },
+          { cls: 'card listing' },
           el('div', { cls: 'row' },
             el('a', { cls: 'name', href: hospitalHref(r.병원키), text: r.병원명 }),
             el('span', { cls: 'badge', text: fmt(r.거리_km, 1, 'km') })),
-          el('p', { cls: 'sub', text: r.종별명 }),
+          el('div', { cls: 'listing-classification' },
+            el('span', { cls: 'sub', text: r.종별명 }),
+            el('span', { cls: 'grade-chip', text: '공식 평가 ' + (gradeText(r) || (item === '16' ? '양호' : '1등급')) })),
+          el('p', { cls: 'match-reason', text: itemName + ' 공개 평가 · 기준 위치에서 ' + fmt(r.거리_km, 1, 'km') }),
           el('p', { cls: 'addr', text: r.주소 }),
-          el('dl', { cls: 'facts' },
-            pairRow('필요 전문의', need(r.필요과목_충족, r.필요과목_전체)),
-            pairRow('필요 장비', need(r.필요장비_충족, r.필요장비_전체)),
-            pairRow('품질 점수', fmt(r.축소점수)))
+          facts.length ? el('dl', { cls: 'facts' }, ...facts) : null,
+          r.숨은우수여부 ? hiddenReason(r) : null,
+          candidateFavorite(r)
         )
       );
     }
     const base = kind === 'loc' ? '거리는 내 위치에서 잰 직선거리입니다.' : '거리는 고른 시군구의 대표 위치에서 잰 직선거리이고, 이웃 시군구의 병원도 들어 있을 수 있습니다.';
-    $('results-note').textContent = base + ' 필요 전문의·장비는 그 질환에 필요한 과목·장비 중 갖춘 수와 전체 수입니다.';
+    const hasCriteria = rows.some(r => r.필요과목_전체 > 0 || r.필요장비_전체 > 0);
+    const criteriaNote = hasCriteria
+      ? ' 필요 전문의·장비는 이 프로젝트에 비교 기준이 있는 경우 갖춘 수/전체로 표시합니다.'
+      : ' 이 평가항목은 프로젝트에 전문의·장비 비교 기준이 등록되어 있지 않습니다. 기관별 자료는 병원 상세에서 확인할 수 있습니다.';
+    $('results-note').textContent = base + criteriaNote;
     show($('results-note'), true);
     show($('score-note'), true);
   }
@@ -443,15 +569,18 @@ function initFind() {
     const mine = ++seq;
     const item = itemSel.value;
     const radius = radiusSel.value === '' ? null : Number(radiusSel.value);
+    const scope = scopeSel.value;
+    results = [];
     clear($('list'));
     setMsg($('loc-msg'), '');
     show($('results-note'), false);
     show($('score-note'), false);
+    show($('sort-controls'), false);
+    mode = kind;
     if (!item) {
-      setMsg($('results-msg'), T.noItem);
+      setMsg($('results-msg'), '질환·평가항목을 먼저 고르세요.');
       return;
     }
-    mode = kind;
     setMsg($('results-msg'), T.loading);
     try {
       let rows;
@@ -473,7 +602,7 @@ function initFind() {
         }
         if (mine !== seq) return;
         setMsg($('loc-msg'), '');
-        rows = await postJson('/api/near', { '항목코드': item, lat: pos.lat, lon: pos.lon, '반경_km': radius }, headers => {
+        rows = await postJson('/api/near', { '항목코드': item, lat: pos.lat, lon: pos.lon, '반경_km': radius, '범위': scope }, headers => {
           const distance = Number(headers.get('X-Nearest-Hospital-Km'));
           if (mine === seq && distance >= 50) {
             setMsg($('loc-msg'), fill(COPY.LOCATION_FAR, { '거리': distance.toFixed(1) }), 'warn');
@@ -485,11 +614,12 @@ function initFind() {
           setMsg($('results-msg'), T.pickSggu);
           return;
         }
-        const radiusPart = radius === null ? '' : '&radius=' + encodeURIComponent(String(radius));
-        rows = await getJson('/api/sggu/' + encodeURIComponent(code) + '/hospitals?item=' + encodeURIComponent(item) + radiusPart);
+        rows = await getJson(candidatePath(code, item, scope, radius));
       }
       if (mine !== seq) return;
-      renderRows(rows, kind);
+      results = rows;
+      rememberSearch(item, kind === 'sggu' ? $('sido').value : '', kind === 'sggu' ? $('sggu').value : '');
+      renderRows(rows, kind, item);
     } catch (e) {
       if (mine === seq) setMsg($('results-msg'), messageOf(e), 'warn');
     }
@@ -499,9 +629,37 @@ function initFind() {
   const again = () => {
     showAsthmaNote();
     if (mode) search(mode);
+    else if ($('sggu').value) search('sggu');
   };
   itemSel.addEventListener('change', again);
   radiusSel.addEventListener('change', again);
+  scopeSel.addEventListener('change', again);
+  for (const [key, button] of Object.entries(sortBtns)) {
+    button.addEventListener('click', () => {
+      sort = key;
+      if (results.length) renderRows(results, mode, itemSel.value);
+    });
+  }
+}
+
+function initHidden() {
+  const select = $('hidden-sido');
+  const status = $('hidden-status');
+  const list = $('hidden-list');
+  getJson('/api/hidden-hospitals').then(rows => {
+    const regions = [...new Set(rows.map(row => row.시도명))].sort((a, b) => a.localeCompare(b, 'ko'));
+    setOptions(select, regions.map(name => [name, name]), '전국');
+    function render() {
+      const filtered = select.value ? rows.filter(row => row.시도명 === select.value) : rows;
+      setMsg(status, filtered.length ? '규모 대비 평가가 좋은 병원 ' + filtered.length + '곳' : '표시할 병원이 없습니다.');
+      list.replaceChildren(...filtered.map(row => el('li', { cls: 'card listing' },
+        el('a', { cls: 'name', href: hospitalHref(row.병원키), text: row.병원명 }),
+        el('p', { cls: 'sub', text: row.종별명 + ' · ' + regionLabel(row.시도명, row.시군구명) }),
+        hiddenReason(row), candidateFavorite(row))));
+    }
+    select.addEventListener('change', render);
+    render();
+  }).catch(error => setMsg(status, messageOf(error), 'warn'));
 }
 
 /* ===== 9. 병원 상세 화면 ===== */
@@ -721,7 +879,7 @@ function initParents() {
     const noteText = remark(r);
     return el(
       'li',
-      { cls: 'card' },
+      { cls: 'card listing' },
       el('div', { cls: 'row' },
         el('h3', { cls: 'name', text: r.기관명 }),
         el('span', { cls: 'badge', text: r.등급 || '평가 없음' })),
@@ -769,7 +927,7 @@ function initParents() {
     }
     for (const r of hosp) {
       list.append(
-        el('li', { cls: 'card' },
+        el('li', { cls: 'card listing' },
           el('div', { cls: 'row' },
             el('a', { cls: 'name', href: hospitalHref(r.병원키), text: r.병원명 }),
             el('span', { cls: 'badge', text: Math.trunc(Number(r.등급)) + '등급' })),
@@ -849,15 +1007,20 @@ function initFavorites() {
 
   const hospList = $('fav-hospitals');
   const ltcList = $('fav-ltc');
+  const compare = initCompare(new Set(fav.hospitals).size >= 2);
 
-  for (const key of fav.hospitals) {
+  for (const key of new Set(fav.hospitals)) {
     const nameBox = el('span', { cls: 'name', text: T.loading });
     const item = el('li', { cls: 'card' });
     const remove = removeButton(() => {
       const cur = readFav();
       cur.hospitals = cur.hospitals.filter((k) => k !== key);
-      save(cur);
+      if (!cur.ok || !writeFav(cur)) {
+        setMsg(msg, T.noStorage, 'warn');
+        return;
+      }
       item.remove();
+      compare.remove(key, hospList.children.length);
       toggleEmpty(hospList, $('fav-hospitals-empty'));
     }, '병원');
     item.append(el('div', { cls: 'row' }, nameBox), remove);
@@ -868,6 +1031,7 @@ function initFavorites() {
         nameBox.replaceWith(link);
         remove.setAttribute('aria-label', T.favRemove + ': ' + d.기본.병원명);
         link.after(el('p', { cls: 'sub', text: d.기본.종별명 + ' · ' + d.기본.시도명 + ' ' + d.기본.시군구명 }));
+        if (item.parentNode === hospList) compare.add(key, d, item);
       })
       .catch((e) => {
         nameBox.textContent = messageOf(e);
@@ -890,7 +1054,289 @@ function initFavorites() {
   toggleEmpty(ltcList, $('fav-ltc-empty'));
 }
 
+function straightDistance(point, hospital) {
+  if ([point.lat, point.lon, hospital.위도, hospital.경도].some(value => value == null || !Number.isFinite(Number(value)))) {
+    return null;
+  }
+  const rad = value => Number(value) * Math.PI / 180;
+  const start = rad(point.lat);
+  const end = rad(hospital.위도);
+  const a = Math.sin((end - start) / 2) ** 2
+    + Math.cos(start) * Math.cos(end) * Math.sin(rad(hospital.경도 - point.lon) / 2) ** 2;
+  return 6371.0088 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+}
+
+function compareSummary(details, assessments, distances, itemName) {
+  const names = details.map(d => d.기본.병원명);
+  const grades = assessments.map(row => row && gradeText(row));
+  const facts = [];
+  if (itemName && grades.every(Boolean)) {
+    facts.push(grades[0] === grades[1]
+      ? '두 병원 모두 ' + itemName + ' 공식 평가 결과가 ' + grades[0] + '입니다.'
+      : itemName + ' 공식 평가 결과는 ' + names[0] + ' ' + grades[0] + ', ' + names[1] + ' ' + grades[1] + '입니다.');
+  }
+  if (distances.every(km => km !== null)) {
+    const rounded = distances.map(km => Number(km.toFixed(1)));
+    facts.push(rounded[0] === rounded[1] ? '표시 단위에서 두 병원의 직선거리가 같습니다.'
+      : '선택한 위치에서는 ' + names[rounded[0] < rounded[1] ? 0 : 1] + '이(가) 더 가깝습니다.');
+  }
+  return facts.join(' ') || '확인할 수 있는 항목을 아래 표에 표시했습니다.';
+}
+
+function initCompare(enabled) {
+  const panel = $('compare-panel');
+  const status = $('compare-status');
+  const filters = $('compare-filters');
+  const item = $('compare-item');
+  const result = $('compare-result');
+  const locate = $('compare-locate');
+  const locStatus = $('compare-location-status');
+  const entries = new Map();
+  const selected = new Set();
+  const previous = lastSearch();
+  let gpsDistances = null;
+  let revision = 0;
+  let region;
+
+  show(panel, enabled);
+  if (enabled) {
+    region = makeRegion(() => {
+      clearLocation();
+      render();
+    });
+    getJson('/api/items').then(rows => {
+      setOptions(item, rows.map(row => [row.항목코드, row.항목명]), '평가항목을 고르세요');
+      if (rows.some(row => row.항목코드 === previous.item)) item.value = previous.item;
+      render();
+    }).catch(error => setMsg(status, messageOf(error), 'warn'));
+    if (previous.sido && previous.sggu) region.choose(previous.sido, previous.sggu).then(render);
+  }
+
+  function clearLocation() {
+    revision++;
+    gpsDistances = null;
+    setMsg(locStatus, '');
+  }
+
+  function render() {
+    const ready = selected.size === 2;
+    setMsg(status, ready ? '선택한 병원 두 곳을 비교합니다.' : '아래에서 비교할 병원 두 곳을 선택하세요. (' + selected.size + '/2)');
+    show(filters, ready);
+    show(result, ready);
+    show($('compare-jump'), ready);
+    for (const [key, entry] of entries) entry.checkbox.disabled = !enabled || (ready && !selected.has(key));
+    if (!ready) return;
+
+    const details = [...selected].map(key => entries.get(key).data);
+    const itemName = item.value ? Array.from(item.children).find(option => option.value === item.value)?.textContent : '';
+    const assessments = details.map(data => (data.평가 || []).find(row => row.항목코드 === item.value));
+    const district = region.selected();
+    const distances = gpsDistances || details.map(data => district
+      ? straightDistance({ lat: district.대표위도, lon: district.대표경도 }, data.기본) : null);
+    $('compare-basis').textContent = gpsDistances ? '내 위치에서 잰 직선거리입니다.'
+      : district ? regionLabel(district.시도명, district.시군구명) + ' 대표 위치에서 잰 직선거리입니다.'
+        : '거리 비교는 시군구를 고르거나 내 위치에서 거리 비교를 누르면 표시됩니다.';
+    const rows = [
+      [itemName ? itemName + ' 공식 평가' : '공식 평가', ...assessments.map(row => itemName ? ((row && gradeText(row)) || T.noData) : '항목 선택 필요')],
+      ['직선거리', ...distances.map(km => km === null ? (district || gpsDistances ? T.noData : '기준 위치 선택 필요') : fmt(km, 1, 'km'))],
+      ['병원 종류', ...details.map(d => d.기본.종별명 || T.noData)],
+      ['주소', ...details.map(d => d.기본.주소 || T.noData)],
+    ];
+    const head = el('tr', {}, el('th', { text: '비교 항목' }),
+      ...details.map(d => el('th', {}, el('a', { href: hospitalHref(d.기본.병원키), text: d.기본.병원명 }))));
+    for (const th of head.children) th.setAttribute('scope', 'col');
+    const body = el('tbody', {}, ...rows.map(([label, ...values]) => {
+      const heading = el('th', { text: label });
+      heading.setAttribute('scope', 'row');
+      return el('tr', {}, heading, ...values.map(text => el('td', { text })));
+    }));
+    result.replaceChildren(el('p', { cls: 'info compare-summary', text: compareSummary(details, assessments, distances, itemName) }),
+      el('table', { cls: 'compare-table' }, el('thead', {}, head), body));
+  }
+
+  item.addEventListener('change', render);
+  locate.addEventListener('click', async () => {
+    if (selected.size !== 2) return;
+    const mine = ++revision;
+    locate.disabled = true;
+    setMsg(locStatus, T.geoWait);
+    try {
+      const point = await getPosition();
+      if (mine !== revision) return;
+      gpsDistances = [...selected].map(key => straightDistance(point, entries.get(key).data.기본));
+      setMsg(locStatus, '');
+      render();
+    } catch (error) {
+      if (mine === revision) setMsg(locStatus, geoMessage(error), 'warn');
+    } finally {
+      locate.disabled = false;
+    }
+  });
+
+  return {
+    add(key, data, card) {
+      if (!enabled) return;
+      const checkbox = el('input', { type: 'checkbox' });
+      checkbox.setAttribute('aria-label', data.기본.병원명 + ' 비교에 추가');
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked && selected.size < 2) selected.add(key);
+        else selected.delete(key);
+        clearLocation();
+        render();
+      });
+      entries.set(key, { data, checkbox });
+      card.append(el('label', { cls: 'compare-pick' }, checkbox, '비교하기'));
+      render();
+    },
+    remove(key, remaining) {
+      entries.delete(key);
+      selected.delete(key);
+      enabled = remaining >= 2;
+      show(panel, enabled);
+      clearLocation();
+      render();
+    },
+  };
+}
+
 /* ===== 12. 시작 ===== */
-const PAGES = { find: initFind, detail: initDetail, parents: initParents, favorites: initFavorites };
+function initHome() {
+  const select = $('home-item');
+  const items = getJson('/api/items').then(rows => {
+    if (rows.length) setItems(select, rows);
+    else setMsg($('home-search-msg'), T.noItem);
+    return rows;
+  }).catch(error => {
+    setMsg($('home-search-msg'), messageOf(error), 'warn');
+    return [];
+  });
+  initAsk(items);
+}
+
+function appendAskMessage(log, kind, ...content) {
+  log.append(el('li', { cls: 'ask-message ' + kind }, ...content));
+  show(log, true);
+  log.scrollTop = log.scrollHeight;
+}
+
+function askResult(rows, truncated) {
+  if (!rows.length) return [el('p', { text: '조건에 맞는 결과가 없습니다.' })];
+  const columns = Object.keys(rows[0]);
+  const heading = el('tr', {}, ...columns.map(column => el('th', { text: column })));
+  for (const cell of heading.children) cell.setAttribute('scope', 'col');
+  const body = el('tbody');
+  for (const row of rows) {
+    body.append(el('tr', {}, ...columns.map(column => el('td', { text: showValue(row[column]) }))));
+  }
+  const table = el('table', { cls: 'ask-results' }, el('thead', {}, heading), body);
+  const scroll = el('div', { cls: 'ask-table-scroll' }, table);
+  scroll.setAttribute('tabindex', '0');
+  scroll.setAttribute('role', 'region');
+  scroll.setAttribute('aria-label', '검색 결과 표');
+  const count = truncated ? '조회 결과 중 처음 ' + rows.length + '건' : '공개 평가 DB 결과 ' + rows.length + '건';
+  return [el('p', { cls: 'ask-result-count', text: count }), scroll];
+}
+
+function askSearchResult(search, items) {
+  const summary = [
+    search.origin === 'loc' ? '내 위치 기준' : regionLabel(search.sidoName, search.sgguName) || '지역 선택 필요',
+    search.scope === 'all' ? '모든 공개 평가 결과' : '1등급 또는 천식 양호',
+    search.sort === 'grade' ? '평가 우선' : '거리 우선',
+    search.radius === null ? '반경 전체' : search.radius + 'km 이내',
+  ];
+  const select = el('select');
+  setOptions(select, items.map(row => [row.항목코드, row.항목명]), '평가항목을 고르세요');
+  if (!items.length && search.item) setOptions(select, [[search.item, search.itemName]], '평가항목을 고르세요');
+  select.value = search.item;
+  const preview = el('div', { cls: 'ask-preview' });
+  const link = el('a', { cls: 'btn primary', text: '검색 조건 수정·결과 보기' });
+  let revision = 0;
+
+  async function renderPreview() {
+    const mine = ++revision;
+    const item = select.value;
+    const query = new URLSearchParams({ item, sido: search.sido, sggu: search.sggu, scope: search.scope,
+      sort: search.sort, radius: search.radius ?? '', origin: search.origin });
+    link.setAttribute('href', '/찾기?' + query);
+    clear(preview);
+    if (!item || !search.sggu) {
+      const message = !item ? '평가항목을 고르면 검색 조건에 반영돼요.'
+        : search.origin === 'loc' ? '검색 화면에서 위치 사용을 선택하면 거리를 확인할 수 있어요.'
+          : '검색 화면에서 시군구를 고르면 후보를 확인할 수 있어요.';
+      preview.append(el('p', { cls: 'note', text: message }));
+      return;
+    }
+    preview.append(el('p', { cls: 'note', text: T.loading }));
+    try {
+      const rows = await getJson(candidatePath(search.sggu, item, search.scope, search.radius));
+      if (mine !== revision) return;
+      rememberSearch(item, search.sido, search.sggu);
+      const ordered = orderedCandidates(rows, search.sort);
+      const list = el('ul', { cls: 'cards ask-candidates' });
+      for (const row of ordered.slice(0, 3)) {
+        list.append(el('li', { cls: 'ask-candidate' },
+          el('a', { cls: 'name', href: hospitalHref(row.병원키), text: row.병원명 }),
+          el('p', { cls: 'match-reason', text: '공식 평가 ' + gradeText(row) + ' · 직선거리 ' + fmt(row.거리_km, 1, 'km') }),
+          row.숨은우수여부 ? hiddenReason(row) : null, candidateFavorite(row)));
+      }
+      preview.replaceChildren(el('p', { cls: 'note', text: rows.length
+        ? '시군구 대표 위치 기준 · 후보 ' + rows.length + '곳 중 ' + Math.min(rows.length, 3) + '곳'
+        : '이 조건에 맞는 병원이 없어요. 평가항목이나 지역을 바꿔 보세요.' }), list);
+    } catch (error) {
+      if (mine === revision) preview.replaceChildren(el('p', { cls: 'warn', text: messageOf(error) }));
+    }
+  }
+
+  select.addEventListener('change', renderPreview);
+  renderPreview();
+  return [el('p', { cls: 'ask-result-count', text: 'AI가 읽은 검색 조건' }),
+    el('ul', { cls: 'condition-list' }, ...summary.map(text => el('li', { text }))),
+    el('label', {}, '질환·평가항목', select), preview, link];
+}
+
+function initAsk(items) {
+  const form = $('ask-form');
+  const input = $('ask-input');
+  const submit = $('ask-submit');
+  const status = $('ask-status');
+  const log = $('ask-log');
+  submit.disabled = false;
+  for (const example of document.querySelectorAll('.ask-example')) {
+    example.addEventListener('click', () => {
+      input.value = example.textContent.trim();
+      input.focus();
+    });
+  }
+  input.addEventListener('keydown', event => {
+    // Safari에서 한글 입력을 확정하는 Enter는 keyCode 229로 들어올 수 있다.
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+      event.preventDefault();
+      if (!submit.disabled) form.requestSubmit();
+    }
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (submit.disabled || !question) return;
+    submit.disabled = true;
+    input.value = '';
+    appendAskMessage(log, 'ask-user', el('p', { text: question }));
+    setMsg(status, '공개 평가 DB를 조회하고 있습니다.');
+    try {
+      const result = await postJson('/api/ask', { '질문': question, '검색조건': true });
+      if (!result.ok) throw new ApiError(result.안내);
+      const content = result.검색조건 ? askSearchResult(result.검색조건, await items) : askResult(result.rows, result.잘림);
+      appendAskMessage(log, 'ask-answer', ...content);
+    } catch (error) {
+      appendAskMessage(log, 'ask-error', el('p', { text: messageOf(error) }));
+      if (!input.value) input.value = question;
+    } finally {
+      setMsg(status, '');
+      submit.disabled = false;
+    }
+  });
+}
+
+const PAGES = { home: initHome, find: initFind, hidden: initHidden, detail: initDetail, parents: initParents, favorites: initFavorites };
 const start = PAGES[document.body.dataset.page];
 if (start) start();

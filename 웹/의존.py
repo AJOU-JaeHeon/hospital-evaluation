@@ -14,13 +14,11 @@ class DbUnavailable(Exception):
     """DB에 연결하지 못했다. 메시지와 원인에 호스트·계정이 들어가지 않는다."""
 
 
-def get_db():
-    """DB 이름은 환경변수 DB_NAME(없으면 .env). 앱/연결.py와 같은 방식으로 .env를 읽는다."""
+def _connection(connect):
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env", override=False)
-    name = os.environ["DB_NAME"]
     try:
-        conn = db.connect(name)
+        conn = connect(os.environ["DB_NAME"])
     except Exception:
         # 원래 예외(호스트·계정이 든 문구)는 잇지 않는다.
         raise DbUnavailable("db connect failed") from None
@@ -28,3 +26,13 @@ def get_db():
         yield conn
     finally:
         conn.close()
+
+
+def get_db():
+    """공개 데이터와 허용된 뷰의 구조를 읽는다."""
+    yield from _connection(db.connect)
+
+
+def get_reader_db():
+    """생성된 SQL은 허용된 뷰만 볼 수 있는 읽기 전용 계정에서 실행한다."""
+    yield from _connection(db.connect_reader)

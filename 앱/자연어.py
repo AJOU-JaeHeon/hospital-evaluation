@@ -1,9 +1,12 @@
 """자연어 질문 → SQL → 검사 → 읽기 전용 실행. LLM 호출은 앱/llm.py의 ask_json 하나다."""
+import math
+import re
 import time
 
 import pymysql
 
 from db import LLM_VIEWS, query
+from 앱 import 질의
 from 앱.llm import ask_json
 from 앱.sql_검사 import check_llm_sql, limit_rows
 
@@ -20,6 +23,73 @@ SQL_SCHEMA = {
     "required": ["sql", "설명"],
     "properties": {"sql": {"type": "string"}, "설명": {"type": "string"}},
 }
+
+_SEARCH_FIELDS = ("item", "sido", "sggu", "origin", "scope", "sort", "radius")
+_WEB_SCHEMA = {
+    **SQL_SCHEMA,
+    "properties": {
+        **SQL_SCHEMA["properties"],
+        "search": {
+            "type": "object",
+            "required": list(_SEARCH_FIELDS),
+            "properties": {name: {"type": "string"} for name in _SEARCH_FIELDS},
+        },
+    },
+}
+
+_SEARCH_RULES = """
+웹앱에서는 먼저 질문 유형을 판단한다. 질환·평가항목으로 주변 병원 후보를 찾는 질문에만 아래 search 형식을 우선 사용한다.
+이때 sql을 빈 문자열로 하고 search를 넣는다.
+search의 키는 item, sido, sggu, origin, scope, sort, radius다. 값은 모두 문자열이다.
+- item은 아래 목록의 실제 코드다. 평가항목을 말하지 않았거나 목록에 없으면 빈 문자열을 쓴다.
+- sido는 시도 이름, sggu는 시군구 이름이다(예: 대구와 북구). 도·광역시만 말하면 시군구는 비운다. 없는 지역을 가정하지 않는다.
+- origin은 자기 위치 기준이면 loc, 그 외에는 region이다. 좌표나 상세 주소는 출력하지 않는다.
+- scope는 평가 1등급(천식 양호 포함)만이면 top, 등급을 함께 비교하거나 평가 우선이면 all이다. 별도 조건이 없으면 top을 쓴다.
+- sort는 평가 결과를 우선하면 grade, 그 외에는 distance다. radius는 질문에 나온 반경을 km 숫자로 쓰고 없으면 비운다.
+- 집계·통계, 기관명 지정, 특정 등급(2~5)만 찾기, 요양원 검색, 모델 점수순 검색, 특정 행정구역 안의 목록 조회는 기존 SQL 형식을 사용하고 search를 생략한다.
+예시 질문: 대구 북구 근처에서 위암 평가가 좋은 병원을 찾고 싶어
+위암이 아래 항목 목록에 있다면 답: {"sql":"","설명":"","search":{"item":"13","sido":"대구","sggu":"북구","origin":"region","scope":"top","sort":"distance","radius":""}}
+평가항목 목록:
+"""
+
+
+def _region_key(value):
+    return re.sub(r"[^가-힣]", "", value)
+
+
+def _sido_key(value):
+    return re.sub(r"(특별자치도|특별자치시|특별시|광역시|도)$", "", _region_key(value))
+
+
+def _validated_search(conn, proposed, items):
+    item = next((row for row in items if row["항목코드"] == proposed.get("item")), {})
+    sido = {}
+    sggu = {}
+    if proposed.get("origin") != "loc" and proposed.get("sido"):
+        name = _sido_key(proposed["sido"])
+        sido = next((row for row in 질의.list_sido(conn) if _sido_key(row["시도명"]) == name), {})
+        if sido and proposed.get("sggu"):
+            name = _region_key(proposed["sggu"])
+            rows = 질의.list_sggu(conn, sido["시도코드"])
+            exact = [row for row in rows if name and _region_key(row["시군구명"]) == name]
+            matches = exact or [
+                row for row in rows if len(name) >= 2 and _region_key(row["시군구명"]).endswith(name)
+            ]
+            if len(matches) == 1:
+                sggu = matches[0]
+    try:
+        radius = float(proposed.get("radius", ""))
+    except (ValueError, TypeError):
+        radius = None
+    return {
+        "item": item.get("항목코드", ""), "itemName": item.get("항목명", ""),
+        "sido": sido.get("시도코드", ""), "sidoName": sido.get("시도명", ""),
+        "sggu": sggu.get("시군구코드", ""), "sgguName": sggu.get("시군구명", ""),
+        "origin": "loc" if proposed.get("origin") == "loc" else "region",
+        "scope": "all" if proposed.get("scope") == "all" else "top",
+        "sort": "grade" if proposed.get("sort") == "grade" else "distance",
+        "radius": radius if radius is not None and math.isfinite(radius) and radius > 0 else None,
+    }
 
 _RULES = """너는 MySQL 8 SQL 작성 도우미다. 사용자의 한국어 질문을 SELECT 문 하나로 바꾸고, 답은 json 한 개로만 낸다.
 
@@ -92,11 +162,19 @@ def run_llm_sql(reader_conn, sql: str) -> dict:
     return out
 
 
-def answer_question(conn, reader_conn, question: str, llm=None) -> dict:
+def answer_question(conn, reader_conn, question: str, llm=None, *, include_search=False) -> dict:
     """질문 하나를 끝까지 처리한다. LLM 호출 실패(LLMUnavailable)는 그대로 올려 보낸다.
     llm이 None이면 이 모듈의 ask_json을 부를 때 찾는다(시험에서 바꿀 수 있게)."""
     llm = llm or ask_json
-    out = llm(schema_prompt(conn), question, SQL_SCHEMA, thinking=True)
+    system = schema_prompt(conn)
+    schema = SQL_SCHEMA
+    if include_search:
+        items = 질의.list_items(conn)
+        system += _SEARCH_RULES + "\n".join(f"{row['항목코드']} {row['항목명']}" for row in items)
+        schema = _WEB_SCHEMA
+    out = llm(system, question, schema, thinking=True)
+    if include_search and not out["sql"].strip() and "search" in out:
+        return {"검색조건": _validated_search(conn, out["search"], items)}
     sql = out["sql"].strip()
     res = {"sql": sql, "설명": out["설명"], "거절이유": check_llm_sql(sql, LLM_VIEWS), "explain": [], "explain_안내": None, "rows": [],
            "잘림": False, "ms": None, "실행오류": None, "usage": out.get("_usage")}

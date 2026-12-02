@@ -48,6 +48,13 @@ def test_home_has_location_notice_and_two_links(client):
     assert esc(문구.DISCLAIMER) in page
 
 
+def test_home_search_passes_an_item_to_the_finder(client):
+    home = body(client, "/")
+    assert 'action="/찾기" method="get"' in home and 'name="item"' in home
+    assert 'data-item="16"' in body(client, "/찾기?item=16")
+    assert 'data-item="&#34;&gt;&lt;b&gt;"' in body(client, "/찾기?item=%22%3E%3Cb%3E")
+
+
 def test_find_page_has_picker_and_fallback(client):
     page = body(client, "/찾기")
     for el in ('id="sido"', 'id="sggu"', 'id="item"', 'id="radius"', 'id="locate"', 'id="loc-msg"'):
@@ -158,9 +165,9 @@ def test_static_js_never_uses_inner_html():
 
 def test_favorites_use_local_storage_only():
     assert "localStorage" in APP_JS
-    # 서버로 쓰는 요청은 POST만, 그리고 위치·설명 경로뿐이다
+    # POST는 위치·설명·질문 조회 경로에만 쓰며 관심 목록을 보내지 않는다.
     posts = re.findall(r"postJson\(\s*['\"`]([^'\"`]+)['\"`]", APP_JS)
-    assert set(posts) <= {"/api/near", "/api/near-sggu", "/api/explain/hospital", "/api/explain/ltc"}, posts
+    assert set(posts) <= {"/api/near", "/api/near-sggu", "/api/explain/hospital", "/api/explain/ltc", "/api/ask"}, posts
     assert not re.search(r"method\s*:\s*['\"](PUT|DELETE|PATCH)", APP_JS)
     methods = re.findall(r"method\s*:\s*['\"](\w+)", APP_JS)
     assert methods == ["POST"], methods             # fetch를 부르는 곳은 postJson 한 곳

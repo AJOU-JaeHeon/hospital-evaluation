@@ -2,66 +2,72 @@
 {% block title %}부모님 모실 곳 · 병원평가{% endblock %}
 {% block page_id %}parents{% endblock %}
 {% block heading %}부모님 모실 곳 찾기{% endblock %}
+{% block intro_note %}<p>시군구별 요양원과 요양병원의 평가 등급과 시설 정보를 살펴보세요.</p>{% endblock %}
 {% block main %}
-<section class="card">
-  <h2>지역</h2>
-  <button id="locate" class="btn primary" type="button">내 위치로 시작</button>
-  <p class="note">{{ c.LOCATION_NOTICE }}</p>
-  <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
-  <p id="basis" class="basis" hidden></p>
-  <p id="far" class="warn" hidden></p>
-  <label for="sido">시도</label>
-  <select id="sido"><option value="">불러오는 중</option></select>
-  <label for="sggu">시군구</label>
-  <select id="sggu"><option value="">시도를 먼저 고르세요</option></select>
-  <fieldset id="view" class="seg" hidden>
-    <legend>보기</legend>
-    <label><input type="radio" name="view" value="both" checked>둘 다</label>
-    <label><input type="radio" name="view" value="homes">요양원</label>
-    <label><input type="radio" name="view" value="hospitals">요양병원</label>
-  </fieldset>
-</section>
+<div class="shell directory-layout">
+  <aside class="card filter-panel" aria-labelledby="region-title">
+    <h2 id="region-title">검색 지역</h2>
+    <div class="region-fields">
+      <div><label for="sido">시도</label><select id="sido"><option value="">불러오는 중</option></select></div>
+      <div><label for="sggu">시군구</label><select id="sggu"><option value="">시도를 먼저 고르세요</option></select></div>
+    </div>
+    <button id="locate" class="btn primary locate-btn" type="button">{{ icon('pin') }}내 위치로 시작</button>
+    <p class="note">{{ c.LOCATION_NOTICE }}</p>
+    <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
+    <p id="basis" class="basis" hidden></p>
+    <p id="far" class="warn" hidden></p>
+    <fieldset id="view" class="seg" hidden>
+      <legend>보기</legend>
+      <label><input type="radio" name="view" value="both" checked>둘 다</label>
+      <label><input type="radio" name="view" value="homes">요양원</label>
+      <label><input type="radio" name="view" value="hospitals">요양병원</label>
+    </fieldset>
+  </aside>
 
-<details id="diff" class="card">
-  <summary>요양원과 요양병원은 어떻게 다른가</summary>
-  {% for sentence, source in c.DIFF_SENTENCES %}
-  <p>{{ sentence }}</p>
-  <p class="note">출처: {{ source }}</p>
-  {% endfor %}
-</details>
+  <div class="results-column">
+  <div class="results-heading"><h2>요양기관 검색 결과</h2></div>
+  <details id="diff" class="card">
+    <summary>요양원과 요양병원은 어떻게 다른가</summary>
+    {% for sentence, source in c.DIFF_SENTENCES %}
+    <p>{{ sentence }}</p>
+    <p class="note">출처: {{ source }}</p>
+    {% endfor %}
+  </details>
 
-<p id="status" class="msg" role="status" aria-live="polite"></p>
+  <p id="status" class="msg" role="status" aria-live="polite">시도와 시군구를 고르거나 내 위치로 검색하세요.</p>
 
-<section id="homes-sec" hidden>
-  <h2 id="homes-title"></h2>
-  <p id="homes-info" class="info" hidden></p>
-  <p class="note">{{ c.GEMINI_EXPLAIN_NOTICE }}</p>
-  <ul id="homes-list" class="cards"></ul>
-  <div id="homes-notes" hidden>
-    <p class="note">{{ c.VACANCY_NOTE }}</p>
-    <p class="note">{{ c.CYCLE_NOTE }}. {{ c.LTC_HISTORY_NOTE }}</p>
-    <p class="note">{{ c.DEMENTIA_NOTE }} {{ c.LTC_RATIO_NOTE }}</p>
+  <section id="homes-sec" hidden>
+    <h2 id="homes-title"></h2>
+    <p id="homes-info" class="info" hidden></p>
+    <p class="note">{{ c.GEMINI_EXPLAIN_NOTICE }}</p>
+    <ul id="homes-list" class="cards"></ul>
+    <div id="homes-notes" hidden>
+      <p class="note">{{ c.VACANCY_NOTE }}</p>
+      <p class="note">{{ c.CYCLE_NOTE }}. {{ c.LTC_HISTORY_NOTE }}</p>
+      <p class="note">{{ c.DEMENTIA_NOTE }} {{ c.LTC_RATIO_NOTE }}</p>
+    </div>
+  </section>
+
+  <p id="grade-diff" class="note" hidden>{{ c.GRADE_DIFF_NOTE }}</p>
+
+  <section id="hosp-sec" hidden>
+    <h2 id="hosp-title"></h2>
+    <p id="hosp-info" class="info" hidden></p>
+    <ul id="hosp-list" class="cards"></ul>
+  </section>
+
+  <section id="supply-sec" class="card" hidden>
+    <h2>이 시군구의 자리</h2>
+    <p id="supply-info" class="info" hidden></p>
+    <dl id="supply-grid" class="metrics"></dl>
+    <div id="supply-notes" hidden>
+      <p class="note">{{ c.ELDERLY_BASIS_NOTE }}</p>
+      <p id="median-note" class="note" hidden></p>
+      <p class="note">{{ c.SUPPLY_A_RATIO_NOTE }}</p>
+      <p id="unmatched-note" class="note" hidden>{{ c.SUPPLY_UNMATCHED_NOTE }}</p>
+    </div>
+  </section>
   </div>
-</section>
-
-<p id="grade-diff" class="note" hidden>{{ c.GRADE_DIFF_NOTE }}</p>
-
-<section id="hosp-sec" hidden>
-  <h2 id="hosp-title"></h2>
-  <p id="hosp-info" class="info" hidden></p>
-  <ul id="hosp-list" class="cards"></ul>
-</section>
-
-<section id="supply-sec" hidden>
-  <h2>이 시군구의 자리</h2>
-  <p id="supply-info" class="info" hidden></p>
-  <dl id="supply-grid" class="metrics"></dl>
-  <div id="supply-notes" hidden>
-    <p class="note">{{ c.ELDERLY_BASIS_NOTE }}</p>
-    <p id="median-note" class="note" hidden></p>
-    <p class="note">{{ c.SUPPLY_A_RATIO_NOTE }}</p>
-    <p id="unmatched-note" class="note" hidden>{{ c.SUPPLY_UNMATCHED_NOTE }}</p>
-  </div>
-</section>
+</div>
 {% endblock %}
 {% block foot %}<p class="note">{{ c.SOURCE_NOTE }}</p>{% endblock %}

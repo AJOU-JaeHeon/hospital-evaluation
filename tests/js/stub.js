@@ -7,9 +7,11 @@ class N {
   get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
   set textContent(v) { this.children = []; this._text = String(v); }
   get firstChild() { return this.children[0]; }
+  get parentNode() { return this.parent; }
   get value() { if (this.tag === 'select') { const o = this.children.filter((c) => c.tag === 'option'); return o.some((c) => c.value === this._v) ? this._v : (o[0] ? o[0].value : ''); } return this._v; }
   set value(v) { this._v = String(v); }
   append(...k) { for (let x of k) { if (typeof x === 'string') { const t = new N('#text'); t._text = x; x = t; } x.parent = this; this.children.push(x); } }
+  prepend(n) { n.parent = this; this.children.unshift(n); }
   replaceChildren(...k) { this.children = []; this._text = ''; this.append(...k); }
   setAttribute(k, v) { this.attrs[k] = v; }
   addEventListener(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); }
@@ -23,6 +25,14 @@ class N {
 const __nodes = {};
 for (const [tag, id, hid] of __IDS) { const n = new N(tag === 'select' ? 'select' : tag); n.id = id; n.hidden = hid; __nodes[id] = n; }
 __nodes.copy.textContent = JSON.stringify(__COPY);
+if (__nodes['grade-scope']) {
+  for (const value of ['top', 'all']) { const n = new N('option'); n.value = value; __nodes['grade-scope'].append(n); }
+}
+var URLSearchParams = class {
+  constructor(entries) { this.entries = { ...entries }; }
+  set(key, value) { this.entries[key] = value; }
+  toString() { return Object.entries(this.entries).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&'); }
+};
 var document = {
   getElementById: (id) => __nodes[id] || null,
   body: { dataset: { page: __PAGE } },
