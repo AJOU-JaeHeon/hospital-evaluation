@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}관심 목록 · 병원평가{% endblock %}
+{% block page_id %}favorites{% endblock %}
+{% block heading %}관심 목록{% endblock %}
+{% block main %}
+<p class="note">관심 목록은 이 브라우저에만 저장하고 서버로 보내지 않습니다.</p>
+<p id="fav-msg" class="msg" role="status" aria-live="polite"></p>
+<section>
+  <h2>관심 병원</h2>
+  <p id="fav-hospitals-empty" class="info" hidden>담은 병원이 없습니다</p>
+  <ul id="fav-hospitals" class="cards"></ul>
+</section>
+<section>
+  <h2>관심 요양원</h2>
+  <p class="note">요양원 이름은 담을 때 이 브라우저에 함께 저장한 이름입니다.</p>
+  <p id="fav-ltc-empty" class="info" hidden>담은 요양원이 없습니다</p>
+  <ul id="fav-ltc" class="cards"></ul>
+</section>
+{% endblock %}

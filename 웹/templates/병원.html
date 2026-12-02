@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}병원 상세 · 병원평가{% endblock %}
+{% block page_id %}detail{% endblock %}
+{% block heading %}병원 상세{% endblock %}
+{% block main %}
+<article id="detail" data-key="{{ hospital_key }}">
+  <p id="status" class="msg" role="status">불러오는 중입니다</p>
+
+  <section id="head" class="card" hidden>
+    <h2 id="h-name"></h2>
+    <p id="h-sub"></p>
+    <p id="h-addr"></p>
+    <p id="h-tel"></p>
+    <p id="h-counts" class="note"></p>
+    <button id="fav-btn" class="btn" type="button">관심 목록에 담기</button>
+    <p id="fav-msg" class="msg" role="status"></p>
+  </section>
+
+  <section id="grades" class="card" hidden>
+    <h2>공식 평가 등급</h2>
+    <p id="grades-empty" hidden>평가 대상 아님</p>
+    <ul id="grade-list" class="rows"></ul>
+  </section>
+
+  <section id="model" class="card model" hidden>
+    <h2>{{ c.MODEL_VALUE_TITLE }}</h2>
+    <p class="note">{{ c.MODEL_VALUE_NOTE }}</p>
+    <h3>{{ c.SCORE_LABEL }}</h3>
+    <dl id="metrics" class="metrics"></dl>
+    <p id="metrics-note" class="note"></p>
+    <div id="contrib" hidden>
+      <h3 id="contrib-title"></h3>
+      <ul id="contrib-list" class="rows"></ul>
+    </div>
+    <button id="explain-btn" class="btn primary" type="button">AI 설명 보기</button>
+    <div id="explain-out" aria-live="polite"></div>
+  </section>
+
+  <section id="noscore" class="card" hidden>
+    <h2>{{ c.SCORE_LABEL }}</h2>
+    <p>{{ c.NO_SCORE }}</p>
+  </section>
+
+  <section id="more" class="card" hidden>
+    <h2>진료과목별 전문의수</h2>
+    <ul id="dept-list" class="rows"></ul>
+    <h2>장비</h2>
+    <ul id="equip-list" class="rows"></ul>
+    <h2>간호등급</h2>
+    <ul id="nurse-list" class="rows"></ul>
+  </section>
+</article>
+{% endblock %}

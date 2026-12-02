@@ -1,0 +1,200 @@
+"""Task 39: 웹앱 화면 다섯 개. 화면 경로는 DB를 부르지 않는다. 안내 문구는 앱/문구.py의 상수와 견준다."""
+import html
+import json
+import re
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from 앱 import 문구
+
+ROOT = Path(__file__).resolve().parent.parent
+APP_JS = (ROOT / "웹" / "static" / "app.js").read_text(encoding="utf-8")
+APP_CSS = (ROOT / "웹" / "static" / "app.css").read_text(encoding="utf-8")
+PAGES = ["/", "/찾기", "/병원/A", "/부모님", "/관심"]
+
+
+@pytest.fixture
+def client():
+    """DB를 일부러 막는다. 화면 경로가 DB를 부르면 시험이 깨진다."""
+    from 웹.main import app
+    from 웹.의존 import get_db
+
+    def boom():
+        raise AssertionError("화면 경로가 DB를 불렀습니다")
+    app.dependency_overrides[get_db] = boom
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def body(client, path):
+    r = client.get(path)
+    assert r.status_code == 200, path
+    assert r.headers["content-type"].startswith("text/html")
+    return r.text
+
+
+def esc(text):
+    """Jinja 자동 이스케이프가 만드는 글자. 큰따옴표는 속성이 아닌 본문에서는 그대로 두므로 html.escape와 같다."""
+    return html.escape(text, quote=True)
+
+
+def test_home_has_location_notice_and_two_links(client):
+    page = body(client, "/")
+    assert esc(문구.LOCATION_NOTICE) in page
+    assert 'href="/찾기"' in page and 'href="/부모님"' in page
+    assert "가까운 1등급 병원 찾기" in page and "부모님 모실 곳 찾기" in page
+    assert esc(문구.DISCLAIMER) in page
+
+
+def test_find_page_has_picker_and_fallback(client):
+    page = body(client, "/찾기")
+    for el in ('id="sido"', 'id="sggu"', 'id="item"', 'id="radius"', 'id="locate"', 'id="loc-msg"'):
+        assert el in page, el
+    assert 'aria-live="polite"' in page            # 위치 실패 안내가 읽히는 자리
+    assert esc(문구.LOCATION_NOTICE) in page       # 허용 창 전에 보인다
+    assert "가까운 순" in page
+    assert esc(문구.DISCLAIMER) in page
+    # 위치가 막히면 고르기로 넘어가는 코드
+    assert "getCurrentPosition" in APP_JS and "isSecureContext" in APP_JS
+
+
+def test_parents_page_has_copy_constants(client):
+    page = body(client, "/부모님")
+    for name in ("GRADE_DIFF_NOTE", "VACANCY_NOTE", "CYCLE_NOTE", "DEMENTIA_NOTE", "ELDERLY_BASIS_NOTE",
+                 "SOURCE_NOTE"):
+        assert esc(getattr(문구, name)) in page, name
+    assert 'id="sido"' in page and 'id="sggu"' in page and 'id="locate"' in page
+    assert page.rstrip().count(esc(문구.SOURCE_NOTE)) >= 1
+    assert "요양원" in page and "요양병원" in page
+
+
+def test_parents_page_has_far_warning_text(client):
+    page = body(client, "/부모님")
+    head, tail = 문구.LOCATION_FAR.split("{거리}")
+    assert head and tail
+    assert head in page or head in APP_JS
+    assert tail in page or tail in APP_JS
+    assert "50" in APP_JS                           # 50km 이상일 때만 보인다
+
+
+def test_parents_page_has_both_diff_sources(client):
+    page = body(client, "/부모님")
+    assert "<details" in page
+    for sentence, source in 문구.DIFF_SENTENCES:
+        assert esc(sentence) in page
+        assert esc(source) in page
+    assert len(문구.DIFF_SENTENCES) == 3
+
+
+def test_detail_page_has_ai_button_and_no_hospital_data_inline(client):
+    page = body(client, "/병원/A")
+    assert "AI 설명 보기" in page and 'id="explain-btn"' in page
+    assert 'data-key="A"' in page                   # 키만 넘기고 병원 정보는 API로 받는다
+    assert 'id="detail"' in page
+    assert "관심 목록에 담기" in page
+    assert esc(문구.DISCLAIMER) in page
+    # 병원 이름·주소·등급 같은 값이 HTML에 박혀 있지 않다
+    assert "병원명" not in page and "축소점수" not in page
+    assert "/api/hospitals/" in APP_JS and "/api/explain/hospital" in APP_JS
+
+
+def test_detail_page_escapes_key(client):
+    page = body(client, '/병원/%22%3E%3Cb%3Ex')
+    assert '"><b>x' not in page and "<b>x" not in page
+    assert "&gt;" in page or "&#34;" in page
+
+
+def test_favorites_page_has_list_and_no_server_save(client):
+    page = body(client, "/관심")
+    assert 'id="fav-hospitals"' in page and 'id="fav-ltc"' in page
+    assert esc(문구.DISCLAIMER) in page
+    assert "이 브라우저" in page
+
+
+def test_every_page_embeds_copy_equal_to_constants(client):
+    want = json.loads(json.dumps({k: v for k, v in vars(문구).items() if k.isupper()}, ensure_ascii=False))
+    for path in PAGES:
+        page = body(client, path)
+        m = re.search(r'<script type="application/json" id="copy">(.*?)</script>', page, re.S)
+        assert m, path
+        assert json.loads(m.group(1)) == want, path
+        assert "<" not in m.group(1)                # 스크립트 상자를 닫을 수 있는 글자가 없다
+
+
+def test_pages_use_mobile_viewport(client):
+    for path in PAGES:
+        page = body(client, path)
+        head = page.split("</head>")[0]
+        assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in head, path
+        assert '<html lang="ko"' in page, path
+        assert "manifest" not in page and "serviceWorker" not in page, path   # Task 40의 일
+
+
+def test_every_page_has_bottom_nav_with_four_tabs(client):
+    for path in PAGES:
+        page = body(client, path)
+        nav = re.search(r"<nav[^>]*>(.*?)</nav>", page, re.S).group(1)
+        assert nav.count("<a ") == 4, path
+        for href in ('href="/"', 'href="/찾기"', 'href="/부모님"', 'href="/관심"'):
+            assert href in nav, (path, href)
+        assert nav.count('aria-current="page"') == 1, path
+
+
+def test_static_files_are_served(client):
+    assert client.get("/static/app.js").status_code == 200
+    r = client.get("/static/app.css")
+    assert r.status_code == 200 and "prefers-color-scheme: dark" in r.text
+
+
+def test_percent_encoded_paths_work(client):
+    assert client.get("/%EC%B0%BE%EA%B8%B0").status_code == 200
+    assert client.get("/%EB%B6%80%EB%AA%A8%EB%8B%98").status_code == 200
+    assert client.get("/%EA%B4%80%EC%8B%AC").status_code == 200
+
+
+def test_static_js_never_uses_inner_html():
+    for name in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+        assert name not in APP_JS, name
+
+
+def test_favorites_use_local_storage_only():
+    assert "localStorage" in APP_JS
+    # 서버로 쓰는 요청은 POST만, 그리고 위치·설명 경로뿐이다
+    posts = re.findall(r"postJson\(\s*['\"`]([^'\"`]+)['\"`]", APP_JS)
+    assert set(posts) <= {"/api/near", "/api/near-sggu", "/api/explain/hospital", "/api/explain/ltc"}, posts
+    assert not re.search(r"method\s*:\s*['\"](PUT|DELETE|PATCH)", APP_JS)
+    methods = re.findall(r"method\s*:\s*['\"](\w+)", APP_JS)
+    assert methods == ["POST"], methods             # fetch를 부르는 곳은 postJson 한 곳
+    for line in APP_JS.splitlines():
+        if re.search(r"fetch\(|postJson\(|getJson\(", line):
+            assert not re.search(r"fav|관심", line), line
+
+
+def test_local_storage_calls_are_guarded():
+    """localStorage는 읽기·쓰기마다 try 안에서만 쓴다."""
+    lines = APP_JS.splitlines()
+    for i, line in enumerate(lines):
+        if "localStorage" in line:
+            assert any(re.search(r"\btry\b", l) for l in lines[max(0, i - 6):i + 1]), line
+
+
+def test_js_does_not_leak_coordinates():
+    assert "console." not in APP_JS
+    assert "alert(" not in APP_JS
+    # 좌표는 JSON 본문에만: 주소 문자열에 lat·lon을 붙이지 않는다
+    assert not re.search(r"['\"`][^'\"`]*[?&]\s*(lat|lon)", APP_JS)
+    assert not re.search(r"\+\s*(lat|lon)\b", APP_JS)
+    assert "JSON.stringify" in APP_JS
+
+
+def test_js_reads_errors_not_detail_for_422():
+    assert "errors" in APP_JS and "안내" in APP_JS
+
+
+def test_css_has_dark_mode_and_big_tap_targets():
+    assert "prefers-color-scheme: dark" in APP_CSS
+    assert ":root" in APP_CSS and "var(--" in APP_CSS
+    assert "min-height: 44px" in APP_CSS or "min-height:44px" in APP_CSS
+    assert not re.search(r"text-decoration\s*:\s*line-through", APP_CSS)

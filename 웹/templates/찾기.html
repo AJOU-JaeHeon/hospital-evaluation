@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}병원 찾기 · 병원평가{% endblock %}
+{% block page_id %}find{% endblock %}
+{% block heading %}질환별 1등급 병원 찾기{% endblock %}
+{% block main %}
+<section class="card">
+  <label for="item">평가항목(질환)</label>
+  <select id="item"><option value="">불러오는 중</option></select>
+  <p id="asthma-note" class="note" hidden>천식은 양호 병원을 1등급 병원으로 보여 줍니다.</p>
+  <label for="radius">반경</label>
+  <select id="radius">
+    <option value="">전체</option>
+    <option value="1">1km</option>
+    <option value="10">10km</option>
+    <option value="50">50km</option>
+    <option value="100">100km</option>
+  </select>
+</section>
+
+<section class="card">
+  <h2>위치</h2>
+  <button id="locate" class="btn primary" type="button">내 위치로 찾기</button>
+  <p class="note">{{ c.LOCATION_NOTICE }}</p>
+  <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
+  <h3>지역을 직접 고르기</h3>
+  <label for="sido">시도</label>
+  <select id="sido"><option value="">불러오는 중</option></select>
+  <label for="sggu">시군구</label>
+  <select id="sggu"><option value="">시도를 먼저 고르세요</option></select>
+</section>
+
+<section id="results" aria-live="polite">
+  <h2>가까운 순</h2>
+  <p id="results-msg" class="msg"></p>
+  <ul id="list" class="cards"></ul>
+  <p id="results-note" class="note" hidden></p>
+  <p id="score-note" class="note" hidden>{{ c.SCORE_LABEL }}. 점수 칸이 '없음'이면 {{ c.NO_SCORE }}.</p>
+</section>
+{% endblock %}

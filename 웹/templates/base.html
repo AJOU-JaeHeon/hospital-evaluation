@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}병원평가{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="{% block page_id %}{% endblock %}">
+<header class="top">
+  <h1>{% block heading %}병원평가{% endblock %}</h1>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer class="foot">
+{% block foot %}<p class="note">{{ c.DISCLAIMER }}</p>{% endblock %}
+</footer>
+<nav class="tabs" aria-label="화면 이동">
+  <a href="/"{% if active == 'home' %} aria-current="page"{% endif %}>홈</a>
+  <a href="/찾기"{% if active == 'find' %} aria-current="page"{% endif %}>병원 찾기</a>
+  <a href="/부모님"{% if active == 'parents' %} aria-current="page"{% endif %}>부모님</a>
+  <a href="/관심"{% if active == 'favorites' %} aria-current="page"{% endif %}>관심</a>
+</nav>
+<script type="application/json" id="copy">{{ c|tojson }}</script>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

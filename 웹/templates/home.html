@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}병원평가{% endblock %}
+{% block page_id %}home{% endblock %}
+{% block heading %}병원평가{% endblock %}
+{% block main %}
+<p class="lead">1등급 병원과 부모님 모실 곳을 휴대폰에서 찾아봅니다.</p>
+<div class="biglinks">
+  <a class="bigbtn" href="/찾기">가까운 1등급 병원 찾기</a>
+  <a class="bigbtn" href="/부모님">부모님 모실 곳 찾기</a>
+</div>
+<p class="note">{{ c.LOCATION_NOTICE }}</p>
+<p class="note">{{ c.SOURCE_NOTICE }}</p>
+{% endblock %}

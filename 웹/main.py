@@ -6,11 +6,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from fastapi import Depends, FastAPI  # noqa: E402
+from fastapi import Depends, FastAPI, Request  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+from fastapi.templating import Jinja2Templates  # noqa: E402
 from pymysql.err import InterfaceError, OperationalError  # noqa: E402
 
+from 앱 import 문구  # noqa: E402
 from 웹.api import router  # noqa: E402
 from 웹.의존 import DbUnavailable, get_db  # noqa: E402
 
@@ -46,3 +49,45 @@ def health(conn=Depends(get_db)):
         cur.execute("SELECT 1 AS ok")
         row = cur.fetchone()
     return {"ok": bool(row and row["ok"] == 1)}
+
+
+# ===== 화면. 화면 경로는 DB를 부르지 않는다. 데이터는 브라우저의 자바스크립트가 /api로 가져온다. =====
+WEB = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=WEB / "templates")  # 자동 이스케이프는 .html에서 켜져 있다
+templates.env.policies["json.dumps_kwargs"] = {"sort_keys": True, "ensure_ascii": False}  # tojson이 한글을 그대로 둔다
+app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
+
+
+def copy_constants() -> dict:
+    """앱/문구.py의 안내 문구 전부. 템플릿과 자바스크립트는 이 값만 쓰고 글자를 다시 적지 않는다."""
+    return {k: v for k, v in vars(문구).items() if k.isupper()}
+
+
+def page(request: Request, name: str, active: str, **extra):
+    context = {"c": copy_constants(), "active": active, **extra}
+    return templates.TemplateResponse(request, name, context)
+
+
+@app.get("/")
+def home(request: Request):
+    return page(request, "home.html", "home")
+
+
+@app.get("/찾기")
+def find(request: Request):
+    return page(request, "찾기.html", "find")
+
+
+@app.get("/병원/{hospital_key}")
+def hospital_page(request: Request, hospital_key: str):
+    return page(request, "병원.html", "find", hospital_key=hospital_key)
+
+
+@app.get("/부모님")
+def parents(request: Request):
+    return page(request, "부모님.html", "parents")
+
+
+@app.get("/관심")
+def favorites(request: Request):
+    return page(request, "관심.html", "favorites")
