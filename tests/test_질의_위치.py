@@ -77,9 +77,21 @@ def test_bad_coordinates_raise_value_error(sample_db, lat, lon):
         find_top_hospitals_near(sample_db, "12", lat, lon)
 
 
-def test_pole_point_does_not_break_radius_box(sample_db):
+def test_pole_point_radius_search(sample_db):
     assert find_top_hospitals_near(sample_db, "12", 90.0, 0.0, 반경_km=50) == []
     assert nearest_sggu(sample_db, -90.0, 180.0)["거리_km"] > 1000
+
+
+def test_antimeridian_longitudes_are_equivalent(sample_db):
+    assert nearest_sggu(sample_db, 35, -180) == nearest_sggu(sample_db, 35, 180)
+
+
+@pytest.mark.parametrize("lat, lon, radius", [(35, -179.9, 10000), (-90, 179.9, 20000)])
+def test_global_radius_crossing_dateline_or_pole(sample_db, lat, lon, radius):
+    all_rows = find_top_hospitals_near(sample_db, "12", lat, lon)
+    expected = [row for row in all_rows if row["거리_km"] <= radius][:2]
+    assert len(expected) == 2
+    assert find_top_hospitals_near(sample_db, "12", lat, lon, radius, limit=2) == expected
 
 
 def _haversine_km(lat1, lon1, lat2, lon2):

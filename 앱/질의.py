@@ -76,7 +76,8 @@ def _point(lat, lon):
     lat, lon = float(lat), float(lon)
     if not (math.isfinite(lat) and math.isfinite(lon)):
         raise ValueError("좌표는 유한한 숫자여야 한다")
-    return lat, lon
+    # -180도와 +180도는 같은 자오선이다. MySQL 지리 경도 범위 (-180, 180]에 맞춘다.
+    return lat, 180.0 if lon == -180.0 else lon
 
 
 def nearest_sggu(conn, lat: float, lon: float):
