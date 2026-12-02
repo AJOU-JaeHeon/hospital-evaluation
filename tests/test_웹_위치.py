@@ -46,6 +46,15 @@ def test_near_sggu_returns_distance(client, sample_db):
     assert far["거리_km"] > 300                    # 먼 거리도 그대로 돌려준다(경고는 화면이 한다)
 
 
+def test_near_reports_nearest_distance_even_without_matches(client, sample_db):
+    point = {"lat": 33.0, "lon": 125.0}
+    r = client.post("/api/near", json={**point, "항목코드": "12", "반경_km": 1})
+    assert r.status_code == 200 and r.json() == []
+    expected = 질의.nearest_sggu(sample_db, **point)["거리_km"]
+    assert float(r.headers["X-Nearest-Hospital-Km"]) == pytest.approx(expected)
+    assert r.headers["Cache-Control"] == "no-store"
+
+
 def test_near_sggu_404_without_hospitals(schema_db):
     from 웹.main import app
     from 웹.의존 import get_db

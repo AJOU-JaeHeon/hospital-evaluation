@@ -3,7 +3,7 @@
 /api/sggu/{시군구코드}/hospitals의 목록은 시군구 대표 위치에서 가까운 순이다. 다른 시군구의 병원이 섞일 수 있고,
 없는 시군구 코드도 404가 아니라 200과 목록을 돌려준다. 행마다 거리_km와 주소가 있어 화면이 그 사실을 알릴 수 있다.
 PyMySQL은 블로킹이라 경로 함수는 일반 def로 둔다(FastAPI가 스레드 풀에서 돌린다)."""
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
@@ -80,10 +80,17 @@ class NearBody(_Point):
 
 
 @router.post("/near")
-def near(body: NearBody, conn=Depends(get_db)):
+def near(body: NearBody, response: Response, conn=Depends(get_db)):
     """내 위치에서 가까운 1등급 병원 20곳. 거리_km는 그대로 돌려주고 멀다는 안내는 화면이 한다.
     좌표는 이 요청 안에서만 쓰고 저장하거나 기록하지 않는다."""
-    return jsonable_encoder(질의.find_top_hospitals_near(conn, body.항목코드, body.lat, body.lon, body.반경_km, limit=20))
+    rows = 질의.find_top_hospitals_near(conn, body.항목코드, body.lat, body.lon, body.반경_km, limit=20)
+    response.headers["Cache-Control"] = "no-store"
+    # 조건에 맞는 병원이 가까우면 전체 병원의 최단 거리를 다시 계산할 필요가 없다.
+    if not rows or rows[0]["거리_km"] >= 50:
+        nearest = 질의.nearest_sggu(conn, body.lat, body.lon)
+        if nearest is not None:
+            response.headers["X-Nearest-Hospital-Km"] = str(nearest["거리_km"])
+    return jsonable_encoder(rows)
 
 
 @router.post("/near-sggu")

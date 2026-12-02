@@ -131,7 +131,7 @@ function errorMessage(status, data) {
   return T.server + ' (' + status + ')';
 }
 
-async function request(path, options) {
+async function request(path, options, onHeaders) {
   let res;
   try {
     res = await fetch(path, options);
@@ -145,6 +145,7 @@ async function request(path, options) {
     data = null;
   }
   if (!res.ok) throw new ApiError(errorMessage(res.status, data));
+  if (onHeaders) onHeaders(res.headers);
   return data;
 }
 
@@ -153,8 +154,8 @@ function getJson(path) {
 }
 
 // 본문은 JSON.stringify로만 만든다. 좌표도 이 본문 안에서만 간다.
-function postJson(path, body) {
-  return request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+function postJson(path, body, onHeaders) {
+  return request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, onHeaders);
 }
 
 function messageOf(e) {
@@ -256,22 +257,25 @@ function setOptions(select, pairs, placeholder) {
   }
 }
 
-// onPick(시군구코드)는 사용자가 시군구를 직접 고를 때 불린다.
+// 시도를 바꾸거나 시군구 선택을 해제하면 빈 코드로 기존 결과를 지운다.
 function makeRegion(onPick) {
   const sido = $('sido');
   const sggu = $('sggu');
+  let revision = 0;
 
   async function loadSggu(sidoCode) {
+    const mine = ++revision;
+    setOptions(sggu, [], sidoCode ? T.loading : T.pickSido);
     if (!sidoCode) {
-      setOptions(sggu, [], T.pickSido);
       return true;
     }
     try {
       const rows = await getJson('/api/sido/' + encodeURIComponent(sidoCode) + '/sggu');
+      if (mine !== revision) return false;
       setOptions(sggu, rows.map((r) => [r.시군구코드, r.시군구명]), rows.length ? T.pickSggu : T.noSggu);
       return true;
     } catch (e) {
-      setOptions(sggu, [], T.regionFail);
+      if (mine === revision) setOptions(sggu, [], T.regionFail);
       return false;
     }
   }
@@ -287,16 +291,19 @@ function makeRegion(onPick) {
 
   sido.addEventListener('change', () => {
     loadSggu(sido.value);
+    onPick('');
   });
   sggu.addEventListener('change', () => {
-    if (sggu.value) onPick(sggu.value);
+    onPick(sggu.value);
   });
 
   return {
     ready,
     // 위치로 찾은 시군구를 두 칸에 채운다. 목록 불러오기는 부른 쪽이 한다.
     async choose(sidoCode, sgguCode) {
+      const before = revision;
       await ready;
+      if (before !== revision) return false;
       sido.value = sidoCode;
       if (sido.value !== sidoCode) return false;
       if (!(await loadSggu(sidoCode))) return false;
@@ -437,6 +444,7 @@ function initFind() {
     const item = itemSel.value;
     const radius = radiusSel.value === '' ? null : Number(radiusSel.value);
     clear($('list'));
+    setMsg($('loc-msg'), '');
     show($('results-note'), false);
     show($('score-note'), false);
     if (!item) {
@@ -448,14 +456,14 @@ function initFind() {
     try {
       let rows;
       if (kind === 'loc') {
+        let pos;
         locBtn.disabled = true;
         setMsg($('loc-msg'), T.geoWait);
-        let pos;
         try {
           pos = await getPosition();
         } catch (err) {
-          mode = null;
           if (mine === seq) {
+            mode = null;
             setMsg($('loc-msg'), geoMessage(err));
             setMsg($('results-msg'), '');
           }
@@ -463,8 +471,14 @@ function initFind() {
         } finally {
           locBtn.disabled = false;
         }
+        if (mine !== seq) return;
         setMsg($('loc-msg'), '');
-        rows = await postJson('/api/near', { '항목코드': item, lat: pos.lat, lon: pos.lon, '반경_km': radius });
+        rows = await postJson('/api/near', { '항목코드': item, lat: pos.lat, lon: pos.lon, '반경_km': radius }, headers => {
+          const distance = Number(headers.get('X-Nearest-Hospital-Km'));
+          if (mine === seq && distance >= 50) {
+            setMsg($('loc-msg'), fill(COPY.LOCATION_FAR, { '거리': distance.toFixed(1) }), 'warn');
+          }
+        });
       } else {
         const code = $('sggu').value;
         if (!code) {
@@ -474,7 +488,8 @@ function initFind() {
         const radiusPart = radius === null ? '' : '&radius=' + encodeURIComponent(String(radius));
         rows = await getJson('/api/sggu/' + encodeURIComponent(code) + '/hospitals?item=' + encodeURIComponent(item) + radiusPart);
       }
-      if (mine === seq) renderRows(rows, kind);
+      if (mine !== seq) return;
+      renderRows(rows, kind);
     } catch (e) {
       if (mine === seq) setMsg($('results-msg'), messageOf(e), 'warn');
     }
@@ -590,9 +605,13 @@ function initParents() {
   let seq = 0;
   let data = null; // 마지막으로 받은 시군구 자료
   const locBtn = $('locate');
+  let locationRevision = 0;
 
   const region = makeRegion((code) => {
     // 사용자가 직접 다른 시군구를 골랐다. 위치 기준 안내는 거둔다
+    ++locationRevision;
+    locBtn.disabled = false;
+    setMsg($('loc-msg'), '');
     show($('basis'), false);
     show($('far'), false);
     loadSggu(code);
@@ -608,20 +627,29 @@ function initParents() {
   for (const radio of document.querySelectorAll('input[name="view"]')) radio.addEventListener('change', applyView);
 
   locBtn.addEventListener('click', async () => {
+    const mine = ++locationRevision;
     locBtn.disabled = true;
     setMsg($('loc-msg'), T.geoWait);
     let pos;
     try {
       pos = await getPosition();
     } catch (err) {
+      if (mine !== locationRevision) return;
       setMsg($('loc-msg'), geoMessage(err));
       locBtn.disabled = false;
       return;
     }
+    if (mine !== locationRevision) return;
     try {
       const found = await postJson('/api/near-sggu', { lat: pos.lat, lon: pos.lon });
+      if (mine !== locationRevision) return;
       setMsg($('loc-msg'), '');
-      await region.choose(found.시도코드, found.시군구코드);
+      const selected = await region.choose(found.시도코드, found.시군구코드);
+      if (mine !== locationRevision) return;
+      if (!selected) {
+        setMsg($('loc-msg'), T.regionFail + ' 아래에서 지역을 직접 골라 주세요.', 'warn');
+        return;
+      }
       $('basis').textContent = fill(COPY.LOCATION_BASIS, { '이름': found.시도명 + ' ' + found.시군구명 });
       show($('basis'), true);
       const far = Number(found.거리_km) >= 50;
@@ -629,9 +657,10 @@ function initParents() {
       show($('far'), far);
       loadSggu(found.시군구코드);
     } catch (e) {
-      setMsg($('loc-msg'), messageOf(e) + ' 아래에서 지역을 직접 골라 주세요.', 'warn');
+      if (mine === locationRevision) setMsg($('loc-msg'), messageOf(e) + ' 아래에서 지역을 직접 골라 주세요.', 'warn');
+    } finally {
+      if (mine === locationRevision) locBtn.disabled = false;
     }
-    locBtn.disabled = false;
   });
 
   async function loadSggu(code) {
@@ -640,7 +669,8 @@ function initParents() {
     applyView();
     show($('view'), false);
     show($('supply-sec'), false);
-    setMsg($('status'), T.loading);
+    setMsg($('status'), code ? T.loading : '');
+    if (!code) return;
     try {
       const body = await getJson('/api/sggu/' + encodeURIComponent(code) + '/ltc');
       if (mine !== seq) return;

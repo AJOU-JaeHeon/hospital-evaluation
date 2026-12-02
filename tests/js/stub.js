@@ -56,8 +56,8 @@ var navigator = __geo === 'none' ? {} : {
 var __log = [];
 var fetch = async (path, opts) => {
   __log.push({ method: (opts && opts.method) || 'GET', path, body: opts && opts.body });
-  const r = __routes(path, opts);
-  return { ok: r[0] < 400, status: r[0], json: async () => r[1] };
+  const r = await __routes(path, opts);
+  return { ok: r[0] < 400, status: r[0], json: async () => r[1], headers: {get: k => (r[2] || {})[k] ?? null} };
 };
 async function __ticks(n = 40) { for (let i = 0; i < n; i++) await Promise.resolve(); }
 function assert(cond, msg) { if (!cond) throw new Error('assert: ' + msg); }
