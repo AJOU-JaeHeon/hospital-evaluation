@@ -1,4 +1,6 @@
 """Task 35: 내 위치(위도, 경도)로 가까운 시군구와 1등급 병원을 찾는 질의 시험."""
+import math
+
 import pytest
 
 from 앱.질의 import find_top_hospitals, find_top_hospitals_near, list_sggu, nearest_sggu
@@ -78,3 +80,23 @@ def test_bad_coordinates_raise_value_error(sample_db, lat, lon):
 def test_pole_point_does_not_break_radius_box(sample_db):
     assert find_top_hospitals_near(sample_db, "12", 90.0, 0.0, 반경_km=50) == []
     assert nearest_sggu(sample_db, -90.0, 180.0)["거리_km"] > 1000
+
+
+def _haversine_km(lat1, lon1, lat2, lon2):
+    """SQL과 따로 구한 기대 거리(파이썬 하버사인, 지구 반지름 6371km)."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2)
+    return 2 * 6371.0 * math.asin(math.sqrt(a))
+
+
+def test_near_radius_boundary_matches_independent_distance(sample_db):
+    # 병원 U(35.5266, 129.4296)에서 북동쪽으로 떨어진 점. 거리는 약 12km이고 경도 보정까지 걸린다.
+    lat, lon = 35.6000, 129.5000
+    d = _haversine_km(lat, lon, 35.5266, 129.4296)
+    assert 10 < d < 15
+    above = find_top_hospitals_near(sample_db, "12", lat, lon, 반경_km=d + 0.05)
+    below = find_top_hospitals_near(sample_db, "12", lat, lon, 반경_km=d - 0.05)
+    assert [r["병원키"] for r in above] == ["U"]
+    assert above[0]["거리_km"] == pytest.approx(d, abs=0.02)
+    assert below == []
