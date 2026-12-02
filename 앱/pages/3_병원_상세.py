@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import streamlit as st  # noqa: E402
 
+from 앱.문구 import MODEL_VALUE_NOTE, MODEL_VALUE_TITLE  # noqa: E402
 from 앱.공통 import (NO_SCORE, SCORE_LABEL, fmt, footer, grade_text, md_safe, setup,  # noqa: E402
                     stop_with_footer)
 from 앱.설명 import explain_hospital  # noqa: E402
@@ -98,8 +99,8 @@ else:
     with left:
         show_grades()
     with right:
-        st.subheader("이 프로젝트가 만든 값")
-        st.caption("원본에는 이 값이 없습니다. 등급표에서 계산했습니다")
+        st.subheader(MODEL_VALUE_TITLE)
+        st.caption(MODEL_VALUE_NOTE)
         st.markdown(f"**{SCORE_LABEL}**")
         show_score()
         show_explain()

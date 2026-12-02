@@ -1,0 +1,30 @@
+"""모바일 웹앱 서버(FastAPI). 질의는 앱/질의.py의 함수를 그대로 쓴다."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from fastapi import Depends, FastAPI  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+
+from 웹.의존 import get_db  # noqa: E402
+
+DB_DOWN = "데이터베이스에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+
+app = FastAPI(title="병원평가 웹앱")
+
+
+@app.exception_handler(Exception)
+async def _server_error(request, exc):
+    """DB 오류 문구에는 호스트·계정이 들어 있을 수 있어 본문에 싣지 않는다."""
+    return JSONResponse({"ok": False, "message": DB_DOWN}, status_code=503)
+
+
+@app.get("/api/health")
+def health(conn=Depends(get_db)):
+    with conn.cursor() as cur:
+        cur.execute("SELECT 1 AS ok")
+        row = cur.fetchone()
+    return {"ok": bool(row and row["ok"] == 1)}
