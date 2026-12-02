@@ -8,7 +8,7 @@ if str(ROOT) not in sys.path:
 
 from fastapi import Depends, FastAPI, Request  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402
-from fastapi.responses import JSONResponse  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.templating import Jinja2Templates  # noqa: E402
 from pymysql.err import InterfaceError, OperationalError  # noqa: E402
@@ -56,6 +56,17 @@ WEB = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=WEB / "templates")  # 자동 이스케이프는 .html에서 켜져 있다
 templates.env.policies["json.dumps_kwargs"] = {"sort_keys": True, "ensure_ascii": False}  # tojson이 한글을 그대로 둔다
 app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def manifest():
+    return FileResponse(WEB / "static/manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker():
+    return FileResponse(WEB / "static/sw.js", media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache"})
 
 
 def copy_constants() -> dict:

@@ -127,7 +127,6 @@ def test_pages_use_mobile_viewport(client):
         head = page.split("</head>")[0]
         assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in head, path
         assert '<html lang="ko"' in page, path
-        assert "manifest" not in page and "serviceWorker" not in page, path   # Task 40의 일
 
 
 def test_every_page_has_bottom_nav_with_four_tabs(client):

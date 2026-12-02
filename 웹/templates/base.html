@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{% block title %}병원평가{% endblock %}</title>
+<meta name="theme-color" content="#0b5cad">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body data-page="{% block page_id %}{% endblock %}">
@@ -25,5 +27,12 @@
 </nav>
 <script type="application/json" id="copy">{{ c|tojson }}</script>
 <script src="/static/app.js" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {
+    // 설치를 지원하지 않는 환경에서도 화면을 그대로 쓴다.
+  });
+}
+</script>
 </body>
 </html>
