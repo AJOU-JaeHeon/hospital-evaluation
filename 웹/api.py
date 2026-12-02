@@ -9,9 +9,9 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
 
 from 앱 import 질의
-from 앱.llm import LLMUnavailable
+from 앱.llm import Failure, LLMUnavailable
 from 앱.문구 import NO_LTC
-from 앱.설명 import UNAVAILABLE, explain_hospital, explain_ltc
+from 앱.설명 import explain_hospital, explain_ltc
 from 웹.의존 import get_db
 
 router = APIRouter(prefix="/api")
@@ -117,10 +117,10 @@ def _explained(request: Request, fn, conn, key: str):
     llm = getattr(request.app.state, "llm", None)
     try:
         result = fn(conn, key) if llm is None else fn(conn, key, llm=llm)
-    except LLMUnavailable:
-        return JSONResponse({"안내": UNAVAILABLE}, status_code=503)
-    if not result["ok"] and result["이유"] == UNAVAILABLE:
-        return JSONResponse({"안내": UNAVAILABLE}, status_code=503)
+    except LLMUnavailable as error:
+        return JSONResponse({"안내": error.reason.value}, status_code=503)
+    if not result["ok"] and result["이유"] in {reason.value for reason in Failure}:
+        return JSONResponse({"안내": result["이유"]}, status_code=503)
     return jsonable_encoder(result)
 
 

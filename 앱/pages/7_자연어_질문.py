@@ -46,8 +46,8 @@ if st.button("질문하기", key="질문하기", type="primary") and question.st
     try:
         with st.spinner("LLM이 SQL을 쓰는 중입니다"):
             st.session_state["자연어결과"] = answer_question(conn, reader, question.strip())
-    except LLMUnavailable:
-        st.warning("LLM을 지금 쓸 수 없습니다")
+    except LLMUnavailable as error:
+        st.warning(error.reason.value)
 
 r = st.session_state.get("자연어결과")
 if r:

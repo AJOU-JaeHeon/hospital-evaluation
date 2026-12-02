@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from db import run_sql_file
-from 앱.llm import LLMUnavailable
+from 앱.llm import Failure, LLMUnavailable
 from 앱.설명 import UNAVAILABLE, ltc_evidence
 from 적재.장기요양_적재 import load_ltc
 
@@ -92,6 +92,19 @@ def test_explain_unavailable_is_503_without_leaking(ltc_web, path, body):
     assert r.status_code == 503
     assert r.json() == {"안내": UNAVAILABLE}
     assert "SECRET" not in r.text and "api.example" not in r.text and "http" not in r.text
+
+
+@pytest.mark.parametrize("path,body", [("/api/explain/hospital", {"병원키": "A"}),
+                                       ("/api/explain/ltc", {"기관코드": L1})])
+def test_known_provider_failure_shows_category(ltc_web, path, body):
+    client, app = ltc_web
+
+    def quota(*args, **kwargs):
+        raise LLMUnavailable(Failure.QUOTA)
+
+    app.state.llm = quota
+    response = client.post(path, json=body)
+    assert response.status_code == 503 and response.json() == {"안내": Failure.QUOTA.value}
 
 
 def test_explain_unavailable_when_llm_raises_directly(web, monkeypatch):

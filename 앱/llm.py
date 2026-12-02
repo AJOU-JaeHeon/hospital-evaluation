@@ -2,7 +2,10 @@
 키(GEMINI_API_KEY)는 .env에서만 읽고, 오류 메시지·로그에 넣지 않는다."""
 import json
 import os
+from enum import Enum
 from pathlib import Path
+
+from openai import APIConnectionError, APITimeoutError
 
 from dotenv import load_dotenv
 
@@ -13,8 +16,45 @@ BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 MAX_ATTEMPTS = 2
 
 
+class Failure(Enum):
+    UNKNOWN = "LLM을 지금 쓸 수 없습니다"
+    TIMEOUT = "Gemini 응답을 기다리는 시간이 초과됐습니다. 잠시 뒤 다시 시도해 주세요."
+    AUTH = "Gemini 인증 또는 접근 권한을 확인해 주세요."
+    QUOTA = "Gemini 요청 한도에 도달했습니다. 잠시 뒤 다시 시도하거나 할당량을 확인해 주세요."
+    CONNECTION = "Gemini 서버에 연결할 수 없거나 서버 오류가 발생했습니다. 잠시 뒤 다시 시도해 주세요."
+    REQUEST = "Gemini가 요청을 처리할 수 없습니다. 모델과 요청 형식을 확인해 주세요."
+
+
 class LLMUnavailable(Exception):
-    """키가 없거나 호출이 실패했다. 메시지에는 키 값을 넣지 않는다."""
+    """사용자 화면에는 미리 정한 안내만 보낸다."""
+
+    def __init__(self, reason=Failure.UNKNOWN):
+        self.reason = reason if isinstance(reason, Failure) else Failure.UNKNOWN
+        super().__init__(self.reason.value)
+
+
+def _failure(error: Exception) -> Failure:
+    status = getattr(error, "status_code", None)
+    if isinstance(error, (APITimeoutError, TimeoutError)) or status in (408, 504):
+        return Failure.TIMEOUT
+    if status == 429:
+        return Failure.QUOTA
+    if status in (401, 403):
+        return Failure.AUTH
+    if status == 400:
+        # Gemini는 잘못된 키도 HTTP 400으로 보낼 수 있다. 본문의 고정 식별자만 비교한다.
+        body = getattr(error, "body", None)
+        if isinstance(body, dict):
+            detail = body.get("error", body)
+            items = detail.get("details") if isinstance(detail, dict) else None
+            if isinstance(items, list) and any(isinstance(item, dict) and
+                                               item.get("reason") == "API_KEY_INVALID" for item in items):
+                return Failure.AUTH
+    if isinstance(status, int) and 400 <= status < 500:
+        return Failure.REQUEST
+    if isinstance(error, (APIConnectionError, ConnectionError)) or isinstance(status, int) and 500 <= status < 600:
+        return Failure.CONNECTION
+    return Failure.UNKNOWN
 
 
 _TYPES = {"object": dict, "string": str, "array": list}
@@ -52,9 +92,9 @@ def _make_client():
     load_dotenv(ROOT / ".env", override=False)
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
-        raise LLMUnavailable("API 키가 설정되어 있지 않습니다")
+        raise LLMUnavailable()
     from openai import OpenAI
-    return OpenAI(api_key=key, base_url=BASE_URL, max_retries=0)
+    return OpenAI(api_key=key, base_url=BASE_URL, max_retries=0, timeout=30.0)
 
 
 def _usage(resp) -> dict:
@@ -80,35 +120,29 @@ def ask_json(system: str, user: str, schema: dict, thinking: bool = False, clien
         max_tokens=4000,
         reasoning_effort="low" if thinking else "minimal",
     )
-    why = ""
     usage = {"입력": 0, "캐시적중": 0, "출력": 0}
     for _ in range(MAX_ATTEMPTS if retry_invalid else 1):
         try:
             resp = client.chat.completions.create(**kwargs)
-        except Exception as e:  # 401·402·429·5xx·네트워크. 메시지에는 종류만 쓴다
-            code = getattr(e, "status_code", None)
-            raise LLMUnavailable(f"호출 실패({type(e).__name__}{f' {code}' if code else ''})") from None
+        except Exception as error:
+            raise LLMUnavailable(_failure(error)) from None
         for name, count in _usage(resp).items():
             usage[name] = None if count is None or usage[name] is None else usage[name] + count
         if not resp.choices:
-            raise LLMUnavailable("응답에 선택 결과가 없습니다")
+            raise LLMUnavailable()
         choice = resp.choices[0]
         if choice.finish_reason != "stop":
-            raise LLMUnavailable(f"응답이 끝까지 오지 않았습니다({choice.finish_reason})")
+            raise LLMUnavailable()
         content = choice.message.content or ""
         if not content.strip():
-            why = "응답 내용이 비어 있습니다"
             continue
         try:
             obj = json.loads(content)
         except ValueError:
-            why = "응답이 JSON이 아닙니다"
             continue
-        bad = check_shape(obj, schema)
-        if bad:
-            why = f"응답 모양이 다릅니다({bad})"
+        if check_shape(obj, schema):
             continue
         obj["_usage"] = usage
         obj["_model"] = getattr(resp, "model", None)
         return obj
-    raise LLMUnavailable(why)
+    raise LLMUnavailable()

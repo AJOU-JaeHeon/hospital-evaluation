@@ -9,7 +9,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from db import LLM_VIEWS, connect_reader
-from 앱.llm import LLMUnavailable, ask_json, check_shape
+from 앱.llm import Failure, LLMUnavailable, ask_json, check_shape
 from 앱.sql_검사 import check_llm_sql, limit_rows
 from 앱.자연어 import SQL_SCHEMA, answer_question, run_llm_sql, schema_prompt
 
@@ -174,7 +174,7 @@ def test_client_disables_sdk_retries(monkeypatch):
     monkeypatch.setattr("openai.OpenAI", lambda **kwargs: kwargs)
     config = _make_client()
     assert config["base_url"] == "https://generativelanguage.googleapis.com/v1beta/openai/"
-    assert config["max_retries"] == 0
+    assert config["max_retries"] == 0 and config["timeout"] == 30.0
 
 
 def test_ask_json_returns_dict_with_usage_and_model():
@@ -230,6 +230,34 @@ def test_ask_json_api_error_has_no_key_in_message():
     with pytest.raises(LLMUnavailable) as e:
         ask_json("json", "q", SQL_SCHEMA, client=c)
     assert "SECRET" not in str(e.value) and len(c.calls) == 1
+
+
+@pytest.mark.parametrize("status,expected", [(401, Failure.AUTH), (403, Failure.AUTH), (429, Failure.QUOTA),
+                                             (400, Failure.REQUEST), (422, Failure.REQUEST), (503, Failure.CONNECTION),
+                                             (504, Failure.TIMEOUT)])
+def test_provider_status_messages_are_safe(status, expected):
+    error = RuntimeError("secret in upstream message")
+    error.status_code = status
+    with pytest.raises(LLMUnavailable) as caught:
+        ask_json("json", "q", SQL_SCHEMA, client=FakeClient(error))
+    assert str(caught.value) == expected.value
+    assert "secret" not in str(caught.value)
+
+
+def test_provider_connection_timeout_and_invalid_key():
+    from httpx import Request
+    from openai import APIConnectionError, APITimeoutError
+
+    request = Request("POST", "https://example.test")
+    bad_key = RuntimeError("secret")
+    bad_key.status_code = 400
+    bad_key.body = {"error": {"details": [{"reason": "API_KEY_INVALID"}]}}
+    for error, reason in [(APIConnectionError(request=request), Failure.CONNECTION),
+                          (APITimeoutError(request=request), Failure.TIMEOUT),
+                          (bad_key, Failure.AUTH)]:
+        with pytest.raises(LLMUnavailable) as caught:
+            ask_json("json", "q", SQL_SCHEMA, client=FakeClient(error))
+        assert caught.value.reason == reason
 
 
 def test_ask_json_thinking_flag():

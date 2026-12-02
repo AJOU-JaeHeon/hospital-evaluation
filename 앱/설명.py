@@ -3,10 +3,10 @@
 import json
 import re
 
-from 앱.llm import LLMUnavailable, ask_json
+from 앱.llm import Failure, LLMUnavailable, ask_json
 from 앱.질의 import hospital_detail, ltc_detail, ltc_supply, ltc_supply_median
 
-UNAVAILABLE = "LLM을 지금 쓸 수 없습니다"
+UNAVAILABLE = Failure.UNKNOWN.value
 INVENTED = "근거에 없는 숫자"
 GRADE_MIX = "요양원 등급(A~E)에 요양병원 등급(1~5)이 섞였습니다"
 
@@ -104,8 +104,8 @@ def _explain(ev: dict, system: str, llm, extra_check=None) -> dict:
     user = "근거(json):\n" + json.dumps(ev, ensure_ascii=False)
     try:
         res = llm(system, user, EXPLAIN_SCHEMA, thinking=False)
-    except LLMUnavailable:
-        return {"ok": False, "문장": [], "근거": ev, "걸린숫자": [], "이유": UNAVAILABLE}
+    except LLMUnavailable as error:
+        return {"ok": False, "문장": [], "근거": ev, "걸린숫자": [], "이유": error.reason.value}
     sentences = [str(s) for s in res.get("문장", [])]
     bad = check_numbers(" ".join(sentences), ev)
     if bad:
