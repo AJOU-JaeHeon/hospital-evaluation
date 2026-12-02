@@ -7,8 +7,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import streamlit as st  # noqa: E402
 
 from 앱.공통 import ELDERLY_BASIS_NOTE, md_safe, pick_sggu, setup  # noqa: E402
-from 앱.문구 import (CYCLE_NOTE, DEMENTIA_NOTE, DIFF_SENTENCES, GRADE_DIFF_NOTE, NO_LTC, NO_RECORD,  # noqa: E402,F401
-                    OLD_CYCLE, SISI_NOTE, SOURCE_NOTE, UNKNOWN_CODE, UNKNOWN_MATCH, VACANCY_NOTE)
+from 앱.문구 import (CYCLE_NOTE, DEMENTIA_NOTE, DIFF_SENTENCES, GRADE_DIFF_NOTE, LTC_HISTORY_NOTE,  # noqa: E402,F401
+                    LTC_RATIO_NOTE, NO_GRADED_LTC_HOSPITAL, NO_LTC, NO_LTC_SUPPLY, NO_RECORD, OLD_CYCLE, SISI_NOTE,
+                    SOURCE_NOTE, SUPPLY_A_RATIO_NOTE, SUPPLY_MEDIAN_NOTE, SUPPLY_UNMATCHED_NOTE, UNKNOWN_CODE,
+                    UNKNOWN_MATCH, VACANCY_NOTE)
 from 앱.설명 import explain_ltc  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.질의 import (add_ltc_favorite, list_sggu, list_sido, list_users, ltc_hospitals_in_sggu,  # noqa: E402
@@ -96,8 +98,8 @@ if view in ("둘 다", "요양원"):
               "연속 A": f"{r['연속A']}회" if r["연속A"] is not None else DASH, "직전 대비": r["변화"] or DASH}
              for r in homes], hide_index=True, width="stretch")
         st.caption(VACANCY_NOTE)
-        st.caption(CYCLE_NOTE + ". 등급 이력은 그 해 기준으로 받은 등급의 나열이고, 총점은 주기 사이에서 비교하지 않습니다.")
-        st.caption(DEMENTIA_NOTE + " 인력 비율은 입소 정원을 인원으로 나눈 값이고, 없으면 " + DASH + "로 보입니다.")
+        st.caption(CYCLE_NOTE + ". " + LTC_HISTORY_NOTE)
+        st.caption(DEMENTIA_NOTE + " " + LTC_RATIO_NOTE)
 
         show_explain(homes)
 
@@ -131,7 +133,7 @@ if view in ("둘 다", "요양병원"):
     if view == "요양병원":
         st.caption(md_safe(GRADE_DIFF_NOTE))
     if not hosp:
-        st.info("이 시군구에는 등급을 받은 요양병원이 없습니다")
+        st.info(NO_GRADED_LTC_HOSPITAL)
     else:
         st.dataframe([{"등급": f"{r['등급']}등급", "기관명": r["병원명"],
                        "의사 수": r["의사수"] if r["의사수"] is not None else DASH,
@@ -143,7 +145,7 @@ st.subheader("이 시군구의 자리")
 if unknown:
     st.info(unknown)
 elif sup is None or sup["입소시설수"] == 0:
-    st.info("요양원 없음: 이 시군구에는 입소시설(요양원)이 없어 공급 지표를 내지 않습니다")
+    st.info(NO_LTC_SUPPLY)
 else:
     med, n_med = ltc_supply_median(conn)
     cols = st.columns(5)
@@ -162,8 +164,8 @@ else:
                    help="평가 기록이 없는 기관의 정원 비율")
     st.caption(ELDERLY_BASIS_NOTE)
     if med is not None:
-        st.caption(f"중앙값은 요양원이 있고 시군구를 모두 확인한 시도의 시군구 {n_med:,}곳으로 셉니다.")
-    st.caption("A등급 정원 비율은 2025년 평가를 받은 기관의 정원만 분모로 씁니다.")
+        st.caption(SUPPLY_MEDIAN_NOTE.format(개수=f"{n_med:,}"))
+    st.caption(SUPPLY_A_RATIO_NOTE)
     if sup["대응누락"]:
-        st.caption("이 시도에는 시군구를 확인하지 못한 기관이 있어, 이 시군구 값에 들어가지 않은 정원이 있을 수 있습니다.")
+        st.caption(SUPPLY_UNMATCHED_NOTE)
 st.caption(SOURCE_NOTE)

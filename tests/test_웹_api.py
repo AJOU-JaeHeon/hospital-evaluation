@@ -134,6 +134,6 @@ def test_ltc_unknown_sggu_404(ltc_client):
 
 
 def test_ltc_notice_is_shared_with_streamlit_page():
-    """안내를 정하는 규칙은 질의.ltc_notice 하나다. 화면 8은 같은 함수를 부른다."""
+    """안내를 정하는 규칙은 질의.ltc_unknown_note 하나다. 화면 8은 같은 함수를 부른다."""
     src = (Path(__file__).resolve().parent.parent / "앱" / "pages" / "8_부모님_모실_곳.py").read_text(encoding="utf-8")
     assert "ltc_unknown_note" in src and "UNKNOWN_MATCH if" not in src

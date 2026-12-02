@@ -52,6 +52,27 @@ def test_copy_constants_unchanged():
         assert getattr(문구, name) == want, name
 
 
+SCREEN8_EXTRA = {
+    "NO_GRADED_LTC_HOSPITAL": "이 시군구에는 등급을 받은 요양병원이 없습니다",
+    "NO_LTC_SUPPLY": "요양원 없음: 이 시군구에는 입소시설(요양원)이 없어 공급 지표를 내지 않습니다",
+    "LTC_HISTORY_NOTE": "등급 이력은 그 해 기준으로 받은 등급의 나열이고, 총점은 주기 사이에서 비교하지 않습니다.",
+    "LTC_RATIO_NOTE": "인력 비율은 입소 정원을 인원으로 나눈 값이고, 없으면 —로 보입니다.",
+    "SUPPLY_MEDIAN_NOTE": "중앙값은 요양원이 있고 시군구를 모두 확인한 시도의 시군구 {개수}곳으로 셉니다.",
+    "SUPPLY_A_RATIO_NOTE": "A등급 정원 비율은 2025년 평가를 받은 기관의 정원만 분모로 씁니다.",
+    "SUPPLY_UNMATCHED_NOTE": "이 시도에는 시군구를 확인하지 못한 기관이 있어, 이 시군구 값에 들어가지 않은 정원이 있을 수 있습니다.",
+}
+
+
+def test_screen8_extra_copy_constants():
+    """화면 8의 나머지 안내도 문구 모듈에 있고 글자가 같다. 화면 8은 따로 적지 않고 가져온다."""
+    from 앱 import 문구
+    for name, want in SCREEN8_EXTRA.items():
+        assert getattr(문구, name) == want, name
+    tree = ast.parse((ROOT / "앱" / "pages" / "8_부모님_모실_곳.py").read_text(encoding="utf-8"))
+    imported = {a.name for n in tree.body if isinstance(n, ast.ImportFrom) and n.module == "앱.문구" for a in n.names}
+    assert set(SCREEN8_EXTRA) <= imported
+
+
 def test_old_places_reexport_same_names():
     """앱/공통.py가 같은 이름을 같은 값으로 내보내고, 화면 8은 상수를 따로 적지 않고 가져온다."""
     from 앱 import 공통, 문구

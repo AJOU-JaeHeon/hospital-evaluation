@@ -1,5 +1,8 @@
 """읽기 전용 API. 응답은 앱/질의.py가 돌려주는 값을 JSON으로 바꾼 것이고 키 이름은 바꾸지 않는다.
-경로 변수 이름은 Starlette가 영문자만 받아서 영문으로 쓴다. PyMySQL은 블로킹이라 경로 함수는 일반 def로 둔다(FastAPI가 스레드 풀에서 돌린다)."""
+경로 변수 이름은 Starlette가 영문자만 받아서 영문으로 쓴다.
+/api/sggu/{시군구코드}/hospitals의 목록은 시군구 대표 위치에서 가까운 순이다. 다른 시군구의 병원이 섞일 수 있고,
+없는 시군구 코드도 404가 아니라 200과 목록을 돌려준다. 행마다 거리_km와 주소가 있어 화면이 그 사실을 알릴 수 있다.
+PyMySQL은 블로킹이라 경로 함수는 일반 def로 둔다(FastAPI가 스레드 풀에서 돌린다)."""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 
