@@ -3,12 +3,15 @@
 /api/sggu/{시군구코드}/hospitals의 목록은 시군구 대표 위치에서 가까운 순이다. 다른 시군구의 병원이 섞일 수 있고,
 없는 시군구 코드도 404가 아니라 200과 목록을 돌려준다. 행마다 거리_km와 주소가 있어 화면이 그 사실을 알릴 수 있다.
 PyMySQL은 블로킹이라 경로 함수는 일반 def로 둔다(FastAPI가 스레드 풀에서 돌린다)."""
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field
 
 from 앱 import 질의
+from 앱.llm import LLMUnavailable
 from 앱.문구 import NO_LTC
+from 앱.설명 import UNAVAILABLE, explain_hospital, explain_ltc
 from 웹.의존 import get_db
 
 router = APIRouter(prefix="/api")
@@ -89,3 +92,36 @@ def near_sggu(body: _Point, conn=Depends(get_db)):
     if found is None:
         raise HTTPException(status_code=404, detail="가까운 병원을 찾지 못했습니다")
     return jsonable_encoder(found)
+
+
+class ExplainHospitalBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    병원키: str = Field(min_length=1, max_length=100)
+
+
+class ExplainLtcBody(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    기관코드: str = Field(min_length=1, max_length=11)
+
+
+def _explained(request: Request, fn, conn, key: str):
+    """app.state.llm이 있으면 그것을 쓰고(시험이 가짜로 바꾼다) 없으면 설명 함수의 기본 LLM을 쓴다.
+    LLM을 쓸 수 없으면 503과 고정 문구만 돌려준다. 문장·키·오류 문구는 기록하지 않는다."""
+    llm = getattr(request.app.state, "llm", None)
+    try:
+        result = fn(conn, key) if llm is None else fn(conn, key, llm=llm)
+    except LLMUnavailable:
+        return JSONResponse({"안내": UNAVAILABLE}, status_code=503)
+    if not result["ok"] and result["이유"] == UNAVAILABLE:
+        return JSONResponse({"안내": UNAVAILABLE}, status_code=503)
+    return jsonable_encoder(result)
+
+
+@router.post("/explain/hospital")
+def explain_hospital_route(body: ExplainHospitalBody, request: Request, conn=Depends(get_db)):
+    return _explained(request, explain_hospital, conn, body.병원키)
+
+
+@router.post("/explain/ltc")
+def explain_ltc_route(body: ExplainLtcBody, request: Request, conn=Depends(get_db)):
+    return _explained(request, explain_ltc, conn, body.기관코드)
