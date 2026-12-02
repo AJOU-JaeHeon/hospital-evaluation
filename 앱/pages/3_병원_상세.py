@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import streamlit as st  # noqa: E402
 
-from 앱.문구 import MODEL_VALUE_NOTE, MODEL_VALUE_TITLE  # noqa: E402
+from 앱.문구 import GEMINI_EXPLAIN_NOTICE, MODEL_VALUE_NOTE, MODEL_VALUE_TITLE  # noqa: E402
 from 앱.공통 import (NO_SCORE, SCORE_LABEL, fmt, footer, grade_text, md_safe, setup,  # noqa: E402
                     stop_with_footer)
 from 앱.설명 import explain_hospital  # noqa: E402
@@ -63,6 +63,7 @@ def show_score():
 
 
 def show_explain():
+    st.caption(GEMINI_EXPLAIN_NOTICE)
     if st.button("이 병원 설명 만들기", key="설명버튼"):
         cache = st.session_state.setdefault("병원설명", {})
         if not cache.get(key, {}).get("ok"):  # 성공한 병원만 다시 부르지 않는다. 실패는 버튼을 누르면 다시 시도한다

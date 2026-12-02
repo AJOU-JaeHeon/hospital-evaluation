@@ -109,9 +109,6 @@ def test_explain_unavailable_when_llm_raises_directly(web, monkeypatch):
 def test_explain_default_llm_without_key_is_503_and_never_calls_network(web, monkeypatch):
     client, app = web
     assert not hasattr(app.state, "llm")
-    for name in ("DEEPSEEK_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
-        monkeypatch.setenv(name, "")
-    monkeypatch.setattr("앱.llm.load_dotenv", lambda *a, **k: False)  # .env에 키가 생겨도 읽지 않는다
     r = client.post("/api/explain/hospital", json={"병원키": "A"})
     assert r.status_code == 503 and r.json() == {"안내": UNAVAILABLE}
 

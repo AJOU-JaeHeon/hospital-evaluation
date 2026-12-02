@@ -80,12 +80,13 @@ def test_write_report(tmp_path):
     acc.write_report(p, qs, res, "hospital_test", today="2026-01-01")
     text = p.read_text(encoding="utf-8")
     assert "문항 수: 2" in text and "1/2 = 50.0%" in text and "거절 수: 1" in text and "총 토큰: 17" in text
-    assert "deepseek-flash" in text and "m1" in text and "질문 문장은 팀이 만든 시험 입력이다." in text
+    assert "gemini-3.1-flash-lite" in text and "m1" in text and "질문 문장은 팀이 만든 시험 입력이다." in text
 
 
 def test_main_requires_yes(monkeypatch, capsys):
     def boom(*a, **k):
         raise AssertionError("--yes 없이 호출됐다")
+    monkeypatch.setattr(acc, "target_db_name", lambda: "hospital_test")
     monkeypatch.setattr(acc, "connect", boom)
     monkeypatch.setattr(acc, "connect_reader", boom)
     monkeypatch.setattr(acc, "evaluate", boom)
@@ -93,4 +94,6 @@ def test_main_requires_yes(monkeypatch, capsys):
         acc.main([])
     assert e.value.code == 2
     err = capsys.readouterr().err
-    assert "호출한다" in err and "--yes" in err
+    n = len(acc.load_questions())
+    assert f"기본 {n}회" in err and f"최대 {2*n}회" in err and "--yes" in err
+    assert "추정 입력" in err and "유료 표준 요금" in err

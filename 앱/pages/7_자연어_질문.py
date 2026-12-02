@@ -11,10 +11,14 @@ import streamlit as st  # noqa: E402
 
 from 앱.공통 import footer, md_safe, setup  # noqa: E402
 from 앱.llm import LLMUnavailable  # noqa: E402
+from 앱.문구 import GEMINI_DATA_NOTICE  # noqa: E402
 from 앱.연결 import get_conn, get_reader_conn  # noqa: E402
 from 앱.자연어 import EXAMPLES, answer_question  # noqa: E402
 
-PRIVACY = "질문에 이름·연락처 같은 개인 정보를 쓰지 마세요. 질문은 DeepSeek 서버로 보내집니다."
+PRIVACY = (
+    "질문에 이름·연락처 같은 개인 정보를 쓰지 마세요. 진료기록·위치 좌표·비밀 정보도 입력하지 마세요. "
+    "질문하기를 누르면 질문 원문과 공개 데이터의 표 구조를 Google Gemini에 보냅니다. " + GEMINI_DATA_NOTICE
+)
 PERMISSION_SQL = "UPDATE v_llm_병원 SET 병원명 = 병원명 WHERE 1 = 0"
 
 setup("자연어로 묻기")

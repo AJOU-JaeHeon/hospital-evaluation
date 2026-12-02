@@ -140,9 +140,9 @@ def test_answer_question_rejects_write_without_running(sample_db):
 # ---- llm.ask_json ----
 def _resp(content, finish="stop"):
     return SimpleNamespace(
-        model="deepseek-flash-x",
+        model="gemini-test-response",
         choices=[SimpleNamespace(finish_reason=finish, message=SimpleNamespace(content=content))],
-        usage=SimpleNamespace(prompt_tokens=100, prompt_cache_hit_tokens=40, completion_tokens=7))
+        usage=SimpleNamespace(prompt_tokens=100, prompt_tokens_details=SimpleNamespace(cached_tokens=40), completion_tokens=7))
 
 
 class FakeClient:
@@ -162,29 +162,48 @@ GOOD = json.dumps({"sql": "SELECT 1", "설명": "x"}, ensure_ascii=False)
 
 
 def test_ask_json_without_key(monkeypatch):
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
     with pytest.raises(LLMUnavailable) as e:
         ask_json("json", "q", SQL_SCHEMA)
-    assert "sk-" not in str(e.value) and "DEEPSEEK_API_KEY" not in str(e.value).replace("DEEPSEEK_API_KEY가", "")
+    assert "sk-" not in str(e.value) and "GEMINI_API_KEY" not in str(e.value).replace("GEMINI_API_KEY가", "")
+
+
+def test_client_disables_sdk_retries(monkeypatch):
+    from 앱.llm import _make_client
+    monkeypatch.setenv("GEMINI_API_KEY", "unit-test-value")
+    monkeypatch.setattr("openai.OpenAI", lambda **kwargs: kwargs)
+    config = _make_client()
+    assert config["base_url"] == "https://generativelanguage.googleapis.com/v1beta/openai/"
+    assert config["max_retries"] == 0
 
 
 def test_ask_json_returns_dict_with_usage_and_model():
     c = FakeClient(GOOD)
     out = ask_json("json system", "q", SQL_SCHEMA, client=c)
-    assert out["sql"] == "SELECT 1" and out["_model"] == "deepseek-flash-x"
+    assert out["sql"] == "SELECT 1" and out["_model"] == "gemini-test-response"
     assert out["_usage"] == {"입력": 100, "캐시적중": 40, "출력": 7}
     kw = c.calls[0]
-    assert kw["model"] == "deepseek-flash" and kw["response_format"] == {"type": "json_object"} and kw["max_tokens"] == 4000
+    assert kw["model"] == "gemini-3.1-flash-lite" and kw["max_tokens"] == 4000
+    assert kw["response_format"] == {"type": "json_schema", "json_schema": {"name": "answer", "schema": SQL_SCHEMA}}
     assert [m["role"] for m in kw["messages"]] == ["system", "user"]
 
 
 def test_ask_json_retries_blank_once():
     c = FakeClient("   ", GOOD)
-    assert ask_json("json", "q", SQL_SCHEMA, client=c)["설명"] == "x" and len(c.calls) == 2
+    out = ask_json("json", "q", SQL_SCHEMA, client=c)
+    assert out["설명"] == "x" and len(c.calls) == 2
+    assert out["_usage"] == {"입력": 200, "캐시적중": 80, "출력": 14}
     c = FakeClient("   ", "  ")
     with pytest.raises(LLMUnavailable):
         ask_json("json", "q", SQL_SCHEMA, client=c)
     assert len(c.calls) == 2
+
+
+def test_ask_json_single_request_budget():
+    c = FakeClient(" ", GOOD)
+    with pytest.raises(LLMUnavailable):
+        ask_json("json", "q", SQL_SCHEMA, client=c, retry_invalid=False)
+    assert len(c.calls) == 1
 
 
 def test_ask_json_retries_bad_json_once():
@@ -216,10 +235,10 @@ def test_ask_json_api_error_has_no_key_in_message():
 def test_ask_json_thinking_flag():
     c = FakeClient(GOOD)
     ask_json("json", "q", SQL_SCHEMA, thinking=True, client=c)
-    assert c.calls[0]["extra_body"]["thinking"]["type"] == "enabled" and c.calls[0]["reasoning_effort"] == "low"
+    assert c.calls[0]["reasoning_effort"] == "low"
     c = FakeClient(GOOD)
     ask_json("json", "q", SQL_SCHEMA, thinking=False, client=c)
-    assert c.calls[0]["extra_body"]["thinking"]["type"] == "disabled" and "reasoning_effort" not in c.calls[0]
+    assert c.calls[0]["reasoning_effort"] == "minimal" and "extra_body" not in c.calls[0]
 
 
 def test_check_shape():
@@ -258,7 +277,7 @@ def page_env(monkeypatch):
 
 
 def test_page7_without_key(sample_db, page_env, monkeypatch):
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
     at = AppTest.from_file(PAGE7).run(timeout=60)
     assert not at.exception
     if not any("읽기 전용 계정에 연결할 수 없습니다" in m.value for m in at.warning):
@@ -275,7 +294,7 @@ def test_page7_without_key(sample_db, page_env, monkeypatch):
 def test_page7_llm_unavailable_message(sample_db, page_env, monkeypatch):
     import 앱.연결 as conn_mod
     monkeypatch.setattr(conn_mod, "get_reader_conn", lambda: sample_db)
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
     at = AppTest.from_file(PAGE7).run(timeout=60)
     at.text_input[0].set_value("서울 병원 알려 줘")
     next(b for b in at.button if b.key == "질문하기").click().run(timeout=60)

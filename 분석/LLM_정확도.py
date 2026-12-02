@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from db import LLM_VIEWS, connect, connect_reader, query, require_yes, target_db_name  # noqa: E402
-from 앱.llm import MODEL, ask_json  # noqa: E402
+from 앱.llm import MAX_ATTEMPTS, MODEL, ask_json  # noqa: E402
 from 앱.sql_검사 import limit_rows  # noqa: E402
 from 앱.자연어 import MAX_ROWS, _RULES, answer_question  # noqa: E402
 
@@ -67,19 +67,27 @@ def evaluate(conn, reader_conn, questions: list[dict], llm=ask_json) -> list[dic
         res = answer_question(conn, reader_conn, q["질문"], llm=spy)
         gold = query(conn, limit_rows(q["정답SQL"], MAX_ROWS))[:MAX_ROWS]
         usage = res.get("usage") or {}
+        inp, out = usage.get("입력"), usage.get("출력")
+        tokens = inp + out if inp is not None and out is not None else None
         reason = res["거절이유"] or res["실행오류"]
         ok = reason is None and same_result(res["rows"], gold, bool(q["순서중요"]))
         results.append({"번호": q["번호"], "정답여부": ok, "거절이유": res["거절이유"], "실행오류": res["실행오류"],
-                        "LLM_SQL": res["sql"], "토큰": usage.get("입력", 0) + usage.get("출력", 0),
-                        "입력토큰": usage.get("입력", 0), "출력토큰": usage.get("출력", 0),
+                        "LLM_SQL": res["sql"], "토큰": tokens,
+                        "입력토큰": inp, "출력토큰": out,
                         "모델": models[0] if models else None})
     return results
 
 
 def estimate(n_questions: int) -> tuple[int, int]:
-    """(호출 수, 추정 토큰). 입력은 규칙 글자 수의 절반에 뷰 열 목록 몫을 더한 어림값이다."""
+    """재시도 전 추정 입력·출력 토큰 수. 규칙 글자 수와 뷰 목록 몫으로 어림한다."""
     per_in = len(_RULES) // 2 + 400
-    return n_questions, n_questions * (per_in + _EST_OUT_TOKENS)
+    return n_questions * per_in, n_questions * _EST_OUT_TOKENS
+
+
+def total_tokens(results) -> str:
+    if any(r["토큰"] is None for r in results):
+        return "공급자 사용량 일부 미보고"
+    return str(sum(r["토큰"] for r in results))
 
 
 def write_report(path, questions, results, db_name, today=None) -> None:
@@ -88,7 +96,7 @@ def write_report(path, questions, results, db_name, today=None) -> None:
     right = sum(r["정답여부"] for r in results)
     refused = sum(1 for r in results if r["거절이유"])
     errors = sum(1 for r in results if r["실행오류"])
-    tokens = sum(r["토큰"] for r in results)
+    tokens = total_tokens(results)
     resp_models = sorted({r["모델"] for r in results if r["모델"]})
     by_id = {q["번호"]: q for q in questions}
     lines = [
@@ -107,25 +115,34 @@ def write_report(path, questions, results, db_name, today=None) -> None:
     ]
     for r in results:
         why = (r["거절이유"] or r["실행오류"] or "").replace("|", "/").replace("\n", " ")
-        lines.append(f"| {r['번호']} | {by_id[r['번호']]['질문']} | {'O' if r['정답여부'] else 'X'} | {why} | {r['토큰']} |")
+        cell = r["토큰"] if r["토큰"] is not None else "미보고"
+        lines.append(f"| {r['번호']} | {by_id[r['번호']]['질문']} | {'O' if r['정답여부'] else 'X'} | {why} | {cell} |")
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main(argv=None) -> None:
     db_name = target_db_name()
     questions = load_questions()
-    calls, tokens = estimate(len(questions))
-    require_yes(argv, f"경고: `{db_name}` DB에서 LLM({MODEL})을 {calls}번 실제로 호출한다(추정 토큰 약 {tokens}). "
-                      "비용이 든다. 결과/LLM_정확도.md도 다시 쓴다.")
+    n = len(questions)
+    inp, out = estimate(n)
+    # Google Gemini API Standard(텍스트), 2026-12-02. https://ai.google.dev/gemini-api/docs/pricing
+    paid_usd = (inp * 0.25 + out * 1.50) / 1_000_000
+    require_yes(argv, f"`{db_name}` DB에서 {MODEL}에 {n}문항을 보낸다. 기본 {n}회, "
+                      f"응답 형식 재시도를 포함해 최대 {n * MAX_ATTEMPTS}회 호출한다. "
+                      f"재시도 전 추정 입력 {inp:,}·출력 {out:,}토큰, "
+                      f"무료 등급은 무료, 유료 표준 요금은 약 US${paid_usd:.3f}이다(캐시 할인 제외). "
+                      "실제 토큰과 요금은 응답 길이와 재시도에 따라 달라진다. 결과/LLM_정확도.md도 다시 쓴다.")
     conn = connect(db_name)
-    reader = connect_reader(db_name)
     try:
-        results = evaluate(conn, reader, questions)
+        reader = connect_reader(db_name)
+        try:
+            results = evaluate(conn, reader, questions)
+        finally:
+            reader.close()
         write_report(RESULT_PATH, questions, results, db_name)
-        print(f"정확도 {sum(r['정답여부'] for r in results)}/{len(results)}, 총 토큰 {sum(r['토큰'] for r in results)}")
+        print(f"정확도 {sum(r['정답여부'] for r in results)}/{len(results)}, 총 토큰 {total_tokens(results)}")
     finally:
         conn.close()
-        reader.close()
 
 
 if __name__ == "__main__":

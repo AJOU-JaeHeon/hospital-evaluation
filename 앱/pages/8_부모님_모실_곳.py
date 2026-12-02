@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import streamlit as st  # noqa: E402
 
 from 앱.공통 import ELDERLY_BASIS_NOTE, md_safe, pick_sggu, setup  # noqa: E402
-from 앱.문구 import (CYCLE_NOTE, DEMENTIA_NOTE, DIFF_SENTENCES, GRADE_DIFF_NOTE, LTC_HISTORY_NOTE,  # noqa: E402,F401
+from 앱.문구 import (CYCLE_NOTE, DEMENTIA_NOTE, DIFF_SENTENCES, GEMINI_EXPLAIN_NOTICE, GRADE_DIFF_NOTE, LTC_HISTORY_NOTE,  # noqa: E402,F401
                     LTC_RATIO_NOTE, NO_GRADED_LTC_HOSPITAL, NO_LTC, NO_LTC_SUPPLY, NO_RECORD, OLD_CYCLE, SISI_NOTE,
                     SOURCE_NOTE, SUPPLY_A_RATIO_NOTE, SUPPLY_MEDIAN_NOTE, SUPPLY_UNMATCHED_NOTE, UNKNOWN_CODE,
                     UNKNOWN_MATCH, VACANCY_NOTE)
@@ -39,6 +39,7 @@ def show_explain(homes):
     """고른 요양원의 설명. 성공한 기관만 다시 부르지 않는다(실패는 버튼을 누르면 다시 시도한다)."""
     with st.container(border=True):
         st.markdown("**요양원 설명 만들기**")
+        st.caption(GEMINI_EXPLAIN_NOTICE)
         names = {r["기관코드"]: r["기관명"] for r in homes}
         if st.session_state.get("설명_기관") not in names:
             st.session_state.pop("설명_기관", None)  # 시군구가 바뀌면 이전 기관은 선택지에 없다

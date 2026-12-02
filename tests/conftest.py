@@ -11,6 +11,13 @@ from db import connect, run_sql_file, SQL_DIR
 _open_conns = []
 
 
+@pytest.fixture(autouse=True)
+def no_gemini_credentials(monkeypatch):
+    """DB 시험에서 .env를 읽어도 실제 LLM 인증 정보가 자동 시험으로 넘어오지 않는다."""
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setattr("앱.llm.load_dotenv", lambda *a, **k: False)
+
+
 @pytest.fixture
 def empty_db():
     """빈 hospital_test DB 연결. 이전 연결을 먼저 닫아 DROP이 멈추지 않게 한다."""

@@ -87,8 +87,6 @@ def test_page3_button_without_key_does_not_crash(sample_db, monkeypatch):
     from pathlib import Path
     from 앱.연결 import get_conn
     monkeypatch.setenv("DB_NAME", "hospital_test")
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "")  # 앱.llm이 load_dotenv를 이미 묶었으므로 dotenv를 바꿔도 소용없다
-    monkeypatch.setattr("앱.llm.load_dotenv", lambda *a, **k: False)
     st.cache_resource.clear()
     at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "앱" / "pages" / "3_병원_상세.py"))
     at.session_state["선택병원키"] = "A"
@@ -210,8 +208,6 @@ def test_page8_explain_button_without_key_does_not_crash(ltc, monkeypatch):
     from streamlit.testing.v1 import AppTest
     from 앱.연결 import get_conn
     monkeypatch.setenv("DB_NAME", "hospital_test")
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "")  # 앱.llm이 load_dotenv를 이미 묶었으므로 dotenv를 바꿔도 소용없다
-    monkeypatch.setattr("앱.llm.load_dotenv", lambda *a, **k: False)
     st.cache_resource.clear()
     at = AppTest.from_file(str(_Path(__file__).resolve().parent.parent / "앱" / "pages" / "8_부모님_모실_곳.py")).run(timeout=60)
     at.selectbox(key="시도").select("110000").run(timeout=60)

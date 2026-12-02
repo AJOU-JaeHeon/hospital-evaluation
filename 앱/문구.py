@@ -33,6 +33,11 @@ MODEL_VALUE_NOTE = "원본에는 이 값이 없습니다. 등급표에서 계산
 
 # 웹 화면의 위치 안내(설계 5절 4)
 LOCATION_NOTICE = "내 위치는 검색에만 쓰고 저장하지 않습니다."
+GEMINI_DATA_NOTICE = "무료 서비스에서는 입력과 답변이 Google 제품 개선에 쓰이며 사람이 검토할 수 있습니다."
+GEMINI_EXPLAIN_NOTICE = (
+    "AI 설명을 요청하면 이 기관의 공개 평가 자료와 계산 지표를 Google Gemini에 보냅니다. "
+    "내 위치와 관심 목록은 보내지 않습니다. " + GEMINI_DATA_NOTICE
+)
 LOCATION_BASIS = "{이름} 기준입니다. 다른 시군구 고르기"
 LOCATION_FAR = "가장 가까운 병원도 {거리} km 떨어져 있습니다. 시군구를 직접 골라 주세요"
 
