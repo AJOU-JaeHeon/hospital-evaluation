@@ -83,3 +83,29 @@ function assertNoCoordsLeak() {
   for (const n of needles) assert(!stored.includes(n), 'coordinate in storage');
   for (const id of Object.keys(__nodes)) for (const n of needles) assert(!__nodes[id].textContent.includes(n) || id === 'copy', 'coordinate in DOM ' + id);
 }
+
+// 가짜 Leaflet. __LEAFLET을 둔 시나리오에만 window.L이 생긴다. 타일을 받지 않고 부른 내용만 적는다.
+var __map = { maps: 0, removed: 0, tiles: [], pins: [], dots: 0, views: [] };
+if (typeof __LEAFLET !== 'undefined') {
+  const emitter = (o = {}) => {
+    o.handlers = {};
+    o.on = (name, fn) => { (o.handlers[name] = o.handlers[name] || []).push(fn); return o; };
+    o.fire = (name) => { for (const fn of (o.handlers[name] || [])) fn({}); };
+    return o;
+  };
+  window.L = {
+    map: () => { __map.maps++; const m = { fitBounds: (points) => { __map.views.push(points.length); return m; }, invalidateSize: () => m, remove: () => { __map.removed++; } }; return m; },
+    tileLayer: (url, options) => { const t = emitter({ url, options }); t.addTo = () => { __map.tiles.push(t); return t; }; return t; },
+    layerGroup: () => { const g = { addTo: () => g, clearLayers: () => { __map.pins = []; __map.dots = 0; } }; return g; },
+    divIcon: (options) => options,
+    marker: (latlng, options) => {
+      const element = new N('div');
+      const pin = emitter({ options, element });
+      pin.bindPopup = (content) => { pin.popup = content; return pin; };
+      pin.addTo = () => { __map.pins.push(pin); return pin; };
+      pin.getElement = () => element;
+      return pin;
+    },
+    circleMarker: () => { const c = { addTo: () => { __map.dots++; return c; } }; return c; },
+  };
+}

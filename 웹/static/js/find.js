@@ -40,7 +40,7 @@ function mapLink(address) {
   return link;
 }
 
-// 지도(Task 48)가 window.renderMap을 두면 화면 순서대로의 결과와 기준 위치를 넘긴다.
+// initFind가 window.renderMap(지도)을 두면 화면 순서대로의 결과와 기준 위치를 넘긴다.
 function onResults(rows, origin) {
   if (typeof window.renderMap === 'function') window.renderMap(rows, origin);
 }
@@ -65,6 +65,69 @@ function initFind() {
   let step = 'item';
   let touched = false; // 사용자가 누르기 전(주소로 들어온 첫 화면)에는 초점을 옮기지 않는다
   let locNotice = '';
+  let cards = []; // 화면 순서의 { row, node }
+  let mapRows = [];
+  let mapOrigin = null;
+  let mapView = null;
+  let mapFailed = false;
+  let view = 'map';
+  let selected = null; // 지도에서 고른 병원키
+
+  const viewBtns = { map: $('view-map'), list: $('view-list') };
+
+  // 지도 보기에서는 고른 카드와, 핀이 없는 병원의 카드만 보인다. 카드 요소는 그대로라 단추의 상태가 남는다.
+  function applyView() {
+    const usable = !mapFailed && mapRows.some(hasPoint);
+    const onMap = usable && view === 'map';
+    show($('view-toggle'), usable);
+    show($('map-area'), onMap);
+    show($('map-missing'), onMap && !mapRows.every(hasPoint));
+    show($('map-note'), mapFailed && mapRows.length > 0);
+    for (const [key, button] of Object.entries(viewBtns)) button.setAttribute('aria-pressed', String(key === view));
+    for (const { row, node } of cards) show(node, !onMap || row.병원키 === selected || !hasPoint(row));
+  }
+
+  function failMap() {
+    mapFailed = true;
+    if (mapView) mapView.destroy();
+    mapView = null;
+    applyView();
+  }
+
+  function selectPin(key) {
+    const index = mapRows.findIndex(r => r.병원키 === key);
+    if (index < 0 || !cards[index]) return;
+    selected = key;
+    applyView();
+    mapView.mark(key);
+    $('map-status').textContent = (index + 1) + '. ' + mapRows[index].병원명 + ' 선택. 지도 아래에 보입니다.';
+  }
+
+  // 목록 보기에서는 지도를 그리지 않는다(타일 요청이 없다).
+  function drawMap() {
+    if (!mapFailed && view === 'map' && mapRows.some(hasPoint)) {
+      if (!mapView) mapView = createMap($('find-map'), { onSelect: selectPin, onFail: failMap });
+      if (!mapView) mapFailed = true;
+    }
+    if (!mapRows.some(r => r.병원키 === selected && hasPoint(r))) {
+      const first = mapRows.find(hasPoint);
+      selected = first ? first.병원키 : null;
+    }
+    applyView(); // 지도 상자가 보여야 크기를 잴 수 있다
+    if (mapView && view === 'map' && mapRows.some(hasPoint)) {
+      try {
+        mapView.show(mapRows, mapOrigin, selected);
+      } catch (e) {
+        failMap();
+      }
+    }
+  }
+
+  window.renderMap = (rows, from) => {
+    mapRows = rows;
+    mapOrigin = from;
+    drawMap();
+  };
 
   const region = makeRegion(code => {
     if (code) {
@@ -183,6 +246,12 @@ function initFind() {
     picked = [];
     compareButtons = [];
     clear($('list'));
+    cards = [];
+    mapRows = [];
+    mapOrigin = null;
+    selected = null;
+    $('map-status').textContent = '';
+    applyView();
     show($('results-note'), false);
     show($('score-note'), false);
     show($('basis-box'), false);
@@ -286,8 +355,9 @@ function initFind() {
     show($('sort-controls'), rows.length > 0);
     for (const [key, button] of Object.entries(sortBtns)) button.setAttribute('aria-pressed', String(key === sort));
     const ordered = orderedCandidates(rows, sort);
-    onResults(ordered, origin);
+    cards = [];
     if (!rows.length) {
+      onResults(ordered, origin);
       const message = scopeSel.value === 'all' ? '이 조건에 맞는 공개 평가 결과가 없습니다.' : COPY.NO_RESULT;
       setMsg($('results-msg'), message, 'empty');
       return;
@@ -295,7 +365,9 @@ function initFind() {
     const category = scopeSel.value === 'all' ? '공개 평가 병원' : (item === '16' ? '천식 평가 기준에 맞는 병원' : '1등급 병원');
     const basis = sort === 'grade' ? '같은 후보를 공식 평가순으로 표시합니다. 같은 결과는 거리순입니다.' : '거리순으로 표시합니다.';
     setMsg($('results-msg'), category + ' ' + rows.length + '곳(최대 20곳). ' + basis);
-    list.append(...ordered.map((r, i) => card(r, i + 1)));
+    cards = ordered.map((row, i) => ({ row, node: card(row, i + 1) }));
+    list.append(...cards.map(c => c.node));
+    onResults(ordered, origin); // 카드를 그린 뒤에 지도가 보일 카드를 정한다
     paintCompare(); // 정렬만 바꿀 때는 고른 두 곳과 비교 표를 그대로 둔다
     const base = kind === 'loc' ? '거리는 내 위치에서 잰 직선거리입니다.' : '거리는 고른 시군구의 대표 위치에서 잰 직선거리이고, 이웃 시군구의 병원도 들어 있을 수 있습니다.';
     const hasCriteria = rows.some(r => r.필요과목_전체 > 0 || r.필요장비_전체 > 0);
@@ -397,6 +469,12 @@ function initFind() {
   $('condition').addEventListener('click', backToItems);
   $('change-item').addEventListener('click', backToItems);
   $('compare-open').addEventListener('click', openCompare);
+  for (const [key, button] of Object.entries(viewBtns)) {
+    button.addEventListener('click', () => {
+      view = key;
+      drawMap();
+    });
+  }
   const again = () => {
     if (mode) search(mode);
   };

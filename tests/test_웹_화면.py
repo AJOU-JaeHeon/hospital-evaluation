@@ -11,7 +11,7 @@ from 앱 import 문구
 
 ROOT = Path(__file__).resolve().parent.parent
 JS_FILES = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "웹" / "static" / "js").glob("*.js"))}
-JS_NAMES = ["common.js", "detail.js", "favorites.js", "find.js", "hidden.js", "home.js", "parents.js"]
+JS_NAMES = ["common.js", "detail.js", "favorites.js", "find.js", "hidden.js", "home.js", "map.js", "parents.js"]
 APP_JS = "\n".join(JS_FILES.values())
 APP_CSS = (ROOT / "웹" / "static" / "app.css").read_text(encoding="utf-8")
 PAGES = ["/", "/찾기", "/병원/A", "/부모님", "/관심"]
@@ -284,3 +284,22 @@ def test_home_big_buttons_are_not_overridden_by_btn(client):
 def test_favorites_link_uses_the_tab_name(client):
     page = body(client, "/관심")
     assert "요양원 찾기" in page and "요양기관 찾기" not in page
+
+
+def test_map_attribution_present(client):
+    page = body(client, "/찾기")
+    assert "지도를 보면 지도 제공 서버(OpenStreetMap)가 보고 있는 지역을 알 수 있습니다." in page
+    assert "/static/vendor/leaflet/leaflet.css" in page and "/static/vendor/leaflet/leaflet.js" in page
+    for name in ("leaflet.js", "leaflet.css", "LICENSE"):
+        assert client.get("/static/vendor/leaflet/" + name).status_code == 200, name
+    code = JS_FILES["map.js"]
+    assert "attribution: '© OpenStreetMap'" in code
+    assert "referrerPolicy: 'strict-origin-when-cross-origin'" in code
+
+
+def test_map_popup_uses_text_only():
+    code = JS_FILES["map.js"]
+    assert "bindPopup(el(" in code and "html: el(" in code
+    assert not re.search(r"bindTooltip|setContent|setHTMLContent|\.setPopupContent|control\.layers|Icon\.Default", code)
+    assert not re.search(r"html:\s*['\"`]|bindPopup\(\s*['\"`]", code)
+    assert not re.search(r"localStorage|console\.|fetch\(", code)

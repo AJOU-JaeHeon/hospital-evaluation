@@ -72,7 +72,26 @@ def test_sw_never_caches_api(tmp_path):
     cached = json.loads(result.pop())
     assert set(cached) == {"/static/" + name for name in [
         "app.css", "js/common.js", "js/home.js", "js/find.js", "js/detail.js",
-        "js/parents.js", "js/favorites.js", "js/hidden.js", "vendor/locale/theme.css",
+        "js/parents.js", "js/favorites.js", "js/hidden.js", "js/map.js", "vendor/locale/theme.css",
+        "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
         "icon-192.png", "icon-512.png",
     ]}
     assert result == ["true"] + ["false"] * 6
+
+
+@pytest.mark.skipif(JSC is None, reason="jsc 실행 파일 없음")
+def test_sw_does_not_cache_tiles(tmp_path):
+    worker = client.get("/sw.js").text
+    assert "openstreetmap" not in worker.lower()
+    script = tmp_path / "tiles.js"
+    script.write_text("""
+    const handlers = {};
+    const self = {location: {origin: 'http://localhost:8000'}, addEventListener(n, f) { handlers[n] = f; }};
+    """ + worker + """
+    let intercepted = false;
+    handlers.fetch({request: {method: 'GET', url: 'https://tile.openstreetmap.org/12/3490/1600.png'},
+                    respondWith() { intercepted = true; }});
+    print(intercepted);
+    """, encoding="utf-8")
+    result = subprocess.run([JSC, str(script)], capture_output=True, text=True, check=True, timeout=10)
+    assert result.stdout.strip() == "false"

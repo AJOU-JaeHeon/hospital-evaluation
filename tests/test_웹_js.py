@@ -34,7 +34,7 @@ pytestmark = pytest.mark.skipif(JSC is None, reason="jsc(JavaScriptCore 셸)를 
 def page_scripts(template: str) -> list[Path]:
     base = (ROOT / "웹" / "templates" / "base.html").read_text(encoding="utf-8")
     names = re.findall(r'<script src="/static/js/(\w+)\.js" defer></script>', base + template)
-    assert names[:1] == ["common"] and len(names) == 2, names
+    assert names[:1] == ["common"] and (len(names) == 2 or names[1:] == ["map", "find"]), names
     return [JS_DIR / f"{n}.js" for n in names]
 
 
@@ -66,10 +66,10 @@ def test_page_scripts_load_without_other_pages(template, tmp_path):
     """화면마다 common.js와 자기 파일만 읽는다. 다른 화면 파일의 이름을 쓰면 브라우저에서 깨진다."""
     if template.name == "base.html":
         return
-    own = page_scripts(template.read_text(encoding="utf-8"))[1]
+    own = page_scripts(template.read_text(encoding="utf-8"))[1:]
     declared = re.compile(r"^(?:async )?(?:function|const|let|class) (\w+)", re.M)
-    code = "".join(p.read_text(encoding="utf-8") for p in (JS_DIR / "common.js", own))
-    others = {name for p in JS_DIR.glob("*.js") if p not in (own, JS_DIR / "common.js")
+    code = "".join(p.read_text(encoding="utf-8") for p in (JS_DIR / "common.js", *own))
+    others = {name for p in JS_DIR.glob("*.js") if p not in (*own, JS_DIR / "common.js")
               for name in declared.findall(p.read_text(encoding="utf-8"))}
     assert others
     assert not [n for n in sorted(others) if re.search(rf"(?<![.\w]){n}\b(?!:)", code)]
