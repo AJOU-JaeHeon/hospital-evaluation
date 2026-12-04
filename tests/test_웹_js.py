@@ -49,7 +49,8 @@ def build(scenario: Path) -> str:
     copy = {k: v for k, v in vars(문구).items() if k.isupper()}
     head = f"var __IDS = {json.dumps(ids)}; var __COPY = {json.dumps(copy, ensure_ascii=False)}; var __PAGE = {json.dumps(page)};\n"
     # 브라우저처럼 파일마다 따로 읽는다. 읽는 목록과 순서는 템플릿의 script 태그를 따른다
-    app = "".join(f"load({json.dumps(str(p))});\n" for p in page_scripts(src))
+    skip = re.findall(r"^// skip: (\w+)", text, re.M)  # 못 받은 스크립트 파일을 흉내낸다
+    app = "".join(f"load({json.dumps(str(p))});\n" for p in page_scripts(src) if p.stem not in skip)
     tail = "\n" + run + "\nrun().then(() => print('SCENARIO-OK')).catch((e) => print('SCENARIO-FAIL ' + e.message));\n"
     return head + config + "\n" + (JS / "stub.js").read_text(encoding="utf-8") + "\n" + app + tail
 

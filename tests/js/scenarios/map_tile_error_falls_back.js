@@ -17,7 +17,12 @@ async function run() {
   eq(shown(), '+--', 'selected card only');
   const tile = __map.tiles[0];
   eq(tile.url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'tile url');
-  eq(tile.options.attribution, '© OpenStreetMap', 'attribution');
+  eq(tile.options.attribution, undefined, 'no HTML attribution string');
+  const credit = $('find-map').find((n) => n.tag === 'a')[0];
+  eq(credit.textContent, '© OpenStreetMap', 'attribution');
+  eq(credit.attrs.href, 'https://www.openstreetmap.org/copyright', 'copyright link');
+  eq(credit.attrs.target, '_blank', 'new window');
+  eq(credit.attrs.rel, 'noopener noreferrer', 'rel');
   eq(tile.options.referrerPolicy, 'strict-origin-when-cross-origin', 'no page query in referrer');
   eq(__map.dots, 1, 'my position');
   await $('view-list').click();
@@ -29,6 +34,7 @@ async function run() {
   eq(__map.removed, 1, 'destroyed once');
   assert($('map-area').hidden && $('view-toggle').hidden && !$('map-note').hidden, 'list fallback');
   eq(shown(), '+++', 'all cards');
+  assert($('map-status').textContent.includes('지도를 불러오지 못해'), 'fallback announced');
   await $('sort-grade').click();
   eq(__map.maps, 1, 'not recreated');
   eq(shown(), '+++', 'stays list');

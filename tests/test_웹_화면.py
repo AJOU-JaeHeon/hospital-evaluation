@@ -293,7 +293,11 @@ def test_map_attribution_present(client):
     for name in ("leaflet.js", "leaflet.css", "LICENSE"):
         assert client.get("/static/vendor/leaflet/" + name).status_code == 200, name
     code = JS_FILES["map.js"]
-    assert "attribution: '© OpenStreetMap'" in code
+    assert "'https://www.openstreetmap.org/copyright'" in code and "text: '© OpenStreetMap'" in code
+    assert "attributionControl: false" in code
+    # 주소의 조건으로 바로 결과에 들어와도 지도 옆에서 타일 서버 안내를 본다
+    area = page.split('id="map-area"')[1].split('id="map-status"')[0]
+    assert "지도 제공 서버(OpenStreetMap)" in area
     assert "referrerPolicy: 'strict-origin-when-cross-origin'" in code
 
 

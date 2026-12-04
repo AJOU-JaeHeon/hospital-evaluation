@@ -281,6 +281,8 @@ body[data-page="find"] .page-intro h1 { font-size: var(--fs-title); }
 .map-pin-icon:focus-visible .map-pin { outline: 3px solid #111; }
 .find-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
 .find-map .leaflet-popup-content-wrapper { color: #132824; }
+.map-pin-icon[data-compare="true"] .map-pin { border: 4px dashed #ffd34d; }
+.find-map .map-credit { position: absolute; right: 0; bottom: 0; z-index: 1000; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .55rem; background: rgb(255 255 255 / 85%); color: #00534a; font-size: var(--fs-sub); }
 .find-map a.leaflet-popup-close-button { width: 44px; height: 44px; line-height: 44px; }
 .find-map .leaflet-popup-content { margin-right: 44px; }
 .result-actions .msg { flex-basis: 100%; }

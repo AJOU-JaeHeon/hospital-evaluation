@@ -16,6 +16,7 @@ async function run() {
   const pin = () => __map.pins[1];
   assert(typeof pin().options.icon.html !== 'string', 'pin is a node');
   assert(typeof pin().popup !== 'string' && pin().popup.textContent.includes('<img src=x>'), 'popup is text');
+  eq(pin().element.attrs['aria-label'], '2. 병원B<img src=x>', 'accessible name');
   pin().fire('click');
   eq(shown(), '-+-', 'second card');
   eq(pin().element.attrs['aria-current'], 'true', 'pin marked');
@@ -25,10 +26,20 @@ async function run() {
   const compare = () => $('list').find((n) => n.className === 'btn compare-toggle');
   await compare()[2].click();
   pin().fire('click');
+  eq(shown(), '-++', 'picked card stays visible');
+  eq(__map.pins[2].element.attrs['data-compare'], 'true', 'picked pin marked');
+  assert(__map.pins[2].element.attrs['aria-label'].includes('비교 선택됨'), 'picked pin named');
   await compare()[1].click();
   assert(!$('compare-bar').hidden, 'compare across pins');
+  __map.pins[0].fire('click');
+  eq(shown(), '+++', 'both picks and the selected one');
+  await compare()[2].click();
+  eq(shown(), '-++', 'unpicked card stays while focused');
+  eq(__map.pins[2].element.attrs['data-compare'], 'false', 'unmarked');
+  await compare()[2].click();
+  pin().fire('click');
   await $('sort-grade').click();
-  eq(shown(), '-+-', 'selection kept after sort');
+  eq(shown(), '-++', 'selection and picks kept after sort');
   assert($('list').find((n) => n.tag === 'a' && n.textContent === '전화').length === 3, 'call kept');
   assertNoCoordsLeak();
 }

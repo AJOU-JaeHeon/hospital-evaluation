@@ -40,6 +40,12 @@ function mapLink(address) {
   return link;
 }
 
+function hasPoint(row) {
+  return row.위도 != null && row.경도 != null && Number.isFinite(Number(row.위도)) && Number.isFinite(Number(row.경도));
+}
+
+const MAP_FAILED = '지도를 불러오지 못해 목록으로 보여 줍니다.';
+
 // initFind가 window.renderMap(지도)을 두면 화면 순서대로의 결과와 기준 위치를 넘긴다.
 function onResults(rows, origin) {
   if (typeof window.renderMap === 'function') window.renderMap(rows, origin);
@@ -69,13 +75,13 @@ function initFind() {
   let mapRows = [];
   let mapOrigin = null;
   let mapView = null;
-  let mapFailed = false;
+  let mapFailed = typeof createMap !== 'function'; // map.js를 못 받아도 목록은 쓴다
   let view = 'map';
   let selected = null; // 지도에서 고른 병원키
 
   const viewBtns = { map: $('view-map'), list: $('view-list') };
 
-  // 지도 보기에서는 고른 카드와, 핀이 없는 병원의 카드만 보인다. 카드 요소는 그대로라 단추의 상태가 남는다.
+  // 지도 보기에서는 고른 카드, 비교로 고른 카드, 핀이 없는 병원의 카드만 보인다. 카드 요소는 그대로라 단추의 상태가 남는다.
   function applyView() {
     const usable = !mapFailed && mapRows.some(hasPoint);
     const onMap = usable && view === 'map';
@@ -84,7 +90,9 @@ function initFind() {
     show($('map-missing'), onMap && !mapRows.every(hasPoint));
     show($('map-note'), mapFailed && mapRows.length > 0);
     for (const [key, button] of Object.entries(viewBtns)) button.setAttribute('aria-pressed', String(key === view));
-    for (const { row, node } of cards) show(node, !onMap || row.병원키 === selected || !hasPoint(row));
+    for (const { row, node } of cards) show(node, !onMap || row.병원키 === selected || picked.includes(row.병원키) || !hasPoint(row));
+    if (mapView) mapView.mark(selected, picked);
+    if (mapFailed && mapRows.length) $('map-status').textContent = MAP_FAILED;
   }
 
   function failMap() {
@@ -99,7 +107,6 @@ function initFind() {
     if (index < 0 || !cards[index]) return;
     selected = key;
     applyView();
-    mapView.mark(key);
     $('map-status').textContent = (index + 1) + '. ' + mapRows[index].병원명 + ' 선택. 지도 아래에 보입니다.';
   }
 
@@ -116,7 +123,7 @@ function initFind() {
     applyView(); // 지도 상자가 보여야 크기를 잴 수 있다
     if (mapView && view === 'map' && mapRows.some(hasPoint)) {
       try {
-        mapView.show(mapRows, mapOrigin, selected);
+        mapView.show(mapRows, mapOrigin, selected, picked);
       } catch (e) {
         failMap();
       }
@@ -276,12 +283,14 @@ function initFind() {
     clear($('compare-result'));
     show($('compare-bar'), picked.length === 2);
     paintCompare();
+    applyView();
   }
 
   function compareButton(row) {
     const button = el('button', { type: 'button', cls: 'btn compare-toggle', on: { click: () => {
       if (picked.includes(row.병원키)) picked = picked.filter(key => key !== row.병원키);
       else if (picked.length < 2) picked.push(row.병원키);
+      if (hasPoint(row)) selected = row.병원키; // 누른 카드는 계속 보인다
       updateCompare();
     } } });
     button.dataset.hospital = row.병원키;

@@ -4,16 +4,13 @@
 
 // 타일은 보는 화면의 것만 받는다. 미리 받거나 서비스 워커에 담지 않는다.
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
+const TILE_WAIT_MS = 8000; // 이때까지 타일을 하나도 못 받으면 목록으로 바꾼다
 const TILE_OPTIONS = {
-  attribution: '© OpenStreetMap',
   maxZoom: 19,
   // 바깥 서버에는 주소의 출처만 보낸다(경로와 검색 조건은 빠진다). OSM은 Referer를 요구한다.
   referrerPolicy: 'strict-origin-when-cross-origin',
 };
-
-function hasPoint(row) {
-  return row.위도 != null && row.경도 != null && Number.isFinite(Number(row.위도)) && Number.isFinite(Number(row.경도));
-}
 
 // Leaflet이 없거나 지도를 만들 수 없으면 null. show()는 좌표가 있는 행만 번호 핀으로 찍는다.
 function createMap(box, { onSelect, onFail }) {
@@ -24,10 +21,17 @@ function createMap(box, { onSelect, onFail }) {
   let dead = false;
   let loaded = false;
   let pins = new Map();
+  let timer = null;
+
+  function stopTimer() {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  }
 
   function destroy() {
     if (dead) return;
     dead = true;
+    stopTimer();
     pins = new Map();
     if (map) map.remove();
   }
@@ -36,14 +40,20 @@ function createMap(box, { onSelect, onFail }) {
   function fail() {
     if (dead || loaded) return;
     loaded = true;
+    stopTimer();
     // Leaflet이 타일 처리를 마친 뒤에 지도를 없앤다.
     Promise.resolve().then(() => { if (!dead) onFail(); });
   }
 
   try {
-    map = L.map(box);
+    // Leaflet의 출처 칸은 HTML 문자열을 쓴다. 끄고 링크를 직접 만든다.
+    map = L.map(box, { attributionControl: false });
+    const credit = el('a', { cls: 'map-credit', href: COPYRIGHT_URL, text: '© OpenStreetMap' });
+    credit.setAttribute('target', '_blank');
+    credit.setAttribute('rel', 'noopener noreferrer');
+    box.append(credit);
     const tiles = L.tileLayer(TILE_URL, TILE_OPTIONS);
-    tiles.on('tileload', () => { loaded = true; });
+    tiles.on('tileload', () => { loaded = true; stopTimer(); });
     tiles.on('tileerror', fail);
     tiles.addTo(map);
     layer = L.layerGroup().addTo(map);
@@ -52,15 +62,20 @@ function createMap(box, { onSelect, onFail }) {
     return null;
   }
 
-  function mark(key) {
-    for (const [id, pin] of pins) {
+  // 고른 핀과 비교로 고른 핀을 표시한다. 이름은 번호만이 아니라 병원명까지 읽히게 한다.
+  function mark(key, compared) {
+    for (const [id, { pin, label }] of pins) {
       const node = pin.getElement();
-      if (node) node.setAttribute('aria-current', String(id === key));
+      if (!node) continue;
+      const on = compared.includes(id);
+      node.setAttribute('aria-current', String(id === key));
+      node.setAttribute('data-compare', String(on));
+      node.setAttribute('aria-label', on ? label + ', 비교 선택됨' : label);
     }
   }
 
   // rows는 화면의 카드 순서다. 핀 번호는 카드 번호와 같다.
-  function show(rows, origin, selected) {
+  function show(rows, origin, selected, compared) {
     if (dead) return;
     layer.clearLayers();
     pins = new Map();
@@ -79,7 +94,7 @@ function createMap(box, { onSelect, onFail }) {
       // 키보드의 Enter는 click 없이 풍선만 연다.
       pin.on('click', () => onSelect(row.병원키));
       pin.on('popupopen', () => onSelect(row.병원키));
-      pins.set(row.병원키, pin);
+      pins.set(row.병원키, { pin, label });
     });
     if (origin && origin.kind === 'loc') {
       const here = [origin.lat, origin.lon];
@@ -88,8 +103,9 @@ function createMap(box, { onSelect, onFail }) {
     }
     if (points.length) map.fitBounds(points, { padding: [30, 30], maxZoom: 15, animate: false });
     // 화면 범위를 정한 뒤에 핀을 올려야 요소가 만들어진다.
-    for (const pin of pins.values()) pin.addTo(layer);
-    mark(selected);
+    for (const { pin } of pins.values()) pin.addTo(layer);
+    mark(selected, compared);
+    if (!loaded && timer === null) timer = setTimeout(fail, TILE_WAIT_MS);
   }
 
   return { show, mark, destroy };

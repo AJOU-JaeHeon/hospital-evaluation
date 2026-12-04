@@ -87,6 +87,13 @@ function assertNoCoordsLeak() {
 // 가짜 Leaflet. __LEAFLET을 둔 시나리오에만 window.L이 생긴다. 타일을 받지 않고 부른 내용만 적는다.
 var __map = { maps: 0, removed: 0, tiles: [], pins: [], dots: 0, views: [] };
 if (typeof __LEAFLET !== 'undefined') {
+  // 가짜 타이머. 시험이 __runTimers()를 부를 때만 돈다.
+  const timers = new Map();
+  let nextTimer = 1;
+  globalThis.setTimeout = (fn, ms) => { timers.set(nextTimer, { fn, ms }); return nextTimer++; };
+  globalThis.clearTimeout = (id) => { timers.delete(id); };
+  globalThis.__timerDelays = () => [...timers.values()].map((t) => t.ms);
+  globalThis.__runTimers = () => { const due = [...timers.values()]; timers.clear(); for (const t of due) t.fn(); };
   const emitter = (o = {}) => {
     o.handlers = {};
     o.on = (name, fn) => { (o.handlers[name] = o.handlers[name] || []).push(fn); return o; };
@@ -94,7 +101,7 @@ if (typeof __LEAFLET !== 'undefined') {
     return o;
   };
   window.L = {
-    map: () => { __map.maps++; const m = { fitBounds: (points) => { __map.views.push(points.length); return m; }, invalidateSize: () => m, remove: () => { __map.removed++; } }; return m; },
+    map: () => { __map.maps++; const m = { fitBounds: (points) => { if (__map.throwFit) throw new Error('fit'); __map.views.push(points.length); return m; }, invalidateSize: () => m, remove: () => { __map.removed++; } }; return m; },
     tileLayer: (url, options) => { const t = emitter({ url, options }); t.addTo = () => { __map.tiles.push(t); return t; }; return t; },
     layerGroup: () => { const g = { addTo: () => g, clearLayers: () => { __map.pins = []; __map.dots = 0; } }; return g; },
     divIcon: (options) => options,
