@@ -22,6 +22,14 @@ async function run() {
   eq(a.attrs.href, 'https://map.kakao.com/link/search/' + encodeURIComponent(ROWS[0].주소), 'address only');
   eq(a.attrs.target, '_blank', 'new window');
   eq(a.attrs.rel, 'noopener noreferrer', 'rel');
+  eq(a.textContent, '길찾기(카카오맵) ↗', 'visible external indicator');
+  eq(a.attrs['aria-label'], '길찾기(카카오맵 새 창): 병원A', 'accessible name includes the hospital');
+  const favorite = $('list').find(n => n.tag === 'button' && n.className.includes('candidate-favorite'))[0];
+  eq(favorite.attrs['aria-label'], T.favAdd + ': 병원A', 'favorite on result card');
+  await favorite.click();
+  eq(JSON.parse(__store['hospital-favorites-v1']).hospitals.join(','), 'A', 'favorite saved in this browser');
+  await favorite.click();
+  eq(JSON.parse(__store['hospital-favorites-v1']).hospitals.length, 0, 'favorite removed');
   eq($('condition').textContent, '‹ 대장암 · 내 위치 ✎', 'location condition');
   assertNoCoordsLeak();
 }

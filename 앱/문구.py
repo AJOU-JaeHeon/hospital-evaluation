@@ -33,6 +33,8 @@ MODEL_VALUE_NOTE = "원본에는 이 값이 없습니다. 등급표에서 계산
 
 # 웹 화면의 위치 안내(설계 5절 4)
 LOCATION_NOTICE = "내 위치는 검색에만 쓰고 저장하지 않습니다."
+MAP_TILE_NOTICE = "지도를 보면 지도 제공 서버(OpenStreetMap)가 보고 있는 지역을 알 수 있습니다."
+MAP_FAILED = "지도를 불러오지 못해 목록으로 보여 줍니다."
 GEMINI_DATA_NOTICE = "무료 서비스에서는 입력과 답변이 Google 제품 개선에 쓰이며 사람이 검토할 수 있습니다."
 GEMINI_EXPLAIN_NOTICE = (
     "AI 설명을 요청하면 이 기관의 공개 평가 자료와 계산 지표를 Google Gemini에 보냅니다. "

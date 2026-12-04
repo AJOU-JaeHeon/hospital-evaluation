@@ -131,8 +131,6 @@ main:has(> .home) { display: flex; flex-direction: column; }
 .hidden-layout .card > p { margin-top: .45rem; }
 .hidden-layout .card > label:first-child { margin-top: 0; }
 .directory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.tile-icon { width: 3.15rem; height: 3.15rem; display: grid; place-items: center; border-radius: .95rem; background: var(--info-bg); color: var(--accent); flex: none; }
-.tile-icon .icon { width: 1.55rem; height: 1.55rem; }
 .location-note { display: flex; gap: .35rem; align-items: center; margin-top: 1rem; }
 
 .page-intro { padding-block: 2.35rem 2rem; border-bottom: 1px solid var(--line); background: linear-gradient(110deg, var(--hero-start), var(--surface-soft)); }
@@ -142,7 +140,6 @@ main:has(> .home) { display: flex; flex-direction: column; }
 .card { padding: 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--bs-radius-6); box-shadow: var(--shadow); min-width: 0; }
 .filter-panel { position: sticky; top: 1rem; }
 .filter-panel h2 { font-size: var(--fs-title); }
-.filter-panel .filter-drawer-group + .filter-drawer-group { margin-top: 1rem; padding-top: 1rem; }
 label { display: block; margin: .7rem 0 .25rem; font-size: var(--fs-sub); font-weight: 690; color: var(--muted); }
 select, .btn, summary { font: inherit; min-height: 44px; }
 select { display: block; width: 100%; padding: .45rem .65rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; }
@@ -154,8 +151,7 @@ select { display: block; width: 100%; padding: .45rem .65rem; color: var(--text)
 .filter-panel .note { margin-top: .55rem; }
 .results-column { min-width: 0; }
 .results-heading { display: flex; align-items: center; justify-content: space-between; gap: .65rem; margin-bottom: .7rem; }
-.sort-label { display: inline-flex; gap: .3rem; align-items: center; white-space: nowrap; color: var(--accent); font-size: var(--fs-sub); font-weight: 700; }
-.sort-label .icon, .location-note .icon { width: 1rem; height: 1rem; }
+.location-note .icon { width: 1rem; height: 1rem; }
 .sort-controls { display: flex; gap: .3rem; flex-wrap: wrap; }
 .sort-controls .btn { padding-inline: .6rem; font-size: var(--fs-sub); }
 .sort-controls [aria-pressed="true"] { background: var(--info-bg); border-color: var(--accent); }
@@ -339,11 +335,9 @@ main:has(#results:not([hidden])) .find-layout { padding-top: .5rem; }
   .tabs .icon { width: 1.15rem; height: 1.15rem; }
   .directory-layout, .detail-layout, .saved-layout { padding-block: 1.25rem 1.7rem; }
   .directory-grid, .directory-layout { grid-template-columns: minmax(0, 1fr); }
-  .tile-icon { width: 2.7rem; height: 2.7rem; }
   .page-intro { padding-block: 1.35rem 1.2rem; }
   .page-intro p { font-size: var(--fs-sub); }
   .filter-panel { position: static; }
-  .criteria-fields { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: .65rem; }
   .region-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .card { padding: .9rem; }
   .results-heading { align-items: flex-start; flex-wrap: wrap; }

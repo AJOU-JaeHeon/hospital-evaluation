@@ -1,4 +1,4 @@
-"""Task 39: 웹앱 화면 다섯 개. 화면 경로는 DB를 부르지 않는다. 안내 문구는 앱/문구.py의 상수와 견준다."""
+"""웹앱 화면 여섯 개. 화면 경로는 DB를 부르지 않는다. 안내 문구는 앱/문구.py의 상수와 견준다."""
 import html
 import json
 import re
@@ -14,7 +14,7 @@ JS_FILES = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "웹" 
 JS_NAMES = ["common.js", "detail.js", "favorites.js", "find.js", "hidden.js", "home.js", "map.js", "parents.js"]
 APP_JS = "\n".join(JS_FILES.values())
 APP_CSS = (ROOT / "웹" / "static" / "app.css").read_text(encoding="utf-8")
-PAGES = ["/", "/찾기", "/병원/A", "/부모님", "/관심"]
+PAGES = ["/", "/찾기", "/병원/A", "/부모님", "/관심", "/우수병원"]
 
 
 @pytest.fixture
@@ -94,6 +94,40 @@ def test_find_page_has_picker_and_fallback(client):
     assert "가까운 순" in page
     assert esc(문구.DISCLAIMER) in page
     # 위치가 막혔을 때의 동작은 tests/test_웹_js.py(find_geo_denied 등)가 jsc로 돌려 본다
+
+
+def test_find_radius_choices(client):
+    page = body(client, "/찾기")
+    select = re.search(r'<select id="radius">(.*?)</select>', page, re.S).group(1)
+    assert re.findall(r'<option value="([^"]*)">([^<]+)</option>', select) == [
+        ("", "전체"), ("1", "1km"), ("10", "10km"), ("50", "50km"), ("100", "100km"),
+    ]
+
+
+def test_hidden_hospitals_footer_has_disclaimer(client):
+    page = body(client, "/우수병원")
+    footer = re.search(r"<footer\b.*?</footer>", page, re.S).group(0)
+    assert esc(문구.DISCLAIMER) in footer
+
+
+def test_web_has_only_in_scope_public_data_controls(client):
+    """신규 화면이나 검색·예약 입력이 생겼는지 본다. 기존 빈자리 문의 안내는 화면에 남긴다."""
+    for path in PAGES:
+        main = re.search(r"<main\b.*?</main>", body(client, path), re.S).group(0)
+        assert not re.search(r"<(?:input|img|picture|iframe|dialog)\b", main), path
+        text_controls = re.findall(r"<(?:form|textarea)\b[^>]*>", main)
+        assert len(text_controls) == (2 if path == "/" else 0), path
+        if path == "/":
+            assert 'id="ask-form"' in text_controls[0] and 'id="ask-input"' in text_controls[1]
+        assert not re.search(r"<(?:button|a)\b[^>]*>[^<]*(?:병원명 검색|가격|빈자리|리뷰|예약|광고)[^<]*</", main), path
+
+    controls = re.findall(r"el\(\s*['\"](?:form|input|textarea|img|picture|iframe|dialog)['\"][^\n]*", APP_JS)
+    assert controls == ["el('input', { type: 'checkbox' });"]
+    assert not re.search(r"\b(?:alert|confirm|prompt)\s*\(|\.showModal\s*\(", APP_JS)
+    routes = re.findall(r"(?:getJson|postJson)\(\s*['\"](/api/[^'\"]+)['\"]", APP_JS)
+    assert set(routes) <= {"/api/items", "/api/sido", "/api/sido/", "/api/sggu/", "/api/hospitals/",
+                           "/api/hidden-hospitals", "/api/near", "/api/near-sggu", "/api/ask",
+                           "/api/explain/hospital", "/api/explain/ltc"}
 
 
 def test_parents_page_has_copy_constants(client):
@@ -258,7 +292,7 @@ def test_css_hidden_attribute_always_wins():
 
 
 def test_large_text_toggle_present(client):
-    for path in PAGES + ["/우수병원"]:
+    for path in PAGES:
         header = re.search(r"<header.*?</header>", body(client, path), re.S).group(0)
         button = re.search(r'<button[^>]*id="large-text"[^>]*>큰 글씨</button>', header)
         assert button and 'aria-pressed="false"' in button.group(0) and 'type="button"' in button.group(0), path
@@ -308,7 +342,8 @@ def test_favorites_link_uses_the_tab_name(client):
 
 def test_map_attribution_present(client):
     page = body(client, "/찾기")
-    assert "지도를 보면 지도 제공 서버(OpenStreetMap)가 보고 있는 지역을 알 수 있습니다." in page
+    notice_pair = re.escape(esc(문구.LOCATION_NOTICE)) + r'</p>\s*<p class="note">' + re.escape(esc(문구.MAP_TILE_NOTICE))
+    assert re.search(notice_pair, page)
     assert "/static/vendor/leaflet/leaflet.css" in page and "/static/vendor/leaflet/leaflet.js" in page
     for name in ("leaflet.js", "leaflet.css", "LICENSE"):
         assert client.get("/static/vendor/leaflet/" + name).status_code == 200, name
@@ -317,7 +352,8 @@ def test_map_attribution_present(client):
     assert "attributionControl: false" in code
     # 주소의 조건으로 바로 결과에 들어와도 지도 옆에서 타일 서버 안내를 본다
     area = page.split('id="map-area"')[1].split('id="map-status"')[0]
-    assert "지도 제공 서버(OpenStreetMap)" in area
+    assert esc(문구.MAP_TILE_NOTICE) in area
+    assert f'<p id="map-note" class="note" hidden>{esc(문구.MAP_FAILED)}</p>' in page
     assert "referrerPolicy: 'strict-origin-when-cross-origin'" in code
 
 
@@ -389,4 +425,9 @@ def test_care_notes_present(client):
         assert parsed.ids[name] is False, name                       # 시군구 확인 실패 안내는 접지 않는다
     assert parsed.ids["supply-grid"] and parsed.ids["grade-diff"]
     assert page.index('id="homes-list"') < page.index('id="supply-sec"') < page.index('id="diff"')
-    assert "/static/vendor/leaflet/leaflet.js" in page and "지도 제공 서버(OpenStreetMap)" in page
+    assert "/static/vendor/leaflet/leaflet.js" in page
+    picker = page.split('id="pick-box"')[1].split('id="loc-msg"')[0]
+    notice_pair = re.escape(esc(문구.LOCATION_NOTICE)) + r'</p>\s*<p class="note">' + re.escape(esc(문구.MAP_TILE_NOTICE))
+    assert re.search(notice_pair, picker)
+    assert esc(문구.MAP_TILE_NOTICE) in page.split('id="hosp-map-area"')[1].split('id="map-status"')[0]
+    assert f'<p id="map-note" class="note" hidden>{esc(문구.MAP_FAILED)}</p>' in page

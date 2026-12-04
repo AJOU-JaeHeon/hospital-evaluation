@@ -343,7 +343,7 @@ function initParents() {
     show($('hosp-map-area'), usable);
     show($('map-missing'), usable && !rows.every(hasPoint));
     show($('map-note'), mapFailed && rows.length > 0);
-    if (mapFailed && rows.length) $('map-status').textContent = MAP_FAILED;
+    if (mapFailed && rows.length) $('map-status').textContent = COPY.MAP_FAILED;
     if (!usable || mapDrawn) return;
     try {
       mapView.show(rows, null, selected, []); // 지도 상자가 보인 뒤라 크기를 잴 수 있다

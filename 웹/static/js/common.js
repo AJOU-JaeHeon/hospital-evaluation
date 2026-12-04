@@ -69,15 +69,6 @@ function clear(node) {
   node.replaceChildren();
 }
 
-function setItems(select, rows) {
-  clear(select);
-  for (const row of rows) {
-    const option = el('option', { text: row.항목명 });
-    option.value = row.항목코드;
-    select.append(option);
-  }
-}
-
 function show(node, on) {
   node.hidden = !on;
 }
@@ -196,8 +187,6 @@ function mapLink(address) {
 function hasPoint(row) {
   return row.위도 != null && row.경도 != null && Number.isFinite(Number(row.위도)) && Number.isFinite(Number(row.경도));
 }
-
-const MAP_FAILED = '지도를 불러오지 못해 목록으로 보여 줍니다.';
 
 // 평가항목 묶음(병원 찾기의 전체 보기, 병원 상세의 공식 평가)
 // 묶음은 화면에서만 쓴다. 여기에 없는 항목코드는 모두 '그 밖'이다.

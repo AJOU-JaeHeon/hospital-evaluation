@@ -12,7 +12,7 @@ async function run() {
   await $('chips').find(n => n.dataset.code === '12')[0].click();
   await __nodes.locate.click(); await __ticks();
   assert(__nodes['loc-msg'].textContent.length > 0, 'message');
-  eq(__nodes['loc-msg'].className, 'msg', 'no error style');
+  eq(__nodes['loc-msg'].className, 'msg warn', 'same warning style as other location failures');
   assert(!__nodes.locate.disabled, 'button usable again');
   assert(!$('region-box').hidden, 'falls back to region picker');
 }

@@ -28,7 +28,7 @@
         <button id="pick-region" class="btn" type="button" aria-controls="region-box" aria-expanded="false">지역 고르기</button>
       </div>
       <p class="note">{{ c.LOCATION_NOTICE }}</p>
-      <p class="note">지도를 보면 지도 제공 서버(OpenStreetMap)가 보고 있는 지역을 알 수 있습니다.</p>
+      <p class="note">{{ c.MAP_TILE_NOTICE }}</p>
       <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
       <div id="region-box" hidden>
         <div class="region-fields">
@@ -76,11 +76,11 @@
       <p id="results-note" class="note" hidden></p>
       <p id="score-note" class="note" hidden>{{ c.NO_SCORE }}. 계산한 점수가 있는 병원에만 표시합니다.</p>
     </details>
-    <p id="map-note" class="note" hidden>지도를 불러오지 못해 목록으로 보여 줍니다.</p>
+    <p id="map-note" class="note" hidden>{{ c.MAP_FAILED }}</p>
     <div id="map-area" hidden>
       <div id="find-map" class="find-map" role="region" aria-label="병원 위치 지도. 모든 병원은 목록 단추로 볼 수 있습니다."></div>
       <p class="note">번호 핀을 누르면 아래에 그 병원이 나옵니다.</p>
-      <p class="note">지도를 보면 지도 제공 서버(OpenStreetMap)가 보고 있는 지역을 알 수 있습니다.</p>
+      <p class="note">{{ c.MAP_TILE_NOTICE }}</p>
       <p id="map-missing" class="note" hidden>지도에 위치가 없는 병원은 아래에 함께 보입니다.</p>
     </div>
     <p id="map-status" class="sr-only" role="status" aria-live="polite"></p>

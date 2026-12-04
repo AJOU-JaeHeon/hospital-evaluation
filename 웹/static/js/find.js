@@ -50,7 +50,7 @@ function initFind() {
     for (const [key, button] of Object.entries(viewBtns)) button.setAttribute('aria-pressed', String(key === view));
     for (const { row, node } of cards) show(node, !onMap || row.병원키 === selected || picked.includes(row.병원키) || !hasPoint(row));
     if (mapView) mapView.mark(selected, picked);
-    if (mapFailed && mapRows.length) $('map-status').textContent = MAP_FAILED;
+    if (mapFailed && mapRows.length) $('map-status').textContent = COPY.MAP_FAILED;
   }
 
   function failMap() {
@@ -287,13 +287,13 @@ function initFind() {
     if (r.필요장비_전체 > 0) facts.push(pairRow('필요 장비', r.필요장비_충족 + '/' + r.필요장비_전체));
     if (r.축소점수 != null) facts.push(pairRow('품질 점수', fmt(r.축소점수)));
     const tel = telHref(r.전화번호);
+    const call = tel ? el('a', { cls: 'btn', href: tel, text: '전화' }) : null;
+    if (call) call.setAttribute('aria-label', '전화: ' + r.병원명);
+    const way = mapLink(r.주소);
+    if (way) way.setAttribute('aria-label', '길찾기(카카오맵 새 창): ' + r.병원명);
     const favorite = candidateFavorite(r);
     favorite.className = 'actions candidate-actions result-actions';
-    favorite.prepend(...[
-      tel ? el('a', { cls: 'btn', href: tel, text: '전화' }) : null,
-      mapLink(r.주소),
-      compareButton(r),
-    ].filter(Boolean));
+    favorite.prepend(...[call, way, compareButton(r)].filter(Boolean));
     return el(
       'li',
       { cls: 'card listing' },
@@ -391,7 +391,7 @@ function initFind() {
             mode = null;
             showStep('place');
             openRegion(true);
-            setMsg($('loc-msg'), geoMessage(err));
+            setMsg($('loc-msg'), geoMessage(err), 'warn');
             setMsg($('results-msg'), '');
           }
           return;

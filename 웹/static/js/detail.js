@@ -53,7 +53,7 @@ function backHref(last) {
   return '/찾기?' + params;
 }
 
-// 찾던 항목의 평가 한 줄. 그 항목의 행이 없으면 평가 대상이 아니다.
+// 찾던 항목의 평가 한 줄. 그 항목의 공개 결과가 없으면 평가 없음으로 표시한다.
 async function showSearched(item, grades) {
   if (!item) return;
   const line = (name, text) => {
@@ -67,7 +67,7 @@ async function showSearched(item, grades) {
   }
   try {
     const found = (await getJson('/api/items')).find((r) => String(r.항목코드) === item);
-    if (found) line(found.항목명, '평가 대상 아님');
+    if (found) line(found.항목명, '평가 없음');
   } catch (_error) {
     // 항목 이름을 못 받으면 이 줄만 빠진다
   }
@@ -161,11 +161,11 @@ function initDetail() {
     const state = readFav();
     if (!state.ok) setMsg(msg, T.noStorage, 'warn');
     const label = () => {
-      btn.textContent = favHas(readFav(), 'hospitals', key) ? T.favRemove : T.favAdd;
+      btn.textContent = favHas(readFav(), 'hospital', key) ? T.favRemove : T.favAdd;
     };
     label();
     btn.addEventListener('click', () => {
-      if (toggleFav('hospitals', key, null, msg) !== null) label();
+      if (toggleFav('hospital', key, null, msg) !== null) label();
     });
   }
 }

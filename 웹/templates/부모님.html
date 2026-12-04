@@ -19,6 +19,7 @@
       </div>
       <button id="locate" class="btn primary locate-btn" type="button">{{ icon('pin') }}내 위치로 시작</button>
       <p class="note">{{ c.LOCATION_NOTICE }}</p>
+      <p class="note">{{ c.MAP_TILE_NOTICE }}</p>
     </div>
     <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
     <p id="basis" class="basis" hidden></p>
@@ -62,11 +63,11 @@
   <section id="hosp-sec" hidden>
     <h2 id="hosp-title"></h2>
     <p id="hosp-info" class="info" hidden></p>
-    <p id="map-note" class="note" hidden>지도를 불러오지 못해 목록으로 보여 줍니다.</p>
+    <p id="map-note" class="note" hidden>{{ c.MAP_FAILED }}</p>
     <div id="hosp-map-area" hidden>
       <div id="hosp-map" class="find-map" role="region" aria-label="요양병원 위치 지도. 모든 요양병원은 아래 목록에 있습니다."></div>
       <p class="note">번호 핀을 누르면 목록에서 그 병원을 표시합니다.</p>
-      <p class="note">지도를 보면 지도 제공 서버(OpenStreetMap)가 보고 있는 지역을 알 수 있습니다.</p>
+      <p class="note">{{ c.MAP_TILE_NOTICE }}</p>
       <p id="map-missing" class="note" hidden>지도에 위치가 없는 병원은 목록에만 있습니다.</p>
     </div>
     <p id="map-status" class="sr-only" role="status" aria-live="polite"></p>

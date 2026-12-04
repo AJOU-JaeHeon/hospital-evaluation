@@ -15,7 +15,7 @@ async function run() {
   await __nodes.locate.click(); await __ticks();
   const msg = __nodes['loc-msg'];
   assert(msg.textContent.length > 0, 'fallback message shown');
-  eq(msg.className, 'msg', 'calm message, not a warning/error style');
+  eq(msg.className, 'msg warn', 'same warning style as care and favorites');
   eq(__nodes.list.children.length, 0, 'no results');
   assert(!$('region-box').hidden && $('results').hidden, 'falls back to region picker');
   assert(!__log.some((e) => e.method === 'POST'), 'no POST without a position');
