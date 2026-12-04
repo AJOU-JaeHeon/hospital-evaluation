@@ -1,4 +1,4 @@
-"""app.js를 macOS jsc(JavaScriptCore 셸)로 돌리는 시험. 가짜 DOM과 가짜 fetch는 tests/js/stub.js.
+"""웹/static/js의 스크립트를 macOS jsc(JavaScriptCore 셸)로 돌리는 시험. 가짜 DOM과 가짜 fetch는 tests/js/stub.js.
 jsc가 없으면 건너뛴다. 좌표는 stub.js의 고정 가짜 값뿐이고 출력하지 않는다."""
 import json
 import re
@@ -12,7 +12,8 @@ from 앱 import 문구
 
 ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "tests" / "js"
-TEMPLATES = {"find": "찾기.html", "detail": "병원.html", "parents": "부모님.html", "favorites": "관심.html"}
+JS_DIR = ROOT / "웹" / "static" / "js"
+TEMPLATES = {"home": "home.html", "hidden": "우수병원.html", "find": "찾기.html", "detail": "병원.html", "parents": "부모님.html", "favorites": "관심.html"}
 KNOWN = ["/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
          "/System/Library/Frameworks/JavaScriptCore.framework/Resources/jsc",
          "/usr/local/bin/jsc", "/opt/homebrew/bin/jsc"]
@@ -30,6 +31,13 @@ SCENARIOS = sorted((JS / "scenarios").glob("*.js"))
 pytestmark = pytest.mark.skipif(JSC is None, reason="jsc(JavaScriptCore 셸)를 찾지 못했습니다. macOS에서만 돈다")
 
 
+def page_scripts(template: str) -> list[Path]:
+    base = (ROOT / "웹" / "templates" / "base.html").read_text(encoding="utf-8")
+    names = re.findall(r'<script src="/static/js/(\w+)\.js" defer></script>', base + template)
+    assert names[:1] == ["common"] and len(names) == 2, names
+    return [JS_DIR / f"{n}.js" for n in names]
+
+
 def build(scenario: Path) -> str:
     text = scenario.read_text(encoding="utf-8")
     page = re.search(r"^// page: (\w+)", text, re.M).group(1)
@@ -39,15 +47,31 @@ def build(scenario: Path) -> str:
            for m in re.finditer(r'<(\w+)([^>]*?)\bid="([^"]+)"[^>]*>', src)] + [("script", "copy", False)]
     copy = {k: v for k, v in vars(문구).items() if k.isupper()}
     head = f"var __IDS = {json.dumps(ids)}; var __COPY = {json.dumps(copy, ensure_ascii=False)}; var __PAGE = {json.dumps(page)};\n"
-    app = (ROOT / "웹" / "static" / "app.js").read_text(encoding="utf-8")
+    # 브라우저처럼 파일마다 따로 읽는다. 읽는 목록과 순서는 템플릿의 script 태그를 따른다
+    app = "".join(f"load({json.dumps(str(p))});\n" for p in page_scripts(src))
     tail = "\n" + run + "\nrun().then(() => print('SCENARIO-OK')).catch((e) => print('SCENARIO-FAIL ' + e.message));\n"
     return head + config + "\n" + (JS / "stub.js").read_text(encoding="utf-8") + "\n" + app + tail
 
 
-def test_app_js_compiles():
-    out = subprocess.run([JSC, "-e", f'new Function(read({json.dumps(str(ROOT / "웹/static/app.js"))})); print("ok")'],
+@pytest.mark.parametrize("path", sorted(JS_DIR.glob("*.js")), ids=lambda p: p.stem)
+def test_app_js_compiles(path):
+    out = subprocess.run([JSC, "-e", f'new Function(read({json.dumps(str(path))})); print("ok")'],
                          capture_output=True, text=True, timeout=60)
     assert out.stdout.strip() == "ok", out.stdout + out.stderr
+
+
+@pytest.mark.parametrize("template", sorted((ROOT / "웹" / "templates").glob("*.html")), ids=lambda p: p.stem)
+def test_page_scripts_load_without_other_pages(template, tmp_path):
+    """화면마다 common.js와 자기 파일만 읽는다. 다른 화면 파일의 이름을 쓰면 브라우저에서 깨진다."""
+    if template.name == "base.html":
+        return
+    own = page_scripts(template.read_text(encoding="utf-8"))[1]
+    declared = re.compile(r"^(?:async )?(?:function|const|let|class) (\w+)", re.M)
+    code = "".join(p.read_text(encoding="utf-8") for p in (JS_DIR / "common.js", own))
+    others = {name for p in JS_DIR.glob("*.js") if p not in (own, JS_DIR / "common.js")
+              for name in declared.findall(p.read_text(encoding="utf-8"))}
+    assert others
+    assert not [n for n in sorted(others) if re.search(rf"(?<![.\w]){n}\b(?!:)", code)]
 
 
 @pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda p: p.stem)

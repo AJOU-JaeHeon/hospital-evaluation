@@ -10,7 +10,9 @@ from fastapi.testclient import TestClient
 from 앱 import 문구
 
 ROOT = Path(__file__).resolve().parent.parent
-APP_JS = (ROOT / "웹" / "static" / "app.js").read_text(encoding="utf-8")
+JS_FILES = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "웹" / "static" / "js").glob("*.js"))}
+JS_NAMES = ["common.js", "detail.js", "favorites.js", "find.js", "hidden.js", "home.js", "parents.js"]
+APP_JS = "\n".join(JS_FILES.values())
 APP_CSS = (ROOT / "웹" / "static" / "app.css").read_text(encoding="utf-8")
 PAGES = ["/", "/찾기", "/병원/A", "/부모님", "/관심"]
 
@@ -147,7 +149,8 @@ def test_every_page_has_bottom_nav_with_four_tabs(client):
 
 
 def test_static_files_are_served(client):
-    assert client.get("/static/app.js").status_code == 200
+    for name in JS_NAMES:
+        assert client.get("/static/js/" + name).status_code == 200, name
     r = client.get("/static/app.css")
     assert r.status_code == 200 and "prefers-color-scheme: dark" in r.text
 
@@ -156,6 +159,14 @@ def test_percent_encoded_paths_work(client):
     assert client.get("/%EC%B0%BE%EA%B8%B0").status_code == 200
     assert client.get("/%EB%B6%80%EB%AA%A8%EB%8B%98").status_code == 200
     assert client.get("/%EA%B4%80%EC%8B%AC").status_code == 200
+
+
+def test_static_js_list_is_complete():
+    """아래 정적 시험이 읽는 파일 목록이 비거나 빠지지 않았는지 확인한다."""
+    static = ROOT / "웹" / "static"
+    assert sorted(JS_FILES) == JS_NAMES and all(JS_FILES.values())
+    found = {p.relative_to(static).as_posix() for p in static.rglob("*.js") if "vendor" not in p.parts}
+    assert found == {"sw.js"} | {"js/" + name for name in JS_NAMES}
 
 
 def test_static_js_never_uses_inner_html():

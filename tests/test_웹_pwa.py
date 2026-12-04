@@ -71,7 +71,8 @@ def test_sw_never_caches_api(tmp_path):
                             check=True, timeout=10).stdout.splitlines()
     cached = json.loads(result.pop())
     assert set(cached) == {"/static/" + name for name in [
-        "app.css", "app.js", "vendor/locale/theme.css", "directory-hero.webp",
+        "app.css", "js/common.js", "js/home.js", "js/find.js", "js/detail.js",
+        "js/parents.js", "js/favorites.js", "js/hidden.js", "vendor/locale/theme.css", "directory-hero.webp",
         "icon-192.png", "icon-512.png",
     ]}
     assert result == ["true"] + ["false"] * 6

@@ -53,7 +53,8 @@
 </div>
 </footer>
 <script type="application/json" id="copy">{{ c|tojson }}</script>
-<script src="/static/app.js" defer></script>
+<script src="/static/js/common.js" defer></script>
+{% block page_js %}{% endblock %}
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {

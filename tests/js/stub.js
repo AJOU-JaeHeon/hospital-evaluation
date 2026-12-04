@@ -1,4 +1,4 @@
-// 가짜 DOM과 가짜 fetch. jsc(JavaScriptCore 셸)에서 웹/static/app.js를 돌리기 위한 최소 구현이다.
+// 가짜 DOM과 가짜 fetch. jsc(JavaScriptCore 셸)에서 웹/static/js/의 스크립트를 돌리기 위한 최소 구현이다.
 // 좌표는 아래 고정 값만 쓰고, 출력하지 않는다. 시험은 이 값이 주소나 저장소에 없는지만 본다.
 const FAKE_LAT = 35.1;
 const FAKE_LON = 129.0;

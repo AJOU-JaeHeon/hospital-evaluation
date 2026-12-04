@@ -1,0 +1,463 @@
+/* 병원평가 웹앱의 공통 부분. 화면마다 이 파일 다음에 화면 파일 하나를 읽는다.
+   서버가 준 값은 textContent와 createElement로만 그린다.
+   관심 목록은 브라우저 저장소에만 두고 서버로 보내지 않는다. 좌표는 요청 본문에만 싣는다. */
+'use strict';
+
+/* ===== 1. 안내 문구와 고정 글자 ===== */
+// 안내 문구는 서버가 앱/문구.py에서 만들어 페이지에 실어 준다. 여기에 다시 적지 않는다.
+let COPY = {};
+try {
+  COPY = JSON.parse(document.getElementById('copy').textContent);
+} catch (e) {
+  COPY = {};
+}
+
+// 문구.py에 없는 화면 고정 글자(버튼 이름, 짧은 상태 문장)
+const T = {
+  loading: '불러오는 중입니다',
+  network: '서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+  server: '서버에서 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.',
+  invalid: '요청 값이 올바르지 않습니다',
+  notFound: '찾지 못했습니다',
+  geoDenied: '위치를 쓰지 않도록 되어 있어 지역 고르기로 넘어갑니다. 아래에서 지역을 직접 골라 주세요.',
+  geoTimeout: '위치를 확인하는 데 시간이 걸려 지역 고르기로 넘어갑니다. 아래에서 지역을 직접 골라 주세요.',
+  geoUnsupported: '이 브라우저에서는 위치를 쓸 수 없어 지역 고르기로 넘어갑니다. 아래에서 지역을 직접 골라 주세요.',
+  geoWait: '위치를 확인하는 중입니다',
+  pickSido: '시도를 고르세요',
+  pickSggu: '시군구를 고르세요',
+  noSggu: '이 시도에는 고를 수 있는 시군구가 없습니다',
+  regionFail: '지역 목록을 불러오지 못했습니다',
+  noItem: '고를 수 있는 평가항목이 없습니다',
+  noStorage: '이 브라우저에서는 관심 목록을 저장하거나 읽을 수 없습니다. 다른 기능은 그대로 쓸 수 있습니다.',
+  aiButton: 'AI 설명 보기',
+  aiWait: '설명을 만드는 중입니다',
+  aiInvented: '설명을 만들지 못했습니다(근거에 없는 숫자)',
+  aiEvidence: '이 설명의 숫자는 모두 아래 값에서 나왔습니다',
+  favAdd: '관심 목록에 담기',
+  favRemove: '관심 목록에서 빼기',
+  favAdded: '관심 목록에 담았습니다',
+  favRemoved: '관심 목록에서 뺐습니다',
+  none: '없음',
+  dash: '—',
+  noData: '자료 없음',
+};
+
+/* ===== 2. 작은 도우미 ===== */
+function $(id) {
+  return document.getElementById(id);
+}
+
+// 요소를 만든다. 글자는 textContent로만 넣는다.
+function el(tag, opts, ...kids) {
+  const node = document.createElement(tag);
+  const o = opts || {};
+  if (o.cls) node.className = o.cls;
+  if (o.text !== undefined && o.text !== null) node.textContent = String(o.text);
+  if (o.href) node.setAttribute('href', o.href);
+  if (o.type) node.setAttribute('type', o.type);
+  if (o.live) node.setAttribute('aria-live', o.live);
+  if (o.on) {
+    for (const name of Object.keys(o.on)) node.addEventListener(name, o.on[name]);
+  }
+  for (const kid of kids) {
+    if (kid) node.append(kid);
+  }
+  return node;
+}
+
+function clear(node) {
+  node.replaceChildren();
+}
+
+function setItems(select, rows) {
+  clear(select);
+  for (const row of rows) {
+    const option = el('option', { text: row.항목명 });
+    option.value = row.항목코드;
+    select.append(option);
+  }
+}
+
+function show(node, on) {
+  node.hidden = !on;
+}
+
+// "{이름}" 같은 자리를 값으로 바꾼다.
+function fill(template, values) {
+  let out = String(template);
+  for (const name of Object.keys(values)) out = out.split('{' + name + '}').join(String(values[name]));
+  return out;
+}
+
+function fmt(v, nd, unit) {
+  if (v === null || v === undefined) return T.none;
+  const digits = nd === undefined ? 2 : nd;
+  return Number(v).toLocaleString('ko-KR', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + (unit || '');
+}
+
+function gradeText(row) {
+  if (row.결과구분 === '등급' && row.등급 !== null && row.등급 !== undefined) return Math.trunc(Number(row.등급)) + '등급';
+  return row.결과구분;
+}
+
+function setMsg(node, text, kind) {
+  node.textContent = text || '';
+  node.className = 'msg' + (kind ? ' ' + kind : '');
+}
+
+function pairRow(label, value) {
+  return el('div', { cls: 'pair' }, el('dt', { text: label }), el('dd', { text: value }));
+}
+
+// 목록(li)에 넣는 이름-값 한 줄
+function kvItem(label, value) {
+  return el('li', { cls: 'kv' }, el('span', { cls: 'k', text: label }), el('span', { cls: 'v', text: value }));
+}
+
+function hospitalHref(key) {
+  return '/병원/' + encodeURIComponent(key);
+}
+
+function regionLabel(sido = '', sggu = '') {
+  return sido && sggu.startsWith(sido) ? sggu : [sido, sggu].filter(Boolean).join(' ');
+}
+
+function hiddenReason(row) {
+  return el('details', { cls: 'hidden-reason' },
+    el('summary', { text: '규모 대비 평가가 좋은 병원 · 선정 이유' }),
+    el('p', { text: '여러 공개 평가를 종합한 점수가 이 병원 규모에서 예측한 수준보다 높았습니다.' }),
+    el('dl', { cls: 'facts' },
+      pairRow('평가 종합 점수', fmt(row.축소점수)),
+      pairRow('규모로 예측한 점수', fmt(row.규모예측점수)),
+      pairRow('두 점수의 차이', fmt(row.잔차)),
+      pairRow('반영한 평가항목', fmt(row.평가항목수, 0, '개'))),
+    el('a', { href: hospitalHref(row.병원키) + '#model', text: '병원 상세에서 분석 근거 보기' }));
+}
+
+function officialRank(row) {
+  if (row.결과구분 === '양호') return 1;
+  return row.결과구분 === '등급' && row.등급 != null ? Number(row.등급) : Infinity;
+}
+
+function orderedCandidates(rows, sort) {
+  return sort === 'grade'
+    ? [...rows].sort((a, b) => officialRank(a) - officialRank(b) || a.거리_km - b.거리_km)
+    : rows;
+}
+
+function candidatePath(district, item, scope, radius) {
+  const params = new URLSearchParams({ item, scope });
+  if (radius !== null) params.set('radius', String(radius));
+  return '/api/sggu/' + encodeURIComponent(district) + '/hospitals?' + params;
+}
+
+const SEARCH_CONTEXT = 'hospital-search-context-v1';
+
+function rememberSearch(item, sido, sggu) {
+  try {
+    // 검색에 쓴 평가항목과 공개 행정구역 코드만 이 탭에 남긴다.
+    window.sessionStorage.setItem(SEARCH_CONTEXT, JSON.stringify({ item, sido, sggu }));
+  } catch (_error) {
+    // 저장소를 쓸 수 없어도 검색과 비교는 가능하다.
+  }
+}
+
+function lastSearch() {
+  try {
+    return JSON.parse(window.sessionStorage.getItem(SEARCH_CONTEXT)) || {};
+  } catch (_error) {
+    return {};
+  }
+}
+
+/* ===== 3. 서버에 묻기 ===== */
+class ApiError extends Error {}
+
+// 오류 본문에서 짧은 한국어 문장을 고른다. 422는 errors와 message를 읽는다.
+function errorMessage(status, data) {
+  const body = data && typeof data === 'object' ? data : {};
+  if (status === 422) {
+    const where = Array.isArray(body.errors)
+      ? body.errors.map((e) => (Array.isArray(e.loc) ? e.loc.join('.') : '')).filter(Boolean).join(', ')
+      : '';
+    const head = typeof body.message === 'string' ? body.message : T.invalid;
+    return where ? head + ' (' + where + ')' : head;
+  }
+  if (status === 503) {
+    if (typeof body['안내'] === 'string') return body['안내'];
+    if (typeof body.message === 'string') return body.message;
+    return T.server;
+  }
+  if (status === 404) return typeof body.detail === 'string' ? body.detail : T.notFound;
+  if (typeof body.message === 'string') return body.message;
+  return T.server + ' (' + status + ')';
+}
+
+async function request(path, options, onHeaders) {
+  let res;
+  try {
+    res = await fetch(path, options);
+  } catch (e) {
+    throw new ApiError(T.network);
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (e) {
+    data = null;
+  }
+  if (!res.ok) throw new ApiError(errorMessage(res.status, data));
+  if (onHeaders) onHeaders(res.headers);
+  return data;
+}
+
+function getJson(path) {
+  return request(path);
+}
+
+// 본문은 JSON.stringify로만 만든다. 좌표도 이 본문 안에서만 간다.
+function postJson(path, body, onHeaders) {
+  return request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, onHeaders);
+}
+
+function messageOf(e) {
+  return e instanceof ApiError ? e.message : T.server;
+}
+
+/* ===== 4. 관심 목록(브라우저 저장소만) ===== */
+const FAV_STORE = 'hospital-favorites-v1';
+
+function cleanFav(raw) {
+  const out = { hospitals: [], ltc: [] };
+  if (!raw || typeof raw !== 'object') return out;
+  if (Array.isArray(raw.hospitals)) {
+    out.hospitals = raw.hospitals.filter((k) => typeof k === 'string' && k.length > 0 && k.length <= 100);
+  }
+  if (Array.isArray(raw.ltc)) {
+    out.ltc = raw.ltc.filter((x) => x && typeof x.code === 'string' && typeof x.name === 'string' && x.code.length > 0);
+  }
+  return out;
+}
+
+// 읽지 못하면 ok가 false다. 화면은 저장 없이도 그대로 돈다.
+function readFav() {
+  try {
+    const raw = window.localStorage.getItem(FAV_STORE);
+    const fav = cleanFav(raw ? JSON.parse(raw) : null);
+    fav.ok = true;
+    return fav;
+  } catch (e) {
+    return { ok: false, hospitals: [], ltc: [] };
+  }
+}
+
+function favHas(fav, kind, id) {
+  return kind === 'ltc' ? fav.ltc.some((x) => x.code === id) : fav.hospitals.includes(id);
+}
+
+// 담기/빼기 한 번. 저장소를 못 쓰면 msg에 알리고 null, 되면 true(담음) 또는 false(뺌)를 돌려준다.
+function toggleFav(kind, id, entry, msg) {
+  const cur = readFav();
+  if (!cur.ok) {
+    setMsg(msg, T.noStorage, 'warn');
+    return null;
+  }
+  const has = favHas(cur, kind, id);
+  if (kind === 'ltc') {
+    cur.ltc = has ? cur.ltc.filter((x) => x.code !== id) : cur.ltc.concat([entry]);
+  } else {
+    cur.hospitals = has ? cur.hospitals.filter((k) => k !== id) : cur.hospitals.concat([id]);
+  }
+  if (!writeFav(cur)) {
+    setMsg(msg, T.noStorage, 'warn');
+    return null;
+  }
+  setMsg(msg, has ? T.favRemoved : T.favAdded);
+  return !has;
+}
+
+function writeFav(fav) {
+  try {
+    window.localStorage.setItem(FAV_STORE, JSON.stringify({ hospitals: fav.hospitals, ltc: fav.ltc }));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function candidateFavorite(row) {
+  const status = el('p', { cls: 'msg', live: 'polite' });
+  const button = el('button', { type: 'button', cls: 'btn candidate-favorite' });
+  button.dataset.hospital = row.병원키;
+  button.dataset.name = row.병원명;
+  const refresh = (target, saved) => {
+    target.textContent = saved ? T.favRemove : T.favAdd;
+    target.setAttribute('aria-label', target.textContent + ': ' + target.dataset.name);
+  };
+  refresh(button, favHas(readFav(), 'hospital', row.병원키));
+  button.addEventListener('click', () => {
+    const saved = toggleFav('hospital', row.병원키, null, status);
+    if (saved === null) return;
+    refresh(button, saved);
+    for (const other of document.querySelectorAll('.candidate-favorite')) {
+      if (other !== button && other.dataset.hospital === row.병원키) refresh(other, saved);
+    }
+  });
+  return el('div', { cls: 'actions candidate-actions' }, button, status);
+}
+
+/* ===== 5. 위치 ===== */
+// 좌표는 이 함수의 결과로만 돌려주고 어디에도 두지 않는다.
+function getPosition() {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator) || !window.isSecureContext) {
+      reject(new Error('unsupported'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      (err) => reject(err),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
+    );
+  });
+}
+
+function geoMessage(err) {
+  if (err && err.code === 1) return T.geoDenied;
+  if (err && err.code === 3) return T.geoTimeout;
+  return T.geoUnsupported;
+}
+
+/* ===== 6. 시도·시군구 고르기 ===== */
+function setOptions(select, pairs, placeholder) {
+  clear(select);
+  select.append(el('option', { text: placeholder }));
+  select.firstChild.value = '';
+  for (const pair of pairs) {
+    const opt = el('option', { text: pair[1] });
+    opt.value = pair[0];
+    select.append(opt);
+  }
+}
+
+// 시도를 바꾸거나 시군구 선택을 해제하면 빈 코드로 기존 결과를 지운다.
+function makeRegion(onPick) {
+  const sido = $('sido');
+  const sggu = $('sggu');
+  let revision = 0;
+  let districts = [];
+
+  async function loadSggu(sidoCode) {
+    const mine = ++revision;
+    districts = [];
+    setOptions(sggu, [], sidoCode ? T.loading : T.pickSido);
+    if (!sidoCode) {
+      return true;
+    }
+    try {
+      const rows = await getJson('/api/sido/' + encodeURIComponent(sidoCode) + '/sggu');
+      if (mine !== revision) return false;
+      districts = rows;
+      setOptions(sggu, rows.map((r) => [r.시군구코드, r.시군구명]), rows.length ? T.pickSggu : T.noSggu);
+      return true;
+    } catch (e) {
+      if (mine === revision) setOptions(sggu, [], T.regionFail);
+      return false;
+    }
+  }
+
+  const ready = (async () => {
+    try {
+      const rows = await getJson('/api/sido');
+      setOptions(sido, rows.map((r) => [r.시도코드, r.시도명]), T.pickSido);
+    } catch (e) {
+      setOptions(sido, [], T.regionFail);
+    }
+  })();
+
+  sido.addEventListener('change', () => {
+    loadSggu(sido.value);
+    onPick('');
+  });
+  sggu.addEventListener('change', () => {
+    onPick(sggu.value);
+  });
+
+  return {
+    ready,
+    selected: () => districts.find(row => row.시군구코드 === sggu.value),
+    // 위치로 찾은 시군구를 두 칸에 채운다. 목록 불러오기는 부른 쪽이 한다.
+    async choose(sidoCode, sgguCode) {
+      const before = revision;
+      await ready;
+      if (before !== revision) return false;
+      sido.value = sidoCode;
+      if (sido.value !== sidoCode) return false;
+      if (!(await loadSggu(sidoCode))) return false;
+      sggu.value = sgguCode;
+      return sggu.value === sgguCode;
+    },
+  };
+}
+
+/* ===== 7. AI 설명 그리기 ===== */
+function evidenceRows(evidence, kind) {
+  const rows = [];
+  const skip = kind === 'hospital' ? ['등급', '올린항목', '내린항목'] : ['시군구'];
+  for (const k of Object.keys(evidence)) {
+    if (!skip.includes(k)) rows.push([k, evidence[k]]);
+  }
+  if (kind === 'hospital') {
+    const grades = evidence.등급 || {};
+    for (const k of Object.keys(grades)) rows.push(['등급: ' + k, grades[k]]);
+    for (const c of evidence.올린항목 || []) rows.push(['올린항목: ' + c.항목명, c.기여]);
+    for (const c of evidence.내린항목 || []) rows.push(['내린항목: ' + c.항목명, c.기여]);
+  } else {
+    const region = evidence.시군구 || {};
+    for (const k of Object.keys(region)) rows.push(['시군구: ' + k, region[k]]);
+  }
+  return rows;
+}
+
+function showValue(v) {
+  return v === null || v === undefined ? T.none : String(v);
+}
+
+// 응답이 ok이면 문장, 아니면 걸린 숫자나 이유를 보인다. 화면 3·8과 같은 순서다.
+function renderExplain(box, r, kind) {
+  clear(box);
+  if (r.ok) {
+    for (const s of r.문장 || []) box.append(el('p', { text: s }));
+    if (kind === 'ltc') box.append(el('p', { cls: 'note', text: COPY.GRADE_DIFF_NOTE }));
+  } else if (Array.isArray(r.걸린숫자) && r.걸린숫자.length) {
+    box.append(el('p', { cls: 'msg warn', text: T.aiInvented }));
+    box.append(el('p', { text: '걸린 숫자: ' + r.걸린숫자.join(', ') }));
+  } else {
+    box.append(el('p', { cls: 'msg warn', text: r.이유 || T.server }));
+  }
+  const evidence = r.근거 && typeof r.근거 === 'object' ? r.근거 : {};
+  if (Object.keys(evidence).length) {
+    const list = el('dl', { cls: 'rows' });
+    for (const row of evidenceRows(evidence, kind)) list.append(pairRow(row[0], showValue(row[1])));
+    box.append(el('details', { cls: 'evidence' }, el('summary', { text: T.aiEvidence }), list));
+  }
+}
+
+// 버튼 하나가 설명 한 건을 맡는다. 성공한 설명은 다시 부르지 않는다.
+function wireExplain(button, box, path, body, kind) {
+  let done = false;
+  button.addEventListener('click', async () => {
+    if (done) return;
+    button.disabled = true;
+    setMsg(box, T.aiWait);
+    try {
+      const r = await postJson(path, body);
+      clear(box);
+      renderExplain(box, r, kind);
+      done = r.ok === true;
+    } catch (e) {
+      setMsg(box, messageOf(e), 'warn');
+    }
+    button.disabled = false;
+  });
+}
