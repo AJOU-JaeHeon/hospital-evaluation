@@ -11,5 +11,5 @@ async function run() {
   assert(__nodes.model.hidden, 'model hidden');
   assert(!__nodes.noscore.hidden, 'NO_SCORE section shown');
   assert(__nodes.noscore.hidden === false && !__nodes['explain-btn'].listeners.click, 'explain not wired without score');
-  eq(__nodes['grade-list'].children[0].textContent, '급성등급제외', 'grade text falls back to 결과구분');
+  eq(__nodes['grade-list'].find((n) => n.tag === 'li')[0].textContent, '급성등급제외', 'grade text falls back to 결과구분');
 }

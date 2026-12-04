@@ -3,22 +3,6 @@
 'use strict';
 
 const FREQUENT_ITEMS = ['12', '13', '14', '15', '18', '01'];
-// 묶음은 화면에서만 쓴다. 여기에 없는 항목코드는 모두 '그 밖'이다.
-const ITEM_GROUPS = [
-  ['암', ['12', '13', '14', '15']],
-  ['심뇌혈관', ['01', '06']],
-  ['호흡기', ['16', '17', '18']],
-  ['수술·중환자', ['05', '19', '20', '21']],
-];
-
-function groupItems(rows) {
-  const named = new Set(ITEM_GROUPS.flatMap(group => group[1]));
-  return ITEM_GROUPS
-    .map(([name, codes]) => [name, rows.filter(r => codes.includes(String(r.항목코드)))])
-    .concat([['그 밖', rows.filter(r => !named.has(String(r.항목코드)))]])
-    .filter(group => group[1].length);
-}
-
 // initFind가 window.renderMap(지도)을 두면 화면 순서대로의 결과와 기준 위치를 넘긴다.
 function onResults(rows, origin) {
   if (typeof window.renderMap === 'function') window.renderMap(rows, origin);

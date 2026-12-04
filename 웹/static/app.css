@@ -134,7 +134,7 @@ main:has(> .home) { display: flex; flex-direction: column; }
 .location-note { display: flex; gap: .35rem; align-items: center; margin-top: 1rem; }
 
 .page-intro { padding-block: 2.35rem 2rem; border-bottom: 1px solid var(--line); background: linear-gradient(110deg, var(--hero-start), var(--surface-soft)); }
-.page-intro h1, .detail-heading h1 { font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.2; }
+.page-intro h1 { font-size: clamp(1.8rem, 4vw, 2.75rem); line-height: 1.2; }
 .page-intro p { color: var(--muted); margin-top: .45rem; }
 .directory-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; padding-block: 1.8rem 2.7rem; }
 .card { padding: 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--bs-radius-6); box-shadow: var(--shadow); min-width: 0; }
@@ -213,18 +213,18 @@ details.evidence { margin-top: .55rem; }
 
 .detail-layout, .saved-layout { padding-block: 1.6rem 2.7rem; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: .35rem; text-decoration: none; font-weight: 700; }
-.detail-layout > .detail-hero { background: linear-gradient(120deg, var(--hero-start), var(--surface)); padding: clamp(1.1rem, 3vw, 2rem); }
-.detail-heading { display: flex; align-items: center; gap: .85rem; }
-.detail-heading > div { min-width: 0; flex: 1; }
-.detail-heading #h-sub { color: var(--accent); font-size: var(--fs-sub); font-weight: 710; margin-bottom: .25rem; }
-.detail-heading .btn { flex: none; }
-.detail-contact { display: flex; flex-wrap: wrap; gap: .25rem 1.35rem; color: var(--muted); margin-top: 1rem; }
-.detail-contact .note { width: 100%; }
-.detail-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1rem; align-items: start; margin-block: 1rem; }
+.detail-layout { max-width: 46rem; }
+.detail-head h1 { font-size: var(--fs-title); }
+.detail-eval { margin-top: .35rem; font-weight: 740; color: var(--accent); }
+.detail-links { display: contents; }
+.detail-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; margin-block: .8rem; }
+.detail-tabs button { min-height: 44px; padding: .45rem .3rem; font: inherit; font-weight: 700; line-height: 1.3; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: .7rem; cursor: pointer; }
+.detail-tabs button[aria-selected="true"] { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.detail-contact { display: grid; gap: .25rem; color: var(--muted); margin-bottom: 1rem; }
+#more ul + h2 { margin-top: 1.15rem; }
 .detail-layout .card h2, .saved-grid h2 { margin-bottom: .7rem; }
 .detail-layout .card h3 { margin-top: .65rem; }
 .detail-layout .rows { margin-top: .65rem; }
-.detail-resources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
 .explain-panel { margin-top: 1rem; background: var(--surface-soft); border: 1px solid var(--line); border-radius: .8rem; padding: .85rem; }
 .explain-panel .btn { margin-top: .65rem; }
 #explain-out p, .explain p { margin-top: .5rem; }
@@ -319,7 +319,7 @@ body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, bu
   .tabs a { min-height: calc(var(--nav-h) - 5px); flex-direction: column; gap: .22rem; padding: .25rem .05rem; font-size: var(--fs-sub); text-align: center; white-space: normal; line-height: 1.25; }
   .tabs .icon { width: 1.15rem; height: 1.15rem; }
   .home-directory, .directory-layout, .detail-layout, .saved-layout { padding-block: 1.25rem 1.7rem; }
-  .directory-grid, .directory-layout, .detail-grid, .detail-resources { grid-template-columns: minmax(0, 1fr); }
+  .directory-grid, .directory-layout { grid-template-columns: minmax(0, 1fr); }
   .tile-icon { width: 2.7rem; height: 2.7rem; }
   .page-intro { padding-block: 1.35rem 1.2rem; }
   .page-intro p { font-size: var(--fs-sub); }
@@ -331,8 +331,6 @@ body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, bu
   .discovery-grid { grid-template-columns: minmax(0, 1fr); }
   .compare-fields > :first-child { grid-column: 1 / -1; }
   .compare-fields > .btn { grid-column: 1 / -1; justify-self: start; }
-  .detail-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-  .detail-heading .btn { grid-column: 1 / -1; justify-self: start; }
   .footer-inner { flex-wrap: wrap; gap: .45rem; }
   .compare-bar { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
   body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, button, summary) { scroll-margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 9rem); }

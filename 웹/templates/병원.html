@@ -5,33 +5,35 @@
 {% block intro %}{% endblock %}
 {% block main %}
 <article id="detail" class="shell detail-layout" data-key="{{ hospital_key }}">
-  <a class="back-link" href="/찾기">‹ 병원 찾기</a>
+  <a id="back-link" class="back-link" href="/찾기">‹ 병원 찾기</a>
   <p id="status" class="msg loading" role="status">불러오는 중입니다</p>
 
-  <section id="head" class="card detail-hero" hidden>
-    <div class="detail-heading">
-      <span class="tile-icon">{{ icon('cross') }}</span>
-      <div>
-        <p id="h-sub"></p>
-        <h1 id="h-name"></h1>
-      </div>
+  <section id="head" class="card detail-head" hidden>
+    <h1 id="h-name"></h1>
+    <p id="h-sub" class="sub"></p>
+    <p id="h-eval" class="detail-eval" hidden></p>
+    <div class="actions">
+      <span id="h-actions" class="detail-links"></span>
       <button id="fav-btn" class="btn" type="button">관심 목록에 담기</button>
-    </div>
-    <div class="detail-contact">
-      <p id="h-addr"></p>
-      <p id="h-tel"></p>
-      <p id="h-counts" class="note"></p>
     </div>
     <p id="fav-msg" class="msg" role="status"></p>
   </section>
 
-  <div class="detail-grid">
+  <div id="tablist" class="detail-tabs" role="tablist" aria-label="병원 정보" hidden>
+    <button id="tab-grades" type="button" role="tab" aria-controls="panel-grades" aria-selected="true">공식 평가</button>
+    <button id="tab-analysis" type="button" role="tab" aria-controls="panel-analysis" aria-selected="false" tabindex="-1">프로젝트 분석</button>
+    <button id="tab-facility" type="button" role="tab" aria-controls="panel-facility" aria-selected="false" tabindex="-1">시설</button>
+  </div>
+
+  <div id="panel-grades" role="tabpanel" aria-labelledby="tab-grades" tabindex="0" hidden>
     <section id="grades" class="card" hidden>
       <h2>공식 평가 등급</h2>
       <p id="grades-empty" hidden>평가 대상 아님</p>
-      <ul id="grade-list" class="rows"></ul>
+      <div id="grade-list"></div>
     </section>
+  </div>
 
+  <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" tabindex="0" hidden>
     <section id="model" class="card model" hidden>
       <h2>{{ c.MODEL_VALUE_TITLE }}</h2>
       <p class="note">{{ c.MODEL_VALUE_NOTE }}</p>
@@ -55,12 +57,17 @@
     </section>
   </div>
 
-  <section id="more" class="card" hidden>
-    <div class="detail-resources">
-      <div><h2>진료과목별 전문의수</h2><ul id="dept-list" class="rows"></ul></div>
-      <div><h2>장비</h2><ul id="equip-list" class="rows"></ul></div>
-      <div><h2>간호등급</h2><ul id="nurse-list" class="rows"></ul></div>
-    </div>
-  </section>
+  <div id="panel-facility" role="tabpanel" aria-labelledby="tab-facility" tabindex="0" hidden>
+    <section id="more" class="card" hidden>
+      <div class="detail-contact">
+        <p id="h-addr"></p>
+        <p id="h-tel"></p>
+        <p id="h-counts" class="note"></p>
+      </div>
+      <h2>진료과목별 전문의수</h2><ul id="dept-list" class="rows"></ul>
+      <h2>장비</h2><ul id="equip-list" class="rows"></ul>
+      <h2>간호등급</h2><ul id="nurse-list" class="rows"></ul>
+    </section>
+  </div>
 </article>
 {% endblock %}

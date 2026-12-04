@@ -13,9 +13,68 @@ function listOrNone(listEl, rows, toText) {
   }
 }
 
+const DETAIL_TABS = ['grades', 'analysis', 'facility'];
+
+function selectTab(name, focus) {
+  for (const n of DETAIL_TABS) {
+    const tab = $('tab-' + n);
+    tab.setAttribute('aria-selected', String(n === name));
+    tab.setAttribute('tabindex', n === name ? '0' : '-1');
+    show($('panel-' + n), n === name);
+  }
+  if (focus) $('tab-' + name).focus();
+}
+
+// 좌우 화살표, Home, End로 탭을 옮긴다.
+function wireTabs() {
+  DETAIL_TABS.forEach((name, i) => {
+    const tab = $('tab-' + name);
+    tab.addEventListener('click', () => selectTab(name));
+    tab.addEventListener('keydown', (e) => {
+      const n = DETAIL_TABS.length;
+      const next = { ArrowLeft: (i + n - 1) % n, ArrowRight: (i + 1) % n, Home: 0, End: n - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      selectTab(DETAIL_TABS[next], true);
+    });
+  });
+}
+
+// 직전 검색의 결과로 돌아간다. 위치 검색은 좌표를 남기지 않으므로 장소 고르기와 안내를 보인다.
+function backHref(last) {
+  if (!last.item) return '/찾기';
+  const params = new URLSearchParams(last.sido && last.sggu
+    ? { item: last.item, sido: last.sido, sggu: last.sggu }
+    : { item: last.item, origin: 'loc' });
+  return '/찾기?' + params;
+}
+
+// 찾던 항목의 평가 한 줄. 그 항목의 행이 없으면 평가 대상이 아니다.
+async function showSearched(item, grades) {
+  if (!item) return;
+  const line = (name, text) => {
+    $('h-eval').textContent = name + ' 공식 평가: ' + text;
+    show($('h-eval'), true);
+  };
+  const row = grades.find((r) => String(r.항목코드) === item);
+  if (row) {
+    line(row.항목명, gradeText(row));
+    return;
+  }
+  try {
+    const found = (await getJson('/api/items')).find((r) => String(r.항목코드) === item);
+    if (found) line(found.항목명, '평가 대상 아님');
+  } catch (_error) {
+    // 항목 이름을 못 받으면 이 줄만 빠진다
+  }
+}
+
 function initDetail() {
   const key = $('detail').dataset.key;
   const status = $('status');
+  const last = lastSearch();
+  $('back-link').setAttribute('href', backHref(last));
+  wireTabs();
 
   getJson('/api/hospitals/' + encodeURIComponent(key))
     .then((d) => {
@@ -33,14 +92,25 @@ function initDetail() {
     $('h-counts').textContent =
       '총의사수 ' + fmt(base.총의사수, 0) + ' · 의과전문의수 ' + fmt(base.의과전문의수, 0) + ' · 총병상수 ' + fmt(base.총병상수, 0);
     document.title = base.병원명 + ' · 병원평가';
+    const tel = telHref(base.전화번호);
+    $('h-actions').append(...[
+      tel ? el('a', { cls: 'btn', href: tel, text: '전화' }) : null,
+      mapLink(base.주소),
+    ].filter(Boolean));
     show($('head'), true);
     wireFavorite();
+    show($('tablist'), true);
+    selectTab(window.location && window.location.hash === '#model' ? 'analysis' : 'grades');
 
     show($('grades'), true);
     const grades = d.평가 || [];
     show($('grades-empty'), grades.length === 0);
     clear($('grade-list'));
-    for (const r of grades) $('grade-list').append(kvItem(r.항목명, gradeText(r)));
+    for (const [name, rows] of groupItems(grades)) {
+      $('grade-list').append(el('div', { cls: 'item-group' }, el('h3', { text: name }),
+        el('ul', { cls: 'rows' }, ...rows.map((r) => kvItem(r.항목명, gradeText(r))))));
+    }
+    showSearched(String(last.item || ''), grades);
 
     const q = d.품질;
     if (q) {

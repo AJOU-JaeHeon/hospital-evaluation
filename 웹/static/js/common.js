@@ -198,6 +198,23 @@ function hasPoint(row) {
 
 const MAP_FAILED = '지도를 불러오지 못해 목록으로 보여 줍니다.';
 
+// 평가항목 묶음(병원 찾기의 전체 보기, 병원 상세의 공식 평가)
+// 묶음은 화면에서만 쓴다. 여기에 없는 항목코드는 모두 '그 밖'이다.
+const ITEM_GROUPS = [
+  ['암', ['12', '13', '14', '15']],
+  ['심뇌혈관', ['01', '06']],
+  ['호흡기', ['16', '17', '18']],
+  ['수술·중환자', ['05', '19', '20', '21']],
+];
+
+function groupItems(rows) {
+  const named = new Set(ITEM_GROUPS.flatMap(group => group[1]));
+  return ITEM_GROUPS
+    .map(([name, codes]) => [name, rows.filter(r => codes.includes(String(r.항목코드)))])
+    .concat([['그 밖', rows.filter(r => !named.has(String(r.항목코드)))]])
+    .filter(group => group[1].length);
+}
+
 /* ===== 3. 서버에 묻기 ===== */
 class ApiError extends Error {}
 
