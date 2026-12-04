@@ -1,27 +1,20 @@
-/* 홈 화면(평가항목 선택과 AI 질문). common.js의 함수를 쓴다. */
+/* 홈 화면(AI 질문). common.js의 함수를 쓴다. 대화는 화면에만 두고 어디에도 저장하지 않는다. */
 'use strict';
 
 function initHome() {
-  const select = $('home-item');
-  const items = getJson('/api/items').then(rows => {
-    if (rows.length) setItems(select, rows);
-    else setMsg($('home-search-msg'), T.noItem, 'empty');
-    return rows;
-  }).catch(error => {
-    setMsg($('home-search-msg'), messageOf(error), 'warn');
-    return [];
-  });
-  initAsk(items);
+  // 항목 목록은 AI가 읽은 검색 조건 카드에서만 쓴다. 못 받으면 AI가 고른 항목만 보인다.
+  initAsk(getJson('/api/items').catch(() => []));
 }
 
 function appendAskMessage(log, kind, ...content) {
-  log.append(el('li', { cls: 'ask-message ' + kind }, ...content));
+  const message = el('li', { cls: 'ask-message ' + kind }, ...content);
+  log.append(message);
   show(log, true);
-  log.scrollTop = log.scrollHeight;
+  if (message.scrollIntoView) message.scrollIntoView({ block: 'nearest' });
 }
 
 function askResult(rows, truncated) {
-  if (!rows.length) return [el('p', { text: '조건에 맞는 결과가 없습니다.' })];
+  if (!rows.length) return [el('p', { cls: 'msg empty', text: '조건에 맞는 결과가 없습니다.' })];
   const columns = Object.keys(rows[0]);
   const heading = el('tr', {}, ...columns.map(column => el('th', { text: column })));
   for (const cell of heading.children) cell.setAttribute('scope', 'col');
@@ -129,7 +122,7 @@ function initAsk(items) {
       const content = result.검색조건 ? askSearchResult(result.검색조건, await items) : askResult(result.rows, result.잘림);
       appendAskMessage(log, 'ask-answer', ...content);
     } catch (error) {
-      appendAskMessage(log, 'ask-error', el('p', { text: messageOf(error) }));
+      appendAskMessage(log, 'ask-error', el('p', { cls: 'msg warn', text: messageOf(error) }));
       if (!input.value) input.value = question;
     } finally {
       setMsg(status, '');

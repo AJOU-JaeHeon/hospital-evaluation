@@ -1,78 +1,41 @@
 {% extends "base.html" %}
-{% block title %}병원평가 · 병원과 요양기관 찾기{% endblock %}
+{% block title %}병원평가 · 병원과 요양원 찾기{% endblock %}
 {% block page_id %}home{% endblock %}
 {% block page_js %}<script src="/static/js/home.js" defer></script>{% endblock %}
-{% block intro %}
-<section class="search-hero directory-hero" aria-labelledby="home-title">
-  <div class="shell hero-content">
-    <div class="hero-copy">
-      <p class="source-tag">{{ icon('shield') }}심평원·건보공단 공개 평가</p>
-      <h1 id="home-title">병원과 요양기관,<br><span>이제 AI에 물어보세요</span></h1>
-      <p class="hero-lead">어느 지역에 1등급 병원이 있는지, 부모님 근처에 어떤 요양기관이 있는지 물어보세요.</p>
-      <a class="hero-discovery" href="/우수병원">규모 대비 평가가 좋은 병원 둘러보기 {{ icon('arrow') }}</a>
-    </div>
-    <section class="ask-panel" aria-labelledby="ask-title">
-      <div class="ask-heading">
-        <span class="tile-icon">{{ icon('search') }}</span>
-        <div><h2 id="ask-title">AI에게 물어보기</h2><p>공개 평가 DB를 조회해 결과를 보여드려요.</p></div>
-      </div>
-      <ol id="ask-log" class="ask-log" role="log" aria-label="질문과 검색 결과" hidden></ol>
-      <form id="ask-form" method="post" autocomplete="off">
-        <div class="ask-composer">
-          <label class="sr-only" for="ask-input">병원과 요양기관에 관한 질문</label>
-          <textarea id="ask-input" rows="2" maxlength="300" required aria-describedby="ask-privacy"
-            placeholder="지역, 질환 또는 평가 등급을 입력하세요."></textarea>
-          <button id="ask-submit" class="btn primary" type="submit" disabled>질문하기 {{ icon('arrow') }}</button>
-        </div>
-        <p id="ask-status" class="msg" role="status"></p>
-      </form>
-      <div class="ask-examples" role="group" aria-label="예시 질문">
-        {% for example in examples %}
-        <button class="ask-example" type="button">{{ example }}</button>
-        {% endfor %}
-      </div>
-      <details class="ask-disclosure">
-        <summary>질문은 Gemini에 전송됩니다. 개인정보는 입력하지 마세요.</summary>
-        <p id="ask-privacy">이름, 연락처, 진료기록, 위치 좌표는 입력하지 마세요. 질문과 공개 DB의 구조를 Gemini에 보내며, 이전 질문과 결과는 보내지 않습니다. {{ c.GEMINI_DATA_NOTICE }}</p>
-      </details>
-    </section>
-  </div>
-</section>
-{% endblock %}
+{% block intro %}{% endblock %}
 {% block main %}
-<section class="shell home-directory" aria-labelledby="directory-title">
-  <h2 id="directory-title">어떤 곳을 찾으시나요?</h2>
-  <div class="directory-grid">
-    <a class="listing directory-tile" href="/찾기">
-      <span class="tile-icon">{{ icon('cross') }}</span>
-      <div class="listing-body">
-        <h3 class="listing-title">가까운 1등급 병원 찾기</h3>
-        <p class="listing-meta">내 위치나 선택한 지역에서 가까운 병원을 확인하세요.</p>
-      </div>
-      <span class="tile-arrow">{{ icon('arrow') }}</span>
-    </a>
-    <a class="listing directory-tile care-tile" href="/부모님">
-      <span class="tile-icon">{{ icon('heart') }}</span>
-      <div class="listing-body">
-        <h3 class="listing-title">부모님 모실 곳 찾기</h3>
-        <p class="listing-meta">요양원과 요양병원을 나눠 등급·시설 정보를 살펴보세요.</p>
-      </div>
-      <span class="tile-arrow">{{ icon('arrow') }}</span>
-    </a>
-  </div>
-  <details class="card manual-item">
-    <summary>평가항목을 직접 선택하기</summary>
-    <form class="search-bar" action="/찾기" method="get" aria-label="평가항목으로 병원 찾기">
-      <div>
-        <label for="home-item">질환·평가항목</label>
-        <select id="home-item" name="item"><option value="">평가항목을 고르세요</option></select>
-      </div>
-      <button class="btn primary hero-submit" type="submit">병원 찾기 {{ icon('arrow') }}</button>
-    </form>
-    <p id="home-search-msg" class="msg" role="status"></p>
-  </details>
+<div class="shell home">
+  <h1>무엇을 찾으세요?</h1>
+  <nav class="home-choices" aria-label="찾을 곳 고르기">
+    <a class="btn primary home-choice" href="/찾기">병원 찾기</a>
+    <a class="home-sub" href="/우수병원">우수병원 둘러보기</a>
+    <a class="btn primary home-choice" href="/부모님">요양원 찾기</a>
+  </nav>
   <p class="location-note note">{{ icon('pin') }}{{ c.LOCATION_NOTICE }}</p>
-</section>
+  <section class="ask" aria-labelledby="ask-title">
+    <ol id="ask-log" class="ask-log" role="log" aria-label="질문과 검색 결과" hidden></ol>
+    <h2 id="ask-title">AI에게 물어보기</h2>
+    <div class="ask-examples" role="group" aria-label="예시 질문">
+      {% for example in examples %}
+      <button class="ask-example" type="button">{{ example }}</button>
+      {% endfor %}
+    </div>
+    <form id="ask-form" method="post" autocomplete="off">
+      <label class="sr-only" for="ask-input">병원과 요양기관에 관한 질문</label>
+      <textarea id="ask-input" rows="3" maxlength="300" required aria-describedby="ask-memory ask-privacy"
+        placeholder="지역, 질환 또는 평가 등급을 입력하세요."></textarea>
+      <div class="ask-send">
+        <p id="ask-memory" class="note">질문마다 따로 답합니다. 앞 질문은 기억하지 않습니다.</p>
+        <button id="ask-submit" class="btn primary" type="submit" disabled>질문하기</button>
+      </div>
+      <p id="ask-status" class="msg" role="status"></p>
+    </form>
+    <details class="ask-disclosure">
+      <summary>질문은 Gemini에 전송됩니다. 개인정보는 입력하지 마세요.</summary>
+      <p id="ask-privacy">이름, 연락처, 진료기록, 위치 좌표는 입력하지 마세요. 질문과 공개 DB의 구조를 Gemini에 보내며, 이전 질문과 결과는 보내지 않습니다. {{ c.GEMINI_DATA_NOTICE }}</p>
+    </details>
+  </section>
+</div>
 {% endblock %}
 {% block foot %}
 <p class="note">{{ c.DISCLAIMER }}</p>

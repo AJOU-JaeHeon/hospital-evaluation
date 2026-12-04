@@ -46,13 +46,41 @@ def test_home_has_location_notice_and_two_links(client):
     page = body(client, "/")
     assert esc(문구.LOCATION_NOTICE) in page
     assert 'href="/찾기"' in page and 'href="/부모님"' in page
-    assert "가까운 1등급 병원 찾기" in page and "부모님 모실 곳 찾기" in page
-    assert esc(문구.DISCLAIMER) in page
+    assert 문구.DISCLAIMER in html.unescape(page) and 문구.SOURCE_NOTICE in html.unescape(page)
 
 
-def test_home_search_passes_an_item_to_the_finder(client):
-    home = body(client, "/")
-    assert 'action="/찾기" method="get"' in home and 'name="item"' in home
+def test_home_order(client):
+    main = re.search(r"<main.*?</main>", body(client, "/"), re.S).group(0)
+    marks = [">무엇을 찾으세요?</h1>", ">병원 찾기</a>", 'href="/우수병원"', ">요양원 찾기</a>",
+             'id="ask-log"', 'id="ask-input"']
+    spots = [main.find(m) for m in marks]
+    assert -1 not in spots and spots == sorted(spots), list(zip(marks, spots))
+    box = re.search(r"<textarea[^>]*>", main).group(0)
+    assert 'rows="3"' in box and 'maxlength="300"' in box
+    assert main.count('class="ask-example"') >= 2
+
+
+def test_home_has_memory_note_and_gemini_notice(client):
+    page = body(client, "/")
+    assert "질문마다 따로 답합니다. 앞 질문은 기억하지 않습니다." in page
+    assert "질문은 Gemini에 전송됩니다. 개인정보는 입력하지 마세요." in page
+    assert "이름, 연락처, 진료기록, 위치 좌표는 입력하지 마세요." in page
+    assert esc(문구.GEMINI_DATA_NOTICE) in page
+
+
+def test_home_has_no_manual_item_form(client):
+    page = body(client, "/")
+    assert 'action="/찾기"' not in page and "<select" not in page and 'name="item"' not in page
+    assert "평가항목을 직접 선택" not in page
+
+
+def test_care_tab_is_renamed(client):
+    for path in PAGES:
+        nav = re.search(r"<nav[^>]*>(.*?)</nav>", body(client, path), re.S).group(1)
+        assert "요양원 찾기" in nav and "요양기관 찾기" not in nav, path
+
+
+def test_finder_takes_item_from_address(client):
     assert 'data-item="16"' in body(client, "/찾기?item=16")
     assert 'data-item="&#34;&gt;&lt;b&gt;"' in body(client, "/찾기?item=%22%3E%3Cb%3E")
 
