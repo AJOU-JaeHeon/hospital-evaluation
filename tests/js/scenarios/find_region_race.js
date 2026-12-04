@@ -14,6 +14,7 @@ async function run() {
   await __ticks();
   let deny;
   navigator.geolocation.getCurrentPosition = (ok, err) => { deny = err; };
+  await $('chips').find(n => n.dataset.code === '12')[0].click();
   const locating = __nodes.locate.click();
   __nodes.sido.value = '11'; await __nodes.sido.change();
   __nodes.sido.value = '26'; await __nodes.sido.change(); await __ticks();
@@ -21,6 +22,8 @@ async function run() {
   assert(__nodes.sggu.children.some(o => o.value === '260'), 'slow old response ignored');
   __nodes.sggu.value = '260'; await __nodes.sggu.change(); await __ticks();
   deny({code: 1}); await locating;
-  __nodes.item.value = '13'; await __nodes.item.change(); await __ticks();
+  await $('condition').click();
+  await $('chips').find(n => n.dataset.code === '13')[0].click();
+  await $('region-go').click(); await __ticks();
   assert(__log.some(e => e.path === '/api/sggu/260/hospitals?item=13&scope=top'), 'new item used after late denial');
 }

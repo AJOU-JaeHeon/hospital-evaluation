@@ -16,6 +16,7 @@ async function __routes(path) {
 async function run() {
   await __ticks();
   $('grade-scope').value = 'all';
+  await $('chips').find(n => n.dataset.code === '13')[0].click();
   $('sido').value = '23';
   await $('sido').change();
   await __ticks();

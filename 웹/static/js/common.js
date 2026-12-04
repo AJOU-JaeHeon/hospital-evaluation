@@ -463,7 +463,46 @@ function wireExplain(button, box, path, body, kind) {
   });
 }
 
-/* ===== 8. 큰 글씨(모든 화면) ===== */
+/* ===== 8. 병원 두 곳 비교(관심 목록, 병원 찾기) ===== */
+function compareSummary(details, assessments, distances, itemName) {
+  const names = details.map(d => d.기본.병원명);
+  const grades = assessments.map(row => row && gradeText(row));
+  const facts = [];
+  if (itemName && grades.every(Boolean)) {
+    facts.push(grades[0] === grades[1]
+      ? '두 병원 모두 ' + itemName + ' 공식 평가 결과가 ' + grades[0] + '입니다.'
+      : itemName + ' 공식 평가 결과는 ' + names[0] + ' ' + grades[0] + ', ' + names[1] + ' ' + grades[1] + '입니다.');
+  }
+  if (distances.every(km => km !== null)) {
+    const rounded = distances.map(km => Number(km.toFixed(1)));
+    facts.push(rounded[0] === rounded[1] ? '표시 단위에서 두 병원의 직선거리가 같습니다.'
+      : '선택한 위치에서는 ' + names[rounded[0] < rounded[1] ? 0 : 1] + '이(가) 더 가깝습니다.');
+  }
+  return facts.join(' ') || '확인할 수 있는 항목을 아래 표에 표시했습니다.';
+}
+
+// details는 /api/hospitals/{키} 응답 두 개, distances는 km 또는 null이다.
+// missingDistance는 거리가 없을 때 표에 적는 글자다.
+function renderCompare(box, details, assessments, distances, itemName, missingDistance = T.noData) {
+  const rows = [
+    [itemName ? itemName + ' 공식 평가' : '공식 평가', ...assessments.map(row => itemName ? ((row && gradeText(row)) || T.noData) : '항목 선택 필요')],
+    ['직선거리', ...distances.map(km => km === null ? missingDistance : fmt(km, 1, 'km'))],
+    ['병원 종류', ...details.map(d => d.기본.종별명 || T.noData)],
+    ['주소', ...details.map(d => d.기본.주소 || T.noData)],
+  ];
+  const head = el('tr', {}, el('th', { text: '비교 항목' }),
+    ...details.map(d => el('th', {}, el('a', { href: hospitalHref(d.기본.병원키), text: d.기본.병원명 }))));
+  for (const th of head.children) th.setAttribute('scope', 'col');
+  const body = el('tbody', {}, ...rows.map(([label, ...values]) => {
+    const heading = el('th', { text: label });
+    heading.setAttribute('scope', 'row');
+    return el('tr', {}, heading, ...values.map(text => el('td', { text })));
+  }));
+  box.replaceChildren(el('p', { cls: 'info compare-summary', text: compareSummary(details, assessments, distances, itemName) }),
+    el('table', { cls: 'compare-table' }, el('thead', {}, head), body));
+}
+
+/* ===== 9. 큰 글씨(모든 화면) ===== */
 const LARGE_STORE = '큰글씨';
 
 // 저장소를 못 쓰면 이 화면에서만 켜고 끈다.

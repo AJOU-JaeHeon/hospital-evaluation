@@ -3,59 +3,77 @@
 {% block page_id %}find{% endblock %}
 {% block page_js %}<script src="/static/js/find.js" defer></script>{% endblock %}
 {% block heading %}질환별 병원 찾기{% endblock %}
-{% block intro_note %}<p>한 지역의 병원을 거리와 공식 평가로 살펴보세요. <a href="/우수병원">규모 대비 평가가 좋은 병원 둘러보기</a></p>{% endblock %}
+{% block intro_note %}<p><a href="/우수병원">규모 대비 평가가 좋은 병원 둘러보기</a></p>{% endblock %}
 {% block main %}
-<div class="shell directory-layout">
-  <aside class="card filter-panel" aria-labelledby="filter-title"
-         data-sido="{{ sido }}" data-sggu="{{ sggu }}" data-sort="{{ sort }}" data-radius="{{ radius }}" data-origin="{{ origin }}" id="find-filters">
-    <h2 id="filter-title">검색 조건</h2>
-    <div class="filter-drawer-group">
-      <div class="criteria-fields">
-        <div>
-          <label for="item">질환·평가항목</label>
-          <select id="item" data-item="{{ item }}"><option value="">불러오는 중</option></select>
-        </div>
-        <div>
-          <label for="radius">검색 반경</label>
-          <select id="radius">
-            <option value="">전체</option>
-            <option value="1">1km</option>
-            <option value="10">10km</option>
-            <option value="50">50km</option>
-            <option value="100">100km</option>
-          </select>
-        </div>
-      </div>
-      <label for="grade-scope">평가 범위</label>
-      <select id="grade-scope" data-scope="{{ scope }}">
-        <option value="top">1등급 또는 천식 양호</option>
-        <option value="all">모든 공개 평가 결과</option>
-      </select>
-      <p id="asthma-note" class="note" hidden>천식은 양호 병원을 1등급 병원으로 보여 줍니다.</p>
+<div class="shell find-layout" id="find-filters"
+     data-item="{{ item }}" data-sido="{{ sido }}" data-sggu="{{ sggu }}" data-scope="{{ scope }}" data-sort="{{ sort }}" data-radius="{{ radius }}" data-origin="{{ origin }}">
+  <section id="choose" class="card">
+    <div id="step-item">
+      <h2>어떤 진료를 찾으세요?</h2>
+      <p id="item-msg" class="msg" role="status" aria-live="polite"></p>
+      <div id="chips" class="chip-row" role="group" aria-label="자주 찾는 항목"></div>
+      <details class="all-items">
+        <summary>전체 보기</summary>
+        <div id="all-items"></div>
+      </details>
     </div>
-    <div class="filter-drawer-group">
-      <h3>지역을 직접 고르기</h3>
-      <div class="region-fields">
-        <div><label for="sido">시도</label><select id="sido"><option value="">불러오는 중</option></select></div>
-        <div><label for="sggu">시군구</label><select id="sggu"><option value="">시도를 먼저 고르세요</option></select></div>
+    <div id="step-place" hidden>
+      <button id="change-item" class="btn condition-line" type="button"></button>
+      <h2>어디에서 찾을까요?</h2>
+      <div class="place-choices">
+        <button id="locate" class="btn primary" type="button">{{ icon('pin') }}내 위치로</button>
+        <button id="pick-region" class="btn" type="button" aria-controls="region-box" aria-expanded="false">지역 고르기</button>
       </div>
-      <button id="locate" class="btn primary locate-btn" type="button">{{ icon('pin') }}내 위치로 찾기</button>
       <p class="note">{{ c.LOCATION_NOTICE }}</p>
       <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
-    </div>
-  </aside>
-  <section id="results" class="results-column" aria-labelledby="results-title">
-    <div class="results-heading">
-      <h2 id="results-title">병원 검색 결과</h2>
-      <div id="sort-controls" class="sort-controls" role="group" aria-label="후보 정렬" hidden>
-        <button id="sort-distance" class="btn" type="button" aria-pressed="true" title="가까운 순">거리 우선</button>
-        <button id="sort-grade" class="btn" type="button" aria-pressed="false">평가 우선</button>
+      <div id="region-box" hidden>
+        <div class="region-fields">
+          <div><label for="sido">시도</label><select id="sido"><option value="">불러오는 중</option></select></div>
+          <div><label for="sggu">시군구</label><select id="sggu"><option value="">시도를 먼저 고르세요</option></select></div>
+        </div>
+        <button id="region-go" class="btn region-go" type="button">이 지역에서 보기</button>
       </div>
     </div>
-    <p id="results-msg" class="msg" role="status" aria-live="polite">시도와 시군구를 고르거나 내 위치로 검색하세요.</p>
-    <p id="results-note" class="note" hidden></p>
-    <p id="score-note" class="note" hidden>{{ c.NO_SCORE }}. 계산한 점수가 있는 병원에만 표시합니다.</p>
+  </section>
+  <section id="results" class="results-column" aria-labelledby="results-title" hidden>
+    <h2 id="results-title" class="sr-only">병원 검색 결과</h2>
+    <button id="condition" class="btn condition-line" type="button" title="조건 다시 고르기"></button>
+    <div class="results-toolbar">
+      <div id="sort-controls" class="sort-controls" role="group" aria-label="후보 정렬" hidden>
+        <button id="sort-distance" class="btn" type="button" aria-pressed="true" title="가까운 순">거리순</button>
+        <button id="sort-grade" class="btn" type="button" aria-pressed="false">평가순</button>
+      </div>
+      <details class="filter-box">
+        <summary>필터</summary>
+        <label for="radius">검색 반경</label>
+        <select id="radius">
+          <option value="">전체</option>
+          <option value="1">1km</option>
+          <option value="10">10km</option>
+          <option value="50">50km</option>
+          <option value="100">100km</option>
+        </select>
+        <label for="grade-scope">평가 범위</label>
+        <select id="grade-scope">
+          <option value="top">1등급 또는 천식 양호</option>
+          <option value="all">모든 공개 평가 결과</option>
+        </select>
+      </details>
+    </div>
+    <p id="asthma-note" class="note" hidden>천식은 양호 병원을 1등급 병원으로 보여 줍니다.</p>
+    <p id="far-msg" class="msg" role="status" aria-live="polite"></p>
+    <p id="results-msg" class="msg" role="status" aria-live="polite"></p>
+    <details id="basis-box" class="basis-box" hidden>
+      <summary>기준 보기</summary>
+      <p id="results-note" class="note" hidden></p>
+      <p id="score-note" class="note" hidden>{{ c.NO_SCORE }}. 계산한 점수가 있는 병원에만 표시합니다.</p>
+    </details>
     <ul id="list" class="cards"></ul>
+    <div id="compare-result" class="compare-result" aria-live="polite"></div>
+    <div id="compare-bar" class="compare-bar" hidden>
+      <span>두 곳을 골랐습니다</span>
+      <button id="compare-open" class="btn primary" type="button">비교하기</button>
+    </div>
   </section>
 </div>
 {% endblock %}

@@ -11,7 +11,7 @@ async function run() {
   await __ticks();
   const btn = __nodes['large-text'];
   const root = document.documentElement;
-  eq(__nodes.item.children.length, 1, 'items loaded');
+  eq(__nodes.chips.children.length, 1, 'items loaded');
   eq(__nodes.sido.children.length, 2, 'regions loaded');
   eq(btn.attrs['aria-pressed'], 'false', 'off at load');
   eq(root.dataset.large, undefined, 'no attribute at load');

@@ -11,6 +11,7 @@ async function run() {
   await __ticks();
   const base = { 병원키: 'K', 병원명: '시험 요양병원', 종별명: '요양병원', 주소: '시험 주소', 거리_km: 3.2 };
   rows = [{ ...base, 필요과목_전체: 0, 필요장비_전체: 0, 축소점수: null }];
+  await $('all-items').find(n => n.tag === 'button' && n.dataset.code === '10')[0].click();
   await __nodes.locate.click();
   const list = __nodes.list;
   assert(list.textContent.includes('공식 평가 1등급'), 'actual evaluation is visible');

@@ -11,20 +11,21 @@ var __routes = (p) => {
 //--run
 async function run() {
   await __ticks();
+  await $('chips').find(n => n.dataset.code === '12')[0].click();
   await __nodes.locate.click();
-  eq(__nodes['loc-msg'].textContent, __COPY.LOCATION_FAR.replace('{거리}', '50.0'), 'threshold included');
+  eq(__nodes['far-msg'].textContent, __COPY.LOCATION_FAR.replace('{거리}', '50.0'), 'threshold included');
   eq(__nodes['results-msg'].textContent, __COPY.NO_RESULT, 'empty result preserved');
 
   rows = [{ 병원키: 'A', 병원명: '시험 병원', 거리_km: 60 }];
   nearest = 49.99;
   await __nodes.locate.click();
-  eq(__nodes['loc-msg'].textContent, '', 'nearest hospital can be closer than qualifying hospital');
+  eq(__nodes['far-msg'].textContent, '', 'nearest hospital can be closer than qualifying hospital');
 
   nearest = null;
   rows[0].거리_km = 10;
   await __nodes.locate.click();
   eq(__nodes.list.children.length, 1, 'no header needed for nearby results');
-  eq(__nodes['loc-msg'].textContent, '', 'old message cleared');
+  eq(__nodes['far-msg'].textContent, '', 'old message cleared');
   eq(__log.filter(e => e.method === 'POST').map(e => e.path).join(','), '/api/near,/api/near,/api/near', 'one coordinate request per click');
   assertNoCoordsLeak();
 }

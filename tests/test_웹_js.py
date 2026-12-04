@@ -88,3 +88,32 @@ def test_scenarios_cover_required_cases():
     names = {p.stem for p in SCENARIOS}
     assert {"find_geo_denied", "detail_storage_throws", "favorites_corrupt_json", "favorites_wrong_type",
             "detail_503", "find_422", "find_empty_list", "shell_storage_throws"} <= names
+
+
+def test_item_groups_cover_all_codes(tmp_path):
+    """전체 보기 묶음에 모든 항목코드가 한 번씩 들어간다. 묶음에 없는 코드(앞으로 생기는 코드 포함)는 그 밖이다."""
+    codes = [f"{n:02d}" for n in range(1, 25)] + ["99"]
+    scenario = tmp_path / "groups_source.js"
+    scenario.write_text(f"""// page: find
+var CODES = {json.dumps(codes)};
+var __routes = p => p === '/api/items' ? [200, CODES.map(c => ({{ 항목코드: c, 항목명: 'n' + c }}))] : [200, []];
+//--run
+async function run() {{
+  await __ticks();
+  const groups = {{}};
+  for (const g of $('all-items').find(n => n.className === 'item-group')) {{
+    groups[g.children[0].textContent] = g.find(n => n.tag === 'button').map(b => b.dataset.code).join(',');
+  }}
+  eq(JSON.stringify(Object.keys(groups)), JSON.stringify(['암', '심뇌혈관', '호흡기', '수술·중환자', '그 밖']), 'groups');
+  eq(groups['암'], '12,13,14,15', 'cancer');
+  eq(groups['심뇌혈관'], '01,06', 'heart');
+  eq(groups['호흡기'], '16,17,18', 'lung');
+  eq(groups['수술·중환자'], '05,19,20,21', 'surgery');
+  eq(Object.values(groups).join(',').split(',').sort().join(','), CODES.join(','), 'every code once');
+  eq($('chips').find(n => n.tag === 'button').map(b => b.dataset.code).join(','), '12,13,14,15,18,01', 'chips');
+}}
+""", encoding="utf-8")
+    script = tmp_path / "groups.js"
+    script.write_text(build(scenario), encoding="utf-8")
+    out = subprocess.run([JSC, str(script)], capture_output=True, text=True, timeout=60)
+    assert "SCENARIO-OK" in out.stdout, out.stdout + out.stderr

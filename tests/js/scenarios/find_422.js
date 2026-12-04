@@ -9,6 +9,7 @@ var __routes = (p) => {
 //--run
 async function run() {
   await __ticks();
+  await $('chips').find(n => n.dataset.code === '12')[0].click();
   await __nodes.locate.click(); await __ticks();
   const msg = __nodes['results-msg'];
   assert(msg.textContent.indexOf('요청 값이 올바르지 않습니다') === 0, 'message from body');

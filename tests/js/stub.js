@@ -11,7 +11,7 @@ class N {
   get value() { if (this.tag === 'select') { const o = this.children.filter((c) => c.tag === 'option'); return o.some((c) => c.value === this._v) ? this._v : (o[0] ? o[0].value : ''); } return this._v; }
   set value(v) { this._v = String(v); }
   append(...k) { for (let x of k) { if (typeof x === 'string') { const t = new N('#text'); t._text = x; x = t; } x.parent = this; this.children.push(x); } }
-  prepend(n) { n.parent = this; this.children.unshift(n); }
+  prepend(...k) { for (const n of k) n.parent = this; this.children.unshift(...k); }
   replaceChildren(...k) { this.children = []; this._text = ''; this.append(...k); }
   setAttribute(k, v) { this.attrs[k] = v; }
   addEventListener(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); }

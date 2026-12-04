@@ -10,9 +10,11 @@ var __routes = (p) => {
 //--run
 async function run() {
   await __ticks();
+  await $('chips').find(n => n.dataset.code === '12')[0].click();
   __nodes.sido._v = '11'; await __nodes.sido.change(); await __ticks();
   __nodes.sggu._v = '110'; await __nodes.sggu.change(); await __ticks();
   eq(__nodes['results-msg'].textContent, __COPY.NO_RESULT, 'NO_RESULT');
   eq(__nodes.list.children.length, 0, 'empty list');
   assert(__nodes['results-note'].hidden && __nodes['score-note'].hidden, 'notes hidden when empty');
+  assert($('basis-box').hidden && !$('results').hidden, 'empty result view');
 }

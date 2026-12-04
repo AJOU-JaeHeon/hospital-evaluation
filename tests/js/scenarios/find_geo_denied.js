@@ -11,11 +11,13 @@ var __routes = (p) => {
 //--run
 async function run() {
   await __ticks();
+  await $('chips').find(n => n.dataset.code === '12')[0].click();
   await __nodes.locate.click(); await __ticks();
   const msg = __nodes['loc-msg'];
   assert(msg.textContent.length > 0, 'fallback message shown');
   eq(msg.className, 'msg', 'calm message, not a warning/error style');
   eq(__nodes.list.children.length, 0, 'no results');
+  assert(!$('region-box').hidden && $('results').hidden, 'falls back to region picker');
   assert(!__log.some((e) => e.method === 'POST'), 'no POST without a position');
   assert(!__nodes.sido.hidden && !__nodes.sggu.hidden, 'selectors stay available');
   __nodes.sido._v = '11'; await __nodes.sido.change(); await __ticks();

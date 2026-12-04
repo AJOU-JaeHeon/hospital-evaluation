@@ -87,7 +87,7 @@ def test_finder_takes_item_from_address(client):
 
 def test_find_page_has_picker_and_fallback(client):
     page = body(client, "/찾기")
-    for el in ('id="sido"', 'id="sggu"', 'id="item"', 'id="radius"', 'id="locate"', 'id="loc-msg"'):
+    for el in ('id="sido"', 'id="sggu"', 'id="chips"', 'id="all-items"', 'id="radius"', 'id="locate"', 'id="loc-msg"'):
         assert el in page, el
     assert 'aria-live="polite"' in page            # 위치 실패 안내가 읽히는 자리
     assert esc(문구.LOCATION_NOTICE) in page       # 허용 창 전에 보인다
