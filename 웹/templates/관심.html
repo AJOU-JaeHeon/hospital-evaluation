@@ -22,10 +22,17 @@
     </div>
     <div id="compare-result" hidden></div>
   </section>
-  <div class="directory-grid saved-grid">
+  <div id="fav-empty" class="msg empty empty-all" hidden>
+    <p>담은 병원과 요양원이 없습니다.</p>
+    <div class="actions">
+      <a class="btn primary" href="/찾기">병원 찾기</a>
+      <a class="btn" href="/부모님">요양원 찾기</a>
+    </div>
+  </div>
+  <div id="fav-groups" class="directory-grid saved-grid">
     <section class="card">
       <h2>{{ icon('cross') }}관심 병원</h2>
-      <div id="fav-hospitals-empty" class="info empty-favorites" hidden>
+      <div id="fav-hospitals-empty" class="msg empty empty-favorites" hidden>
         <p>담은 병원이 없습니다.</p>
         <a href="/찾기">병원 찾기 {{ icon('arrow') }}</a>
       </div>
@@ -35,7 +42,7 @@
     <section class="card">
       <h2>{{ icon('heart') }}관심 요양원</h2>
       <p class="note">요양원 이름은 담을 때 이 브라우저에 함께 저장한 이름입니다.</p>
-      <div id="fav-ltc-empty" class="info empty-favorites" hidden>
+      <div id="fav-ltc-empty" class="msg empty empty-favorites" hidden>
         <p>담은 요양원이 없습니다.</p>
         <a href="/부모님">요양원 찾기 {{ icon('arrow') }}</a>
       </div>

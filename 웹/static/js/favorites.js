@@ -16,16 +16,21 @@ function initFavorites() {
     if (!writeFav(next)) setMsg(msg, T.noStorage, 'warn');
   }
 
-  function toggleEmpty(listEl, emptyEl) {
-    show(emptyEl, listEl.children.length === 0);
-  }
-
   const hospList = $('fav-hospitals');
   const ltcList = $('fav-ltc');
+
+  // 둘 다 비면 상자 하나만 보인다. 하나라도 있으면 두 묶음을 보인다
+  function toggleEmpty(listEl, emptyEl) {
+    show(emptyEl, listEl.children.length === 0);
+    const none = hospList.children.length === 0 && ltcList.children.length === 0;
+    show($('fav-empty'), none);
+    show($('fav-groups'), !none);
+  }
+
   const compare = initCompare(new Set(fav.hospitals).size >= 2);
 
   for (const key of new Set(fav.hospitals)) {
-    const nameBox = el('span', { cls: 'name', text: T.loading });
+    const nameBox = el('p', { cls: 'msg loading', text: T.loading });
     const item = el('li', { cls: 'card' });
     const remove = removeButton(() => {
       const cur = readFav();
@@ -49,7 +54,7 @@ function initFavorites() {
         if (item.parentNode === hospList) compare.add(key, d, item);
       })
       .catch((e) => {
-        nameBox.textContent = messageOf(e);
+        setMsg(nameBox, messageOf(e), 'warn');
       });
   }
   toggleEmpty(hospList, $('fav-hospitals-empty'));

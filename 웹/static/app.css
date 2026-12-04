@@ -127,7 +127,9 @@ main:has(> .home) { display: flex; flex-direction: column; }
 .ask-preview { margin-block: .65rem; }
 .ask-candidate { border-top: 1px solid var(--line); padding-block: .35rem; }
 .ask-candidate a.name { display: inline-flex; align-items: center; }
-.home-directory { padding-block: 2.25rem 2.4rem; }
+.hidden-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; max-width: 46rem; padding-block: 1rem 1.7rem; }
+.hidden-layout .card > p { margin-top: .45rem; }
+.hidden-layout .card > label:first-child { margin-top: 0; }
 .directory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .tile-icon { width: 3.15rem; height: 3.15rem; display: grid; place-items: center; border-radius: .95rem; background: var(--info-bg); color: var(--accent); flex: none; }
 .tile-icon .icon { width: 1.55rem; height: 1.55rem; }
@@ -164,10 +166,6 @@ select { display: block; width: 100%; padding: .45rem .65rem; color: var(--text)
 .hidden-reason .facts { margin-bottom: .45rem; }
 .candidate-actions { align-items: center; }
 .candidate-actions .msg { font-size: var(--fs-sub); }
-.discovery-intro p { margin-top: .45rem; }
-.hidden-toolbar { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; margin-block: .55rem .9rem; }
-.hidden-toolbar > div { min-width: min(100%, 12rem); }
-.discovery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .results-column > section + section, .results-column > details.card { margin-top: 1.15rem; }
 .results-column > section > h2 { margin-bottom: .65rem; }
 .results-column .note { margin-top: .6rem; }
@@ -230,7 +228,8 @@ details.evidence { margin-top: .55rem; }
 #explain-out p, .explain p { margin-top: .5rem; }
 .saved-grid h2, .empty-favorites a { display: flex; align-items: center; gap: .45rem; }
 .saved-grid h2 .icon { color: var(--accent); }
-.empty-favorites { margin-top: .65rem; padding: 1rem; }
+.msg.empty.empty-favorites { margin-top: .65rem; padding: 1rem; }
+.msg.empty.empty-all { padding: 1.25rem; }
 .empty-favorites a { min-height: 44px; font-weight: 680; }
 .saved-grid li.card { box-shadow: none; }
 .compare-panel { margin-bottom: 1rem; }
@@ -308,7 +307,7 @@ body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, bu
 @media (max-width: 1000px) {
   #list, #homes-list, #hosp-list { grid-template-columns: 1fr; }
   .directory-layout { grid-template-columns: 250px minmax(0, 1fr); }
-  .discovery-grid, .compare-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compare-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 740px) {
@@ -318,7 +317,7 @@ body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, bu
   .tabs { position: fixed; inset: auto 0 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .1rem; padding: .22rem .32rem env(safe-area-inset-bottom, 0px); }
   .tabs a { min-height: calc(var(--nav-h) - 5px); flex-direction: column; gap: .22rem; padding: .25rem .05rem; font-size: var(--fs-sub); text-align: center; white-space: normal; line-height: 1.25; }
   .tabs .icon { width: 1.15rem; height: 1.15rem; }
-  .home-directory, .directory-layout, .detail-layout, .saved-layout { padding-block: 1.25rem 1.7rem; }
+  .directory-layout, .detail-layout, .saved-layout { padding-block: 1.25rem 1.7rem; }
   .directory-grid, .directory-layout { grid-template-columns: minmax(0, 1fr); }
   .tile-icon { width: 2.7rem; height: 2.7rem; }
   .page-intro { padding-block: 1.35rem 1.2rem; }
@@ -328,7 +327,6 @@ body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, bu
   .region-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .card { padding: .9rem; }
   .results-heading { align-items: flex-start; flex-wrap: wrap; }
-  .discovery-grid { grid-template-columns: minmax(0, 1fr); }
   .compare-fields > :first-child { grid-column: 1 / -1; }
   .compare-fields > .btn { grid-column: 1 / -1; justify-self: start; }
   .footer-inner { flex-wrap: wrap; gap: .45rem; }

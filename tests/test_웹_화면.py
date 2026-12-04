@@ -161,6 +161,13 @@ def test_favorites_page_has_list_and_no_server_save(client):
     assert "이 브라우저" in page
 
 
+def test_favorites_empty_box_has_two_buttons(client):
+    page = body(client, "/관심")
+    box = re.search(r'<div id="fav-empty".*?</div>\s*</div>', page, re.S).group(0)
+    assert re.findall(r'<a class="btn[^"]*" href="([^"]+)">([^<]+)</a>', box) == [("/찾기", "병원 찾기"), ("/부모님", "요양원 찾기")]
+    assert "관심 목록은 이 브라우저에만 저장하고 서버로 보내지 않습니다." in page
+
+
 def test_every_page_embeds_copy_equal_to_constants(client):
     want = json.loads(json.dumps({k: v for k, v in vars(문구).items() if k.isupper()}, ensure_ascii=False))
     for path in PAGES:
