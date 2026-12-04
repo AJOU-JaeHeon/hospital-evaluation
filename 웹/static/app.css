@@ -277,6 +277,8 @@ body[data-page="find"] .page-intro h1 { font-size: var(--fs-title); }
 .result-actions .msg { flex-basis: 100%; }
 .compare-bar { position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: .55rem; margin-top: .7rem; padding: .55rem .75rem; background: var(--surface); border: 1px solid var(--accent); border-radius: .8rem; }
 .compare-result:not(:empty) { margin-top: .8rem; }
+/* 아래에 붙는 비교 막대 뒤로 카드·표가 숨지 않게, 스크롤해 보일 때 막대 높이만큼 여유를 둔다 */
+.find-layout .listing, .find-layout .listing :is(a, button, summary), .compare-result { scroll-margin-bottom: 5.5rem; }
 
 /* 불러오는 중, 결과 없음, 오류의 공통 모양 */
 .msg.loading:not(:empty), .msg.empty:not(:empty), .msg.warn:not(:empty) { padding: .55rem .75rem; border: 1px solid var(--line); border-radius: .7rem; }
@@ -318,6 +320,7 @@ body[data-page="find"] .page-intro h1 { font-size: var(--fs-title); }
   .detail-heading .btn { grid-column: 1 / -1; justify-self: start; }
   .footer-inner { flex-wrap: wrap; gap: .45rem; }
   .compare-bar { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
+  .find-layout .listing, .find-layout .listing :is(a, button, summary), .compare-result { scroll-margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 5.5rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {

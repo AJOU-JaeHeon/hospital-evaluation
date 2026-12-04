@@ -24,4 +24,9 @@ async function run() {
   const tel = links().filter((a) => (a.attrs.href || '').startsWith('tel:'));
   eq(tel.length, 1, 'only with a number');
   eq(tel[0].attrs.href, 'tel:02-123-4567', 'safe characters only');
+  for (const [raw, want] of [['02-123-4567(내선 100)', 'tel:02-123-4567'], ['02-123-4567 내선100', 'tel:02-123-4567'],
+    ['02-123-4567내선100', 'tel:02-123-4567'], ['1588-1234 1588-5678', 'tel:1588-1234'], ['(02)123-4567', 'tel:02-123-4567'],
+    ['02 123 4567', 'tel:021234567'], ['대표 02-123-4567', 'tel:02-123-4567'], ['문의', null]]) {
+    eq(telHref(raw), want, raw);
+  }
 }

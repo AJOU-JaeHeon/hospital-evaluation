@@ -21,7 +21,12 @@ function groupItems(rows) {
 
 // 전화번호의 첫 번호에서 숫자, +, -만 남긴다. 번호로 볼 수 없으면 null.
 function telHref(phone) {
-  const safe = String(phone || '').split(/[,~\/;]/)[0].replace(/[^0-9+-]/g, '');
+  // 앞의 설명 글자와 지역번호 괄호를 정리한 뒤, 내선·둘째 번호 앞에서 자른다.
+  let first = String(phone || '').replace(/^[^0-9+(]+/, '').replace(/^\(([0-9]+)\)\s*/, '$1-')
+    .split(/[,~\/;(가-힣a-zA-Z]/)[0].trim();
+  const head = first.split(/\s+/)[0];
+  if (head.replace(/[^0-9]/g, '').length >= 7) first = head;
+  const safe = first.replace(/[^0-9+-]/g, '');
   const digits = safe.replace(/[^0-9]/g, '').length;
   return digits >= 7 && digits <= 15 ? 'tel:' + safe : null;
 }
@@ -57,9 +62,13 @@ function initFind() {
   let picked = []; // 비교할 병원키(최대 두 곳)
   let compareButtons = [];
   let compareRevision = 0;
+  let step = 'item';
+  let touched = false; // 사용자가 누르기 전(주소로 들어온 첫 화면)에는 초점을 옮기지 않는다
+  let locNotice = '';
 
   const region = makeRegion(code => {
     if (code) {
+      touched = true;
       search('sggu');
       return;
     }
@@ -83,13 +92,17 @@ function initFind() {
     return names.get(item) || '선택한 항목';
   }
 
-  // step: 'item', 'place', 'results'
-  function showStep(step) {
+  // next: 'item', 'place', 'results'. 단계가 바뀌면 숨은 단추에 있던 초점을 새 화면으로 옮긴다.
+  function showStep(next) {
+    const changed = next !== step;
+    step = next;
     show($('choose'), step !== 'results');
     show($('step-item'), step === 'item');
     show($('step-place'), step === 'place');
     show($('results'), step === 'results');
     $('change-item').textContent = '‹ ' + itemName() + ' 다시 고르기';
+    const target = $({ item: 'item-title', place: 'place-title', results: 'condition' }[step]);
+    if (touched && changed && target.focus) target.focus();
   }
 
   function openRegion(on) {
@@ -103,11 +116,12 @@ function initFind() {
     for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.code === code));
     show($('asthma-note'), item === '16');
     setMsg($('item-msg'), '');
-    setMsg($('loc-msg'), '');
+    setMsg($('loc-msg'), locNotice);
   }
 
   function itemChip(row) {
     const chip = el('button', { type: 'button', cls: 'btn item-chip', text: row.항목명, on: { click: () => {
+      touched = true;
       chooseItem(String(row.항목코드));
       showStep('place');
     } } });
@@ -138,15 +152,13 @@ function initFind() {
       }
       setMsg($('item-msg'), '');
       drawItems(rows);
+      if (filters.origin === 'loc') locNotice = '내 위치로를 눌러 거리를 확인하세요. 지역을 직접 고를 수도 있습니다.';
       const known = names.has(filters.item);
       if (known) {
         chooseItem(filters.item);
         showStep('place');
       } else if (filters.sido || filters.origin === 'loc' || filters.sort) {
         setMsg($('item-msg'), '평가항목을 고르세요');
-      }
-      if (filters.origin === 'loc') {
-        setMsg($('loc-msg'), '내 위치로를 눌러 거리를 확인하세요. 지역을 직접 고를 수도 있습니다.');
       }
       if (!filters.sido) return;
       const mine = seq;
@@ -184,6 +196,7 @@ function initFind() {
       const on = picked.includes(button.dataset.hospital);
       button.textContent = on ? '비교 선택됨' : '비교';
       button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', on ? '비교 선택됨: ' + button.dataset.name + ' (누르면 빠집니다)' : '비교: ' + button.dataset.name);
       button.disabled = !on && picked.length === 2;
     }
   }
@@ -203,7 +216,7 @@ function initFind() {
       updateCompare();
     } } });
     button.dataset.hospital = row.병원키;
-    button.setAttribute('aria-label', row.병원명 + ' 비교에 추가');
+    button.dataset.name = row.병원명;
     compareButtons.push(button);
     return button;
   }
@@ -306,6 +319,7 @@ function initFind() {
     setMsg($('loc-msg'), '');
     mode = kind;
     origin = null;
+    locNotice = '';
     if (!code) {
       showStep('item');
       setMsg($('item-msg'), '질환·평가항목을 먼저 고르세요.');
@@ -368,6 +382,7 @@ function initFind() {
   }
 
   function backToItems() {
+    touched = true;
     seq++;
     mode = null;
     origin = null;
@@ -376,9 +391,9 @@ function initFind() {
     showStep('item');
   }
 
-  locBtn.addEventListener('click', () => search('loc'));
+  locBtn.addEventListener('click', () => { touched = true; return search('loc'); });
   $('pick-region').addEventListener('click', () => openRegion(true));
-  $('region-go').addEventListener('click', () => search('sggu'));
+  $('region-go').addEventListener('click', () => { touched = true; return search('sggu'); });
   $('condition').addEventListener('click', backToItems);
   $('change-item').addEventListener('click', backToItems);
   $('compare-open').addEventListener('click', openCompare);

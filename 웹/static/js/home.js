@@ -38,7 +38,7 @@ function askSearchResult(search, loaded) {
   const summary = [
     search.origin === 'loc' ? '내 위치 기준' : regionLabel(search.sidoName, search.sgguName) || '지역 선택 필요',
     search.scope === 'all' ? '모든 공개 평가 결과' : '1등급 또는 천식 양호',
-    search.sort === 'grade' ? '평가 우선' : '거리 우선',
+    search.sort === 'grade' ? '평가순' : '거리순',
     search.radius === null ? '반경 전체' : search.radius + 'km 이내',
   ];
   const select = el('select');

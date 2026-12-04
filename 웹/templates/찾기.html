@@ -9,7 +9,7 @@
      data-item="{{ item }}" data-sido="{{ sido }}" data-sggu="{{ sggu }}" data-scope="{{ scope }}" data-sort="{{ sort }}" data-radius="{{ radius }}" data-origin="{{ origin }}">
   <section id="choose" class="card">
     <div id="step-item">
-      <h2>어떤 진료를 찾으세요?</h2>
+      <h2 id="item-title" tabindex="-1">어떤 진료를 찾으세요?</h2>
       <p id="item-msg" class="msg" role="status" aria-live="polite"></p>
       <div id="chips" class="chip-row" role="group" aria-label="자주 찾는 항목"></div>
       <details class="all-items">
@@ -19,7 +19,7 @@
     </div>
     <div id="step-place" hidden>
       <button id="change-item" class="btn condition-line" type="button"></button>
-      <h2>어디에서 찾을까요?</h2>
+      <h2 id="place-title" tabindex="-1">어디에서 찾을까요?</h2>
       <div class="place-choices">
         <button id="locate" class="btn primary" type="button">{{ icon('pin') }}내 위치로</button>
         <button id="pick-region" class="btn" type="button" aria-controls="region-box" aria-expanded="false">지역 고르기</button>

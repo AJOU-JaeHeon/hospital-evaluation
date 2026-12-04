@@ -15,6 +15,7 @@ class N {
   replaceChildren(...k) { this.children = []; this._text = ''; this.append(...k); }
   setAttribute(k, v) { this.attrs[k] = v; }
   addEventListener(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); }
+  focus() { document.activeElement = this; }
   async click() { for (const f of (this.listeners.click || [])) await f({}); }
   async change() { for (const f of (this.listeners.change || [])) await f({}); }
   remove() { if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this); }
