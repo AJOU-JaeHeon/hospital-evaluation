@@ -6,7 +6,7 @@ WITH 기준점 AS (
     SELECT ST_SRID(POINT(대표경도, 대표위도), 4326)
     FROM 시군구 WHERE 시군구코드 = %(시군구코드)s
 ), 후보 AS (
-    SELECT h.병원키, h.병원명, h.주소, h.종별코드, e.항목코드, e.결과구분, e.등급,
+    SELECT h.병원키, h.병원명, h.주소, h.위도, h.경도, h.전화번호, h.종별코드, e.항목코드, e.결과구분, e.등급,
            ST_Distance_Sphere(h.위치, 기준점.위치) / 1000 AS 거리_km
     FROM 병원_평가 e
     JOIN 병원 h ON h.병원키 = e.병원키
@@ -18,7 +18,7 @@ WITH 기준점 AS (
     ORDER BY 거리_km, h.병원키
     LIMIT 20
 )
-SELECT c.병원키, c.병원명, j.종별명, c.주소, c.거리_km, c.결과구분, c.등급,
+SELECT c.병원키, c.병원명, j.종별명, c.주소, c.위도, c.경도, c.전화번호, c.거리_km, c.결과구분, c.등급,
        q.축소점수, q.규모예측점수, q.잔차, q.숨은우수여부, q.평가항목수,
        (SELECT COUNT(*) FROM 평가항목_필요과목 r
           JOIN 병원_진료과목 d ON d.과목코드 = r.과목코드 AND d.병원키 = c.병원키
