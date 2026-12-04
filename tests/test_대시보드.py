@@ -38,10 +38,10 @@ def test_home_dashboard_renders_with_disclaimer_and_population_notice(sample_db)
     assert any(DISCLAIMER in c.value for c in at.caption)
     assert any("인구 자료가 아직 적재되지 않았습니다" in m.value for m in at.info)
 
-def test_scenario_page_renders_five_scenarios(sample_db):
+def test_scenario_page_renders_eight_scenarios(sample_db):
     at = AppTest.from_file(str(ROOT / "앱" / "pages" / "6_시연_시나리오.py")).run(timeout=60)
     assert not at.exception
-    assert len(at.button) == 5 and any(DISCLAIMER in c.value for c in at.caption)
+    assert len(at.button) == 8 and any(DISCLAIMER in c.value for c in at.caption)
 
 SCENARIO = str(ROOT / "앱" / "pages" / "6_시연_시나리오.py")
 HOME = str(ROOT / "앱" / "app.py")
@@ -54,6 +54,10 @@ def test_scenario_missing_names_are_disabled_with_notice(sample_db):
     assert disabled["시나리오_1"] and disabled["시나리오_3"] and disabled["시나리오_5"]
     assert not disabled["시나리오_2"] and not disabled["시나리오_4"]
     assert any("목포시" in m.value for m in at.info)
+    # 시나리오 6(화면 7)은 DB에서 찾을 값이 없어 항상 켜져 있고, 7(설명)은 숨은 우수 병원이 없으면 막힌다
+    assert not disabled["시나리오_6"] and disabled["시나리오_7"]
+    # 시나리오 8(화면 8)은 대전 동구가 시험 DB에 없어 막힌다
+    assert disabled["시나리오_8"]
 
 def test_scenario_button_sets_widget_keys_and_switches(sample_db, monkeypatch):
     calls = []
@@ -64,6 +68,14 @@ def test_scenario_button_sets_widget_keys_and_switches(sample_db, monkeypatch):
     assert len(calls) == 1 and "2_서울_대신_여기" in str(calls[0])
     at.button(key="시나리오_4").click().run(timeout=60)
     assert at.session_state["항목"] == "12" and "4_지역_통계" in str(calls[-1])
+
+def test_scenario_6_fills_question_and_goes_to_page7(sample_db, monkeypatch):
+    from 앱.자연어 import EXAMPLES
+    calls = []
+    monkeypatch.setattr(st, "switch_page", lambda page, *a, **k: calls.append(page))
+    at = AppTest.from_file(SCENARIO).run(timeout=60)
+    at.button(key="시나리오_6").click().run(timeout=60)
+    assert at.session_state["질문"] == EXAMPLES[0] and "7_자연어_질문" in str(calls[-1])
 
 def test_scenario_uses_hidden_hospital_and_user_from_db(sample_db, monkeypatch):
     from db import execute
@@ -76,6 +88,21 @@ def test_scenario_uses_hidden_hospital_and_user_from_db(sample_db, monkeypatch):
     assert at.session_state["선택병원키"] == "U" and "3_병원_상세" in str(calls[-1])
     # 시나리오 5는 시나리오 1의 병원(목포시)이 없어 막힌다
     assert at.button(key="시나리오_5").disabled
+    # 시나리오 7(화면 3 설명)은 시나리오 3과 같은 숨은 우수 병원으로 열린다
+    assert not at.button(key="시나리오_7").disabled
+    at.button(key="시나리오_7").click().run(timeout=60)
+    assert at.session_state["선택병원키"] == "U" and "3_병원_상세" in str(calls[-1])
+
+def test_scenario_8_opens_page8_with_sggu(sample_db, monkeypatch):
+    from db import execute
+    execute(sample_db, "INSERT INTO 시군구 (시군구코드, 시도코드, 시군구명, 대표위도, 대표경도) VALUES ('250004', '250000', '대전동구', 36.3, 127.4)")
+    calls = []
+    monkeypatch.setattr(st, "switch_page", lambda page, *a, **k: calls.append(page))
+    at = AppTest.from_file(SCENARIO).run(timeout=60)
+    assert not at.button(key="시나리오_8").disabled
+    at.button(key="시나리오_8").click().run(timeout=60)
+    assert at.session_state["시도"] == "250000" and at.session_state["시군구"] == "250004"
+    assert at.session_state["보기"] == "둘 다" and "8_부모님_모실_곳" in str(calls[-1])
 
 def test_home_lists_hidden_hospital_and_population_month(sample_db, monkeypatch):
     from db import execute

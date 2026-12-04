@@ -5,11 +5,9 @@ import streamlit as st
 matplotlib.rcParams["font.family"] = "AppleGothic"
 matplotlib.rcParams["axes.unicode_minus"] = False
 
-DISCLAIMER = "등급은 심평원 적정성 평가(과정 지표 중심) 결과이며, 품질 점수는 이 등급들을 요약한 참고 지표입니다."
-NO_SCORE = "품질 점수는 종합병원급(상급종합·종합병원)만 산출합니다"
-SCORE_LABEL = "품질 점수(참고 지표, 단위 없음)"
-SOURCE_NOTICE = "본 저작물은 '건강보험심사평가원'에서 2026년 작성하여 공공누리 제1유형으로 개방한 '질병 소분류(3단 상병) 통계'를 이용하였으며, 해당 저작물은 '건강보험심사평가원 보건의료빅데이터개방시스템(opendata.hira.or.kr)'에서 무료로 내려받을 수 있습니다."
-NO_RESULT = "조건에 맞는 병원이 없습니다"
+from 앱.문구 import (DISCLAIMER, ELDERLY_BASIS_NOTE, NO_RESULT, NO_SCORE, SCORE_LABEL,  # noqa: E402,F401
+                    SOURCE_NOTICE)
+
 DETAIL_PAGE = "pages/3_병원_상세.py"
 
 
@@ -21,6 +19,11 @@ def setup(title):
 def footer():
     """모든 화면 맨 아래 안내 문구. st.stop() 앞에서도 부른다."""
     st.caption(DISCLAIMER)
+
+
+def md_safe(text):
+    """마크다운으로 그려지는 글에서 ~ 두 개가 취소선이 되지 않게 역슬래시를 붙인다. 상수 원문은 고치지 않고 화면에 보낼 때만 쓴다."""
+    return text.replace("~", "\\~")
 
 
 def stop_with_footer():

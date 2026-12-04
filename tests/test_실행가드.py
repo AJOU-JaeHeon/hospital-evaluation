@@ -33,9 +33,9 @@ def test_reset_schema_refuses_other_database(schema_db):
     before = _tables(schema_db)
     with pytest.raises(RuntimeError, match="아무것도 지우지 않았다"):
         적재_실행.reset_schema(schema_db, "hospital")
-    assert _tables(schema_db) == before and len(before) == 23
+    assert _tables(schema_db) == before and len(before) == 30
 
 
 def test_reset_schema_runs_on_expected_database(schema_db):
     적재_실행.reset_schema(schema_db, "hospital_test")
-    assert len(_tables(schema_db)) == 23
+    assert len(_tables(schema_db)) == 30

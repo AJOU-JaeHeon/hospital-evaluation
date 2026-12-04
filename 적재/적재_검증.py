@@ -83,6 +83,14 @@ def run_checks(conn, path) -> list:
     return results
 
 
+def write_report(lines: list, path: Path) -> None:
+    """표 부분을 새로 쓰되, 기존 파일의 `## ` 절(인구 결합, 장기요양)은 그대로 남긴다."""
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    k = old.find("\n## ")
+    kept = old[k:].rstrip("\n") + "\n" if k >= 0 else ""
+    path.write_text("\n".join(lines) + "\n" + kept, encoding="utf-8")
+
+
 def main() -> None:
     conn = connect()
     try:
@@ -104,7 +112,7 @@ def main() -> None:
         if src != loaded + excl:
             bad.append(f"{tbl}: 원본 {src} != 적재 {loaded} + 제외 {excl}")
     RESULT_DIR.mkdir(exist_ok=True)
-    (RESULT_DIR / "적재검증.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_report(lines, RESULT_DIR / "적재검증.md")
     assert not bad, "; ".join(bad)
     print("\n".join(lines))
 

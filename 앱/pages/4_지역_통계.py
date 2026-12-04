@@ -8,9 +8,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from 앱.공통 import SOURCE_NOTICE, fmt, footer, setup  # noqa: E402
+from 앱.공통 import ELDERLY_BASIS_NOTE, SOURCE_NOTICE, fmt, footer, setup  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
-from 앱.질의 import list_items, region_stats  # noqa: E402
+from 앱.질의 import (list_items, ltc_ranking_exclusions, ltc_sido_supply, ltc_supply_ranking,
+                    region_stats)  # noqa: E402
 
 setup("지역 통계·사각지대")
 conn = get_conn()
@@ -85,4 +86,39 @@ for tab, col, label in zip(tabs, ["일등급까지_km", "빅5급까지_km"], ["1
                       for r in far], hide_index=True, width="stretch")
         if len(part) < len(blind):
             st.caption(f"대표 위치가 없거나 계산할 수 없는 시군구 {len(blind) - len(part)}곳은 뺐습니다.")
+
+# 4) 요양 자리 (요양원 입소 정원, 건보공단 장기요양기관 시설 현황)
+st.subheader("요양 자리")
+DASH = "—"
+rank = ltc_supply_ranking(conn, 20)
+excl = ltc_ranking_exclusions(conn)
+if not rank:
+    st.info("고령 인구 자료가 있는 시군구의 요양 공급 값이 없습니다")
+else:
+    st.write("고령 인구 1천 명당 입소 정원이 낮은 시군구 20곳")
+    st.dataframe([{"시도": r["시도명"], "시군구": r["시군구명"], "입소시설 수": r["입소시설수"],
+                   "입소 정원": int(r["입소정원"]), "고령 인구 1천 명당 정원": round(r["고령천명당정원"], 1),
+                   "총인구 1천 명당 정원": round(r["총인구천명당정원"], 2),
+                   "A등급 정원 비율(2025년 평가, %)": DASH if r["A정원비율"] is None else round(r["A정원비율"] * 100, 1),
+                   "요양병원 1등급 수": r["요양병원1등급수"]} for r in rank], hide_index=True, width="stretch")
+sido_all = ltc_sido_supply(conn)
+sido = [r for r in sido_all if r["대응누락수"] == 0 and r["고령없음수"] == 0 and r["고령천명당정원"] is not None]
+if sido:
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.bar([r["시도명"] for r in sido], [r["고령천명당정원"] for r in sido], color="#5d6d7e")
+    ax.set_ylabel("고령 인구 1천 명당 입소 정원")
+    plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
+    st.pyplot(fig)
+    plt.close(fig)
+st.caption(ELDERLY_BASIS_NOTE)
+if excl["요양원없음"]:
+    st.caption(f"요양원(입소시설)이 없는 시군구 {excl['요양원없음']}곳은 정원이 0이라 순위에서 뺐습니다(요양원 없음). 시도별 막대 그림은 시도 안 시군구를 모두 합해 계산하므로 이 시군구도 합에 들어 있습니다(정원 0).")
+if excl["대응누락"]:
+    st.caption("일부 기관의 시군구를 확인하지 못해 순위에서 뺐습니다: 해당 시도의 시군구 " + f"{excl['대응누락']}곳.")
+no_match = [r["시도명"] for r in sido_all if r["대응누락수"] > 0]
+no_elderly = [r["시도명"] for r in sido_all if r["대응누락수"] == 0 and (r["고령없음수"] > 0 or r["고령천명당정원"] is None)]
+if no_match:
+    st.caption("시도별 막대 그림에서 뺀 시도(시군구를 확인하지 못한 기관이 있음): " + ", ".join(no_match))
+if no_elderly:
+    st.caption("시도별 막대 그림에서 뺀 시도(고령 인구가 빈 시군구가 있음): " + ", ".join(no_elderly))
 footer()

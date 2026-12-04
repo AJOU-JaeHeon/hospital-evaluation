@@ -90,9 +90,32 @@ def _load() -> dict[tuple[str, str], tuple[str, set, set, set]]:
     }
 
 
+def _load_ltc() -> dict[str, tuple[str, set, set, set]]:
+    """관계명 → (원본 이름, 개체1 전체, 개체2 전체, 참여 쌍). 장기요양 엑셀(req-v4). 파일이 없으면 빈 사전.
+
+    요양기관 전체는 일반현황의 기관코드, 유형 전체는 입소인원과 인력현황에 나온 유형코드의 합집합이다.
+    """
+    from 설계.원천확인 import LTC_XLSX_COPY, LTC_XLSX_NAME, read_xlsx
+    path = LTC_XLSX_COPY if LTC_XLSX_COPY.exists() else DATA_DIR.parent / LTC_XLSX_NAME
+    if not path.exists():
+        return {}
+    sheets = read_xlsx(path)
+    inst = set(sheets["일반현황"]["장기요양기관코드"])
+    cap, staff = sheets["입소인원"], sheets["인력현황"]
+    types = set(cap["기관유형코드"]) | set(staff["기관유형코드"])
+    src = "장기요양_시설별현황_20260610.xlsx"
+    return {
+        "정원보유": (f"{src}#입소인원", inst, types,
+                  set(zip(cap["장기요양기관코드"], cap["기관유형코드"]))),
+        "인력배치": (f"{src}#인력현황", inst, types,
+                  set(zip(staff["장기요양기관코드"], staff["기관유형코드"]))),
+    }
+
+
 def main() -> None:
     rels = read_csv(DESIGN_DIR / "02_관계.csv")
     data = _load()
+    ltc = _load_ltc()
     lines = [
         "# 2단계 개념적 설계 — 참여 특성 데이터 근거",
         "",
@@ -111,15 +134,22 @@ def main() -> None:
     for r in rels:
         e1, e2 = r["개체1"], r["개체2"]
         spec = {e1: r["개체1참여"], e2: r["개체2참여"]}
-        if (e1, e2) not in data:
+        if r["관계명"] in ltc:
+            src, all1, all2, pairs = ltc[r["관계명"]]
+            same = {"요양기관유형"} if r["관계명"] == "인력배치" else set()
+        elif (e1, e2) in data:
+            src, all1, all2, pairs = data[(e1, e2)]
+            same = SAME_SOURCE[(e1, e2)]
+        else:
+            src = None
+        if src is None:
             for e in (e1, e2):
                 lines.append(f"| {r['관계명']} | {e} | 없음 — 명세서 판정 |  |  |  | {spec[e]} |")
             continue
-        src, all1, all2, pairs = data[(e1, e2)]
         pairs = {(a, b) for a, b in pairs if a in all1 and b in all2}
         for e, keys, part in ((e1, all1, {a for a, _ in pairs}), (e2, all2, {b for _, b in pairs})):
             judged = is_total(keys, part)
-            if e in SAME_SOURCE[(e1, e2)]:
+            if e in same:
                 judged += "*"
             lines.append(f"| {r['관계명']} | {e} | `{src}` | {len(keys)} | {len(keys & part)} | {judged} | {spec[e]} |")
     lines += [
@@ -131,6 +161,7 @@ def main() -> None:
         "- 소속·소재·분류의 시도·시군구·종별·병원: 목록과 쌍을 모두 `1.병원정보서비스`에서 뽑았다.",
         "- 진료과목·장비·간호등급유형: 각 상세정보 파일의 코드 열에서 뽑았다(쌍도 같은 파일). 이 관계의 병원 쪽은 목록(병원정보)과 쌍(상세정보)의 원본이 달라 `*`가 없다.",
         "- 평가항목: 평가 JSON의 `asmGrdNN` 열 이름에서 뽑았다(쌍도 같은 파일).",
+        "- 요양기관유형(인력배치): 유형 목록을 입소인원과 인력현황의 유형코드 합집합으로 뽑았고, 인력현황이 그 목록 전부를 덮는다. 구조상 100%라 근거가 되지 못한다.",
     ]
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"저장: {OUT}")

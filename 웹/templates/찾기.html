@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}병원 찾기 · 병원평가{% endblock %}
+{% block page_id %}find{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block page_js %}<script src="/static/vendor/leaflet/leaflet.js" defer></script>
+<script src="/static/js/map.js" defer></script>
+<script src="/static/js/find.js" defer></script>{% endblock %}
+{% block heading %}질환별 병원 찾기{% endblock %}
+{% block intro_note %}<p><a href="/우수병원">규모 대비 평가가 좋은 병원 둘러보기</a></p>{% endblock %}
+{% block main %}
+<div class="shell find-layout" id="find-filters"
+     data-item="{{ item }}" data-sido="{{ sido }}" data-sggu="{{ sggu }}" data-scope="{{ scope }}" data-sort="{{ sort }}" data-radius="{{ radius }}" data-origin="{{ origin }}">
+  <section id="choose" class="card">
+    <div id="step-item">
+      <h2 id="item-title" tabindex="-1">어떤 진료를 찾으세요?</h2>
+      <p id="item-msg" class="msg" role="status" aria-live="polite"></p>
+      <div id="chips" class="chip-row" role="group" aria-label="자주 찾는 항목"></div>
+      <details class="all-items">
+        <summary>전체 보기</summary>
+        <div id="all-items"></div>
+      </details>
+    </div>
+    <div id="step-place" hidden>
+      <button id="change-item" class="btn condition-line" type="button"></button>
+      <h2 id="place-title" tabindex="-1">어디에서 찾을까요?</h2>
+      <div class="place-choices">
+        <button id="locate" class="btn primary" type="button">{{ icon('pin') }}내 위치로</button>
+        <button id="pick-region" class="btn" type="button" aria-controls="region-box" aria-expanded="false">지역 고르기</button>
+      </div>
+      <p class="note">{{ c.LOCATION_NOTICE }}</p>
+      <p class="note">{{ c.MAP_TILE_NOTICE }}</p>
+      <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
+      <div id="region-box" hidden>
+        <div class="region-fields">
+          <div><label for="sido">시도</label><select id="sido"><option value="">불러오는 중</option></select></div>
+          <div><label for="sggu">시군구</label><select id="sggu"><option value="">시도를 먼저 고르세요</option></select></div>
+        </div>
+        <button id="region-go" class="btn region-go" type="button">이 지역에서 보기</button>
+      </div>
+    </div>
+  </section>
+  <section id="results" class="results-column" aria-labelledby="results-title" hidden>
+    <h2 id="results-title" class="sr-only">병원 검색 결과</h2>
+    <button id="condition" class="btn condition-line" type="button" title="조건 다시 고르기"></button>
+    <div class="results-toolbar">
+      <div id="view-toggle" class="sort-controls" role="group" aria-label="보기 방식" hidden>
+        <button id="view-map" class="btn" type="button" aria-pressed="true">지도</button>
+        <button id="view-list" class="btn" type="button" aria-pressed="false">목록</button>
+      </div>
+      <div id="sort-controls" class="sort-controls" role="group" aria-label="후보 정렬" hidden>
+        <button id="sort-distance" class="btn" type="button" aria-pressed="true" title="가까운 순">거리순</button>
+        <button id="sort-grade" class="btn" type="button" aria-pressed="false">평가순</button>
+      </div>
+      <details class="filter-box">
+        <summary>필터</summary>
+        <label for="radius">검색 반경</label>
+        <select id="radius">
+          <option value="">전체</option>
+          <option value="1">1km</option>
+          <option value="10">10km</option>
+          <option value="50">50km</option>
+          <option value="100">100km</option>
+        </select>
+        <label for="grade-scope">평가 범위</label>
+        <select id="grade-scope">
+          <option value="top">1등급 또는 천식 양호</option>
+          <option value="all">모든 공개 평가 결과</option>
+        </select>
+      </details>
+    </div>
+    <p id="asthma-note" class="note" hidden>천식은 양호 병원을 1등급 병원으로 보여 줍니다.</p>
+    <p id="far-msg" class="msg" role="status" aria-live="polite"></p>
+    <p id="results-msg" class="msg" role="status" aria-live="polite"></p>
+    <details id="basis-box" class="basis-box" hidden>
+      <summary>기준 보기</summary>
+      <p id="results-note" class="note" hidden></p>
+      <p id="score-note" class="note" hidden>{{ c.NO_SCORE }}. 계산한 점수가 있는 병원에만 표시합니다.</p>
+    </details>
+    <p id="map-note" class="note" hidden>{{ c.MAP_FAILED }}</p>
+    <div id="map-area" hidden>
+      <div id="find-map" class="find-map" role="region" aria-label="병원 위치 지도. 모든 병원은 목록 단추로 볼 수 있습니다."></div>
+      <p class="note">번호 핀을 누르면 아래에 그 병원이 나옵니다.</p>
+      <p class="note">{{ c.MAP_TILE_NOTICE }}</p>
+      <p id="map-missing" class="note" hidden>지도에 위치가 없는 병원은 아래에 함께 보입니다.</p>
+    </div>
+    <p id="map-status" class="sr-only" role="status" aria-live="polite"></p>
+    <ul id="list" class="cards"></ul>
+    <div id="compare-result" class="compare-result" aria-live="polite"></div>
+    <div id="compare-bar" class="compare-bar" hidden>
+      <span>두 곳을 골랐습니다</span>
+      <button id="compare-open" class="btn primary" type="button">비교하기</button>
+    </div>
+    <p class="results-more"><a href="/우수병원">규모 대비 평가가 좋은 병원 둘러보기</a></p>
+  </section>
+</div>
+{% endblock %}

@@ -30,7 +30,16 @@ METHOD = {
     "상병": SRC, "질병통계": SRC, "질병통계_전국": SRC,
     "사용자": ASSUME, "관심병원": ASSUME, "비교기준병원": ASSUME,
     "병원품질점수": "정제 전 근사(상한)", "품질모델_항목": APPROX,
+    # req-v4 장기요양 표(8절)
+    "요양기관유형": SRC, "요양기관": SRC, "요양기관_정원": SRC, "요양기관_인력": SRC,
+    "요양기관_평가": "정제 전 근사(상한)", "요양평가_영역점수": ASSUME, "관심요양기관": ASSUME,
 }
+
+# 장기요양 평가 API 판별 행 수(설계 5.1 ②③, 2026-11-30 조정자가 센 값). 평가 JSON은 아직 저장하지 않아
+# 이 단계에서 다시 세지 못했다. Task 26 수집 뒤 실측으로 바꾼다.
+LTC_EVAL_ROWS = {"20230926": 20_575, "20231231": 9_083, "20241231": 34_406, "20260625": 27_947,
+                 "수시20260917": 1_964}
+LTC_MAX_AREAS = 5        # 가정: 영역 점수는 평가마다 최대 5행(2025년 전 5개, 2025년 4개. 설계 5.1)
 
 
 def type_bytes(t: str) -> int:
@@ -46,6 +55,8 @@ def type_bytes(t: str) -> int:
         return 1
     if t == "DECIMAL(9,6)":
         return 5
+    if t == "DECIMAL(5,2)":
+        return 3        # 정수 3자리 2바이트 + 소수 2자리 1바이트
     fixed = {"INT": 4, "SMALLINT": 2, "TINYINT": 1, "BIGINT": 8, "DOUBLE": 8,
              "DATE": 3, "POINT": 25, "BOOLEAN": 1}
     if t in fixed:
@@ -91,10 +102,17 @@ def fk_indexes(spec: list[dict]) -> tuple[list[tuple[str, str]], list[tuple[str,
     for r in spec:
         if r["기본키"] == "PK":
             first_pk.setdefault(r["테이블"], r["속성"])
+    # 복합 외래키(같은 부모를 가리키는 열이 둘 이상)는 기본키 앞 열들이라 따로 인덱스를 두지 않는다
+    parents: dict[tuple[str, str], int] = {}
+    for r in spec:
+        if r["외래키"]:
+            k = (r["테이블"], r["외래키"].split(".")[0])
+            parents[k] = parents.get(k, 0) + 1
     named, leading = [], []
     for r in spec:
         if r["외래키"]:
-            (leading if first_pk.get(r["테이블"]) == r["속성"] else named).append(
+            composite = parents[(r["테이블"], r["외래키"].split(".")[0])] > 1
+            (leading if composite or first_pk.get(r["테이블"]) == r["속성"] else named).append(
                 (r["테이블"], r["속성"]))
     return named, leading
 
@@ -155,10 +173,29 @@ def source_counts() -> dict[str, int]:
         "비교기준병원": BIG5_ROWS,
         "병원품질점수": sum(1 for r in withxy if r["종별코드"].strip() in QUALITY_TYPES),
     }
+    c.update(ltc_counts())
     c["평가항목_필요과목"] = c["평가항목"] * PER_ITEM_ROWS
     c["평가항목_필요장비"] = c["평가항목"] * PER_ITEM_ROWS
     c["품질모델_항목"] = c["평가항목"]  # 상한
     return c
+
+
+def ltc_counts() -> dict[str, int]:
+    """장기요양 표 7개의 예상 레코드 수. 엑셀은 읽어서 세고, 평가 API 행 수는 LTC_EVAL_ROWS(설계 5.1)다."""
+    from 설계.원천확인 import LTC_XLSX_COPY, LTC_XLSX_NAME, read_xlsx
+    path = LTC_XLSX_COPY if LTC_XLSX_COPY.exists() else DATA_DIR.parent / LTC_XLSX_NAME
+    s = read_xlsx(path)
+    cap = s["입소인원"]
+    evals = sum(LTC_EVAL_ROWS.values())
+    return {
+        "요양기관유형": len(set(cap["기관유형코드"]) | set(s["인력현황"]["기관유형코드"])),
+        "요양기관": len(s["일반현황"]),
+        "요양기관_정원": int((cap["정원"] != "").sum()),     # 정원이 빈 행은 적재하지 않는다
+        "요양기관_인력": len(s["인력현황"]),
+        "요양기관_평가": evals,                               # 판 합(겹침·기관 불일치 제거 전 상한)
+        "요양평가_영역점수": evals * LTC_MAX_AREAS,
+        "관심요양기관": DEMO_FAVORITES,
+    }
 
 
 # 추가 인덱스(Task 11 03_인덱스.sql): (이름, 테이블, 열, 공간)

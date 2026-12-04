@@ -1,0 +1,18 @@
+// page: detail
+// 뒤로는 직전 검색의 항목·시도·시군구로 간다. 공개 결과가 없을 때는 '평가 없음'으로 표시한다
+var __SEARCH_INIT = { item: '18', sido: '25', sggu: '250001' };
+var DETAIL = { 기본: { 병원명: '병원A', 종별명: '종합병원', 시도명: '대전', 시군구명: '동구', 주소: '대전 동구 가길 1 & #2?', 전화번호: '(042) 123-4567', 총의사수: 10, 의과전문의수: 5, 총병상수: 300, 위도: 36.5, 경도: 127.5 },
+  평가: [{ 항목코드: '01', 항목명: '급성기뇌졸중', 결과구분: '등급제외', 등급: null }, { 항목코드: '12', 항목명: '대장암', 결과구분: '등급', 등급: 1 }, { 항목코드: '24', 항목명: '기타항목', 결과구분: '양호', 등급: null }],
+  진료과목: [{ 과목명: '내과', 전문의수: 3 }], 장비: [{ 장비명: 'CT', 대수: 2 }], 간호등급: [{ 유형명: '일반', 등급: 1 }], 품질: null, 기여항목: [] };
+var __routes = (p) => {
+  if (p === '/api/items') return [200, [{ 항목코드: '12', 항목명: '대장암' }, { 항목코드: '18', 항목명: '폐렴' }]];
+  if (p.startsWith('/api/hospitals/')) return [200, DETAIL];
+  return [404, { detail: 'x' }];
+};
+//--run
+async function run() {
+  await __ticks();
+  eq($('back-link').attrs.href, '/찾기?item=18&sido=25&sggu=250001', 'back');
+  eq($('h-eval').textContent, '폐렴 공식 평가: 평가 없음', 'no evaluation line');
+  assert($('grade-list').textContent.includes('등급제외'), 'published excluded grade is still shown');
+}

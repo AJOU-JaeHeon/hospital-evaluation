@@ -27,6 +27,34 @@ def connect(database=None):
     )
 
 
+# LLM(자연어 질문 화면)에 보이는 뷰 8개(병원 6개, 요양원 2개). 읽기 전용 계정 hospital_reader는 이 뷰에만 SELECT, SHOW VIEW 권한을 가진다.
+LLM_VIEWS = (
+    "v_llm_병원",
+    "v_llm_병원등급",
+    "v_llm_품질점수",
+    "v_시도별_1등급_인구대비",
+    "v_질환별_서울진료비율",
+    "v_빅5급병원",
+    "v_llm_요양원",
+    "v_llm_시군구_요양공급",
+)
+
+
+def connect_reader(database=None):
+    """읽기 전용 계정(DB_READER_USER, 기본 hospital_reader)으로 연결한다. 비밀번호는 DB_READER_PASSWORD."""
+    load_dotenv(ROOT / ".env", override=False)
+    return pymysql.connect(
+        host=os.environ.get("DB_HOST", "localhost"),
+        port=int(os.environ.get("DB_PORT", "3306")),
+        user=os.environ.get("DB_READER_USER", "hospital_reader"),
+        password=os.environ["DB_READER_PASSWORD"],
+        database=database or os.environ["DB_NAME"],
+        charset="utf8mb4",
+        cursorclass=DictCursor,
+        autocommit=False,
+    )
+
+
 def target_db_name():
     """.env의 DB_NAME(connect()가 기본으로 여는 DB 이름)."""
     load_dotenv(ROOT / ".env", override=False)

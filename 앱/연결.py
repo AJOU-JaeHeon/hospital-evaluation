@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from db import connect  # noqa: E402
+from db import connect, connect_reader  # noqa: E402
 
 
 def _alive(conn):
@@ -32,3 +32,16 @@ def get_conn():
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env", override=False)
     return _open(os.environ["DB_NAME"])
+
+
+@st.cache_resource(validate=_alive)
+def _open_reader(db_name):
+    return connect_reader(db_name)
+
+
+def get_reader_conn():
+    """읽기 전용 계정(hospital_reader) 연결. 캐시하는 방식은 get_conn과 같다.
+    계정이 없거나 비밀번호가 없으면 예외가 나므로 부르는 쪽이 잡는다(예외는 캐시되지 않는다)."""
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env", override=False)
+    return _open_reader(os.environ["DB_NAME"])

@@ -35,15 +35,25 @@ def test_foreign_keys_match_table_spec(schema_db):
            {(s["테이블"], s["속성"], s["외래키"]) for s in SPEC if s["외래키"]}
 
 def test_fk_indexes_named(schema_db):
-    first_pk = {}
+    pk = {}
     for s in SPEC:
         if s["기본키"] == "PK":
-            first_pk.setdefault(s["테이블"], s["속성"])
-    want = {f'fk_{s["테이블"]}_{s["속성"]}' for s in SPEC
-            if s["외래키"] and s["속성"] != first_pk.get(s["테이블"])}
+            pk.setdefault(s["테이블"], []).append(s["속성"])
+    # 외래키는 (테이블, 참조 테이블)마다 열 묶음으로 본다. 묶음이 기본키의 앞 열과 같으면
+    # 기본키 인덱스가 외래키 인덱스를 겸하므로 이름 붙은 인덱스를 따로 두지 않는다
+    # (맨 앞 열 하나짜리 외래키, 요양평가_영역점수의 4열 복합 외래키).
+    groups = {}
+    for s in SPEC:
+        if s["외래키"]:
+            groups.setdefault((s["테이블"], s["외래키"].split(".")[0]), []).append(s["속성"])
+    want = set()
+    for (t, _), cols in groups.items():
+        if cols == pk[t][:len(cols)]:
+            continue
+        want |= {f"fk_{t}_{c}" for c in cols}
     rows = query(schema_db, "SELECT DISTINCT index_name i FROM information_schema.statistics "
                             "WHERE table_schema='hospital_test' AND LEFT(index_name, 3)='fk_'")
-    assert len(want) == 15 and {r["i"] for r in rows} == want
+    assert len(want) == 20 and {r["i"] for r in rows} == want    # 병원 쪽 15 + 장기요양 5
 
 def test_delete_rules_match_table_spec(schema_db):
     rows = query(schema_db, "SELECT k.table_name t, k.column_name c, r.delete_rule d "

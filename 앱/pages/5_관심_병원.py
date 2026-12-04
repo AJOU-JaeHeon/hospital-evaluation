@@ -8,7 +8,8 @@ import streamlit as st  # noqa: E402
 
 from 앱.공통 import footer, open_detail, setup  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
-from 앱.질의 import add_favorite, hospital_detail, list_favorites, list_users, remove_favorite  # noqa: E402
+from 앱.질의 import (add_favorite, hospital_detail, list_favorites, list_ltc_favorites, list_users,
+                    remove_favorite, remove_ltc_favorite)  # noqa: E402
 
 setup("관심 병원")
 conn = get_conn()
@@ -49,5 +50,19 @@ for f in favs:
     c[2].write(f["메모"] or "메모 없음")
     if c[3].button("삭제", key=f"삭제_{f['병원키']}"):
         remove_favorite(conn, uno, f["병원키"])
+        st.rerun()
+
+# 관심 요양원(화면 8에서 담는다)
+st.subheader("등록한 요양원")
+ltc_favs = list_ltc_favorites(conn, uno)
+if not ltc_favs:
+    st.info("등록한 요양원이 없습니다. 화면 8에서 담을 수 있습니다")
+for f in ltc_favs:
+    c = st.columns([3, 1.4, 3, 1])
+    c[0].write(f["기관명"])
+    c[1].write(str(f["등록일"]))
+    c[2].write(f["메모"] or "메모 없음")
+    if c[3].button("삭제", key=f"요양삭제_{f['기관코드']}"):
+        remove_ltc_favorite(conn, uno, f["기관코드"])
         st.rerun()
 footer()

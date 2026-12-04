@@ -38,6 +38,86 @@ def _read_json(path):
         return pd.DataFrame(json.load(f))
 
 
+# 장기요양기관 시설별 현황(req-v4 원천 ①). 원본 엑셀은 02_데이터 바로 아래에 있고, Task 25가
+# 01_구현용/장기요양_20260610/시설별현황.xlsx로 복사한다. 복사본이 있으면 그것을, 없으면 원본을 읽는다.
+LTC_XLSX_NAME = "국민건강보험공단_장기요양기관 시설별 현황_20260610.xlsx"
+LTC_XLSX_COPY = DATA_DIR / "장기요양_20260610" / "시설별현황.xlsx"
+_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+_RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+
+def _col_index(ref: str) -> int:
+    """셀 주소 'AB12'의 열 번호(0부터)."""
+    n = 0
+    for ch in ref:
+        if not ch.isalpha():
+            break
+        n = n * 26 + ord(ch.upper()) - 64
+    return n - 1
+
+
+def read_xlsx(path) -> dict[str, pd.DataFrame]:
+    """엑셀 파일을 표준 라이브러리(zipfile, xml)만으로 읽는다. 시트 이름 → DataFrame(모두 문자).
+
+    첫 줄이 열 이름이다. 빈 칸은 빈 문자열이다. 설치가 필요한 openpyxl을 쓰지 않는다.
+    """
+    import zipfile
+    import xml.etree.ElementTree as ET
+
+    with zipfile.ZipFile(path) as z:
+        shared: list[str] = []
+        if "xl/sharedStrings.xml" in z.namelist():
+            for _, el in ET.iterparse(z.open("xl/sharedStrings.xml")):
+                if el.tag == _NS + "si":
+                    shared.append("".join(t.text or "" for t in el.iter(_NS + "t")))
+                    el.clear()
+        rels = {r.get("Id"): r.get("Target")
+                for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+        out: dict[str, pd.DataFrame] = {}
+        for s in ET.fromstring(z.read("xl/workbook.xml")).find(_NS + "sheets"):
+            rows: list[list[str]] = []
+            for _, el in ET.iterparse(z.open("xl/" + rels[s.get(_RID)])):
+                if el.tag != _NS + "row":
+                    continue
+                cells: dict[int, str] = {}
+                for c in el.iter(_NS + "c"):
+                    t = c.get("t")
+                    v = c.find(_NS + "v")
+                    if t == "s" and v is not None:
+                        val = shared[int(v.text)]
+                    elif t == "inlineStr":
+                        val = "".join(x.text or "" for x in c.iter(_NS + "t"))
+                    else:
+                        val = v.text if v is not None and v.text is not None else ""
+                    cells[_col_index(c.get("r"))] = val
+                if not any(cells.values()):
+                    el.clear()
+                    continue        # 서식만 있고 값이 없는 줄
+                width = max(cells) + 1
+                rows.append([cells.get(i, "") for i in range(width)])
+                el.clear()
+            head = rows[0]
+            body = [r + [""] * (len(head) - len(r)) for r in rows[1:]]
+            out[s.get("name")] = pd.DataFrame(body, columns=head, dtype=str)
+    return out
+
+
+def _ltc_sources():
+    """장기요양 엑셀의 시트마다 (이름, 읽는 함수). 파일이 없으면 빈 목록."""
+    path = LTC_XLSX_COPY if LTC_XLSX_COPY.exists() else DATA_DIR.parent / LTC_XLSX_NAME
+    if not path.exists():
+        return []
+    cache: dict = {}
+
+    def sheet(name):
+        if "all" not in cache:
+            cache["all"] = read_xlsx(path)
+        return cache["all"][name]
+
+    names = ["일반현황", "입소인원", "인력현황", "기관유형코드 정의"]
+    return [(f"장기요양_시설별현황_20260610.xlsx#{n}", lambda n=n: sheet(n)) for n in names]
+
+
 def sources():
     """(원천 이름, 읽는 함수) 목록. 경로는 DATA_DIR 아래, 찾기는 Path.glob."""
     out = []
@@ -48,7 +128,7 @@ def sources():
     for name in ("병원평가_전체.json", "병원정보_전체.json"):
         for p in (DATA_DIR / "api_20261103").glob(name):
             out.append((p.name, lambda p=p: _read_json(p)))
-    return out
+    return out + _ltc_sources()
 
 
 def main():

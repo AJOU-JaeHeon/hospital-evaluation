@@ -11,7 +11,7 @@ import streamlit as st  # noqa: E402
 from 앱.공통 import SCORE_LABEL, SOURCE_NOTICE, fmt, footer, open_detail, setup  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.질의 import (dashboard_summary, hidden_hospitals, list_items,  # noqa: E402
-                    score_histogram, sido_first_grade_counts, type_distribution)
+                    model_pipeline_summary, read_size_r2, score_histogram, sido_first_grade_counts, type_distribution)
 
 setup("가까운 1등급 병원")
 st.write("질환별로 가까운 1등급 병원을 찾는 웹앱입니다. 왼쪽 메뉴에서 화면을 고르거나 `시연 시나리오`에서 순서대로 눌러 보세요. 거리는 모두 직선거리입니다.")
@@ -19,10 +19,21 @@ conn = get_conn()
 summary = dashboard_summary(conn)
 
 # ① 요약 카드
-cards = st.columns(5)
-for col, label, key in zip(cards, ["병원", "종합병원급", "품질 점수 산출 병원", "숨은 우수 병원", "평가 항목"],
-                           ["병원수", "종합병원급_병원수", "품질점수_병원수", "숨은우수_병원수", "평가항목수"]):
+cards = st.columns(6)
+for col, label, key in zip(cards, ["병원", "종합병원급", "품질 점수 산출 병원", "숨은 우수 병원", "평가 항목", "요양원(입소시설)"],
+                           ["병원수", "종합병원급_병원수", "품질점수_병원수", "숨은우수_병원수", "평가항목수", "요양원수"]):
     col.metric(label, f"{summary[key]:,}")
+
+# ①-2 원본에 없는 정보: 모델이 만든 값의 흐름
+st.subheader("원본에 없는 정보")
+pipe = model_pipeline_summary(conn)
+r2 = read_size_r2()
+flow = st.columns(4)
+flow[0].metric("원본 등급표", f"{pipe['등급칸수']:,}칸", f"종합병원급 {pipe['등급병원수']:,}곳 x 모델 항목 {pipe['모델항목수']:,}개 = {pipe['등급병원수'] * pipe['모델항목수']:,}칸 중 등급 행이 있는 칸만 센다", delta_color="off")
+flow[1].metric("행렬분해(품질 점수)", f"{pipe['품질점수_병원수']:,}곳", "병원별 축소점수", delta_color="off")
+flow[2].metric("규모 회귀 R²(랜덤 포레스트)", fmt(r2, 3), "결과/규모분석.md의 5겹 교차검증", delta_color="off")
+flow[3].metric("숨은 우수 병원", f"{pipe['숨은우수_병원수']:,}곳", "규모 대비 점수가 높은 병원(잔차 기준)", delta_color="off")
+st.caption("원본 등급표 → 행렬분해 → 규모 회귀 → 숨은 우수 병원. 원본에는 품질 점수와 숨은 우수 여부가 없고 이 프로젝트가 계산했습니다.")
 
 # ② 시도별 1등급 병원 수
 st.subheader("시도별 1등급 병원 수")
@@ -101,6 +112,7 @@ with st.container(border=True):
     else:
         ym = summary["인구_적재월"]
         st.write(f"인구 통계연월: {ym[:4]}년 {ym[4:]}월")
+    st.write(f"장기요양 시설 현황 기준일: 2026-06-10 (건보공단), 평가 최신 판: {summary['요양평가_최신판'] or '없음'}")
     rng = summary["질병통계_연도범위"]
     if rng is None:
         st.write("질병통계: 적재되지 않았습니다")
