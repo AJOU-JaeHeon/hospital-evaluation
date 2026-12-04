@@ -19,6 +19,7 @@ function initFind() {
   let item = '';
   let sort = filters.sort === 'grade' ? 'grade' : 'distance';
   let results = [];
+  let searched = null; // 지금 결과를 만든 검색 조건(좌표 없음)
   let mode = null; // 'loc' 또는 'sggu'
   let origin = null; // 지도에 넘길 기준. 저장하거나 주소에 담지 않는다
   let seq = 0;
@@ -346,6 +347,11 @@ function initFind() {
     show($('basis-box'), true);
   }
 
+  // 상세에서 뒤로 올 때 같은 결과가 나오게 남긴다.
+  function remember() {
+    rememberSearch(searched.code, searched.sido, searched.sggu, { scope: searched.scope, radius: searched.radius, sort });
+  }
+
   // 위치를 못 쓰면 장소 고르기로 돌아가 지역 고르기를 편다.
   async function search(kind) {
     const mine = ++seq;
@@ -412,7 +418,9 @@ function initFind() {
       }
       if (mine !== seq) return;
       results = rows;
-      rememberSearch(code, kind === 'sggu' ? $('sido').value : '', kind === 'sggu' ? $('sggu').value : '');
+      searched = { code, sido: kind === 'sggu' ? $('sido').value : '', sggu: kind === 'sggu' ? $('sggu').value : '',
+        scope, radius: radius === null ? '' : String(radius) };
+      remember();
       renderRows(rows, kind);
     } catch (e) {
       if (mine === seq) setMsg($('results-msg'), messageOf(e), 'warn');
@@ -449,7 +457,10 @@ function initFind() {
   for (const [key, button] of Object.entries(sortBtns)) {
     button.addEventListener('click', () => {
       sort = key;
-      if (results.length) renderRows(results, mode);
+      if (results.length) {
+        remember();
+        renderRows(results, mode);
+      }
     });
   }
 }

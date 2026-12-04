@@ -67,7 +67,8 @@ function askSearchResult(search, loaded) {
     try {
       const rows = await getJson(candidatePath(search.sggu, item, search.scope, search.radius));
       if (mine !== revision) return;
-      rememberSearch(item, search.sido, search.sggu);
+      rememberSearch(item, search.sido, search.sggu,
+        { scope: search.scope, radius: String(search.radius ?? ''), sort: search.sort });
       const ordered = orderedCandidates(rows, search.sort);
       const list = el('ul', { cls: 'cards ask-candidates' });
       for (const row of ordered.slice(0, 3)) {

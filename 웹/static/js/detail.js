@@ -46,6 +46,10 @@ function backHref(last) {
   const params = new URLSearchParams(last.sido && last.sggu
     ? { item: last.item, sido: last.sido, sggu: last.sggu }
     : { item: last.item, origin: 'loc' });
+  // 기본값이 아닌 범위·반경·정렬만 주소에 담는다.
+  if (last.scope === 'all') params.set('scope', 'all');
+  if (last.radius) params.set('radius', last.radius);
+  if (last.sort === 'grade') params.set('sort', 'grade');
   return '/찾기?' + params;
 }
 

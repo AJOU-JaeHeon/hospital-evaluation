@@ -154,10 +154,11 @@ function candidatePath(district, item, scope, radius) {
 
 const SEARCH_CONTEXT = 'hospital-search-context-v1';
 
-function rememberSearch(item, sido, sggu) {
+// view는 { scope, radius, sort }다. 없어도 된다.
+function rememberSearch(item, sido, sggu, view) {
   try {
-    // 검색에 쓴 평가항목과 공개 행정구역 코드만 이 탭에 남긴다.
-    window.sessionStorage.setItem(SEARCH_CONTEXT, JSON.stringify({ item, sido, sggu }));
+    // 검색에 쓴 평가항목, 공개 행정구역 코드, 범위·반경·정렬만 이 탭에 남긴다. 좌표는 남기지 않는다.
+    window.sessionStorage.setItem(SEARCH_CONTEXT, JSON.stringify({ item, sido, sggu, ...view }));
   } catch (_error) {
     // 저장소를 쓸 수 없어도 검색과 비교는 가능하다.
   }

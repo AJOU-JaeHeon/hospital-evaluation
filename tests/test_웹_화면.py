@@ -135,6 +135,19 @@ def test_detail_page_has_ai_button_and_no_hospital_data_inline(client):
     assert "병원명" not in page and "축소점수" not in page
 
 
+def test_detail_page_tabs_and_ai_button_in_analysis_panel(client):
+    page = body(client, "/병원/A")
+    assert 'role="tablist"' in page
+    names = ("grades", "analysis", "facility")
+    for name in names:
+        tab = re.search(rf'<button id="tab-{name}"[^>]*>', page).group(0)
+        assert 'role="tab"' in tab and f'aria-controls="panel-{name}"' in tab
+        panel = re.search(rf'<div id="panel-{name}"[^>]*>', page).group(0)
+        assert 'role="tabpanel"' in panel and f'aria-labelledby="tab-{name}"' in panel
+    spots = [page.index(f'<div id="panel-{n}"') for n in names]
+    assert spots[1] < page.index('id="explain-btn"') < spots[2]
+
+
 def test_detail_page_escapes_key(client):
     page = body(client, '/병원/%22%3E%3Cb%3Ex')
     assert '"><b>x' not in page and "<b>x" not in page
