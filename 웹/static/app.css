@@ -228,8 +228,8 @@ details.evidence { margin-top: .55rem; }
 #explain-out p, .explain p { margin-top: .5rem; }
 .saved-grid h2, .empty-favorites a { display: flex; align-items: center; gap: .45rem; }
 .saved-grid h2 .icon { color: var(--accent); }
-.msg.empty.empty-favorites { margin-top: .65rem; padding: 1rem; }
-.msg.empty.empty-all { padding: 1.25rem; }
+.msg.empty.empty-favorites:not(:empty) { margin-top: .65rem; padding: 1rem; }
+.msg.empty.empty-all:not(:empty) { padding: 1.25rem; }
 .empty-favorites a { min-height: 44px; font-weight: 680; }
 .saved-grid li.card { box-shadow: none; }
 .compare-panel { margin-bottom: 1rem; }

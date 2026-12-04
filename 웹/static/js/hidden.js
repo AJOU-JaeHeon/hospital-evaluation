@@ -10,7 +10,7 @@ function initHidden() {
     setOptions(select, regions.map(name => [name, name]), '전국');
     function render() {
       const filtered = select.value ? rows.filter(row => row.시도명 === select.value) : rows;
-      setMsg(status, filtered.length ? '규모 대비 평가가 좋은 병원 ' + filtered.length + '곳' : '표시할 병원이 없습니다. 다른 시도를 골라 주세요.',
+      setMsg(status, filtered.length ? '규모 대비 평가가 좋은 병원 ' + filtered.length + '곳' : '표시할 병원이 없습니다.',
         filtered.length ? '' : 'empty');
       list.replaceChildren(...filtered.map(row => el('li', { cls: 'card listing' },
         el('div', { cls: 'row' }, el('a', { cls: 'name', href: hospitalHref(row.병원키), text: row.병원명 })),
