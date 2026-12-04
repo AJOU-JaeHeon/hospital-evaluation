@@ -171,6 +171,33 @@ function lastSearch() {
   }
 }
 
+// 전화번호의 첫 번호에서 숫자, +, -만 남긴다. 번호로 볼 수 없으면 null.
+function telHref(phone) {
+  // 앞의 설명 글자와 지역번호 괄호를 정리한 뒤, 내선·둘째 번호 앞에서 자른다.
+  let first = String(phone || '').replace(/^[^0-9+(]+/, '').replace(/^\(([0-9]+)\)\s*/, '$1-')
+    .split(/[,~\/;(가-힣a-zA-Z]/)[0].trim();
+  const head = first.split(/\s+/)[0];
+  if (head.replace(/[^0-9]/g, '').length >= 7) first = head;
+  const safe = first.replace(/[^0-9+-]/g, '');
+  const digits = safe.replace(/[^0-9]/g, '').length;
+  return digits >= 7 && digits <= 15 ? 'tel:' + safe : null;
+}
+
+// 외부 지도에는 병원 주소만 넣는다. 좌표, 병원키, 검색 조건은 넣지 않는다.
+function mapLink(address) {
+  if (!address) return null;
+  const link = el('a', { cls: 'btn', href: 'https://map.kakao.com/link/search/' + encodeURIComponent(address), text: '길찾기(카카오맵) ↗' });
+  link.setAttribute('target', '_blank');
+  link.setAttribute('rel', 'noopener noreferrer');
+  return link;
+}
+
+function hasPoint(row) {
+  return row.위도 != null && row.경도 != null && Number.isFinite(Number(row.위도)) && Number.isFinite(Number(row.경도));
+}
+
+const MAP_FAILED = '지도를 불러오지 못해 목록으로 보여 줍니다.';
+
 /* ===== 3. 서버에 묻기 ===== */
 class ApiError extends Error {}
 
@@ -490,16 +517,20 @@ function renderCompare(box, details, assessments, distances, itemName, missingDi
     ['병원 종류', ...details.map(d => d.기본.종별명 || T.noData)],
     ['주소', ...details.map(d => d.기본.주소 || T.noData)],
   ];
-  const head = el('tr', {}, el('th', { text: '비교 항목' }),
-    ...details.map(d => el('th', {}, el('a', { href: hospitalHref(d.기본.병원키), text: d.기본.병원명 }))));
+  box.replaceChildren(el('p', { cls: 'info compare-summary', text: compareSummary(details, assessments, distances, itemName) }),
+    compareTable(details.map(d => el('a', { href: hospitalHref(d.기본.병원키), text: d.기본.병원명 })), rows));
+}
+
+// heads는 열 머리의 요소, rows는 [항목 이름, 값...]이다. 값은 글자이거나 요소다.
+function compareTable(heads, rows) {
+  const head = el('tr', {}, el('th', { text: '비교 항목' }), ...heads.map(node => el('th', {}, node)));
   for (const th of head.children) th.setAttribute('scope', 'col');
   const body = el('tbody', {}, ...rows.map(([label, ...values]) => {
     const heading = el('th', { text: label });
     heading.setAttribute('scope', 'row');
-    return el('tr', {}, heading, ...values.map(text => el('td', { text })));
+    return el('tr', {}, heading, ...values.map(v => (typeof v === 'string' ? el('td', { text: v }) : el('td', {}, v))));
   }));
-  box.replaceChildren(el('p', { cls: 'info compare-summary', text: compareSummary(details, assessments, distances, itemName) }),
-    el('table', { cls: 'compare-table' }, el('thead', {}, head), body));
+  return el('table', { cls: 'compare-table' }, el('thead', {}, head), body);
 }
 
 /* ===== 9. 큰 글씨(모든 화면) ===== */

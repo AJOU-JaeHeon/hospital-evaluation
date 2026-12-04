@@ -34,7 +34,7 @@ pytestmark = pytest.mark.skipif(JSC is None, reason="jsc(JavaScriptCore 셸)를 
 def page_scripts(template: str) -> list[Path]:
     base = (ROOT / "웹" / "templates" / "base.html").read_text(encoding="utf-8")
     names = re.findall(r'<script src="/static/js/(\w+)\.js" defer></script>', base + template)
-    assert names[:1] == ["common"] and (len(names) == 2 or names[1:] == ["map", "find"]), names
+    assert names[:1] == ["common"] and (len(names) == 2 or names[1:] in (["map", "find"], ["map", "parents"])), names
     return [JS_DIR / f"{n}.js" for n in names]
 
 

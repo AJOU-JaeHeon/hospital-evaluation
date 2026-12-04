@@ -307,3 +307,46 @@ def test_map_popup_uses_text_only():
     assert not re.search(r"bindTooltip|setContent|setHTMLContent|\.setPopupContent|control\.layers|Icon\.Default", code)
     assert not re.search(r"html:\s*['\"`]|bindPopup\(\s*['\"`]", code)
     assert not re.search(r"localStorage|console\.|fetch\(", code)
+
+
+def _folded_by_id(page):
+    """id가 있는 요소와 안내 문단이 <details> 안에 있는지 센다."""
+    from html.parser import HTMLParser
+
+    class Parser(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.depth, self.ids, self.text = 0, {}, {True: "", False: ""}
+
+        def handle_starttag(self, tag, attrs):
+            if tag == "details":
+                self.depth += 1
+            if dict(attrs).get("id"):
+                self.ids[dict(attrs)["id"]] = self.depth > 0
+
+        def handle_endtag(self, tag):
+            if tag == "details":
+                self.depth -= 1
+
+        def handle_data(self, data):
+            self.text[self.depth > 0] += data
+
+    parser = Parser()
+    parser.feed(page.split("<main")[1].split("</main>")[0])
+    return parser
+
+
+def test_care_notes_present(client):
+    page = body(client, "/부모님")
+    assert "<title>요양원 찾기 · 병원평가</title>" in page and "부모님 모실 곳" not in page
+    parsed = _folded_by_id(page)
+    for name in ("GRADE_DIFF_NOTE", "VACANCY_NOTE", "CYCLE_NOTE", "LTC_HISTORY_NOTE", "DEMENTIA_NOTE",
+                 "LTC_RATIO_NOTE", "ELDERLY_BASIS_NOTE", "SUPPLY_A_RATIO_NOTE", "SUPPLY_UNMATCHED_NOTE",
+                 "GEMINI_EXPLAIN_NOTICE"):
+        assert getattr(문구, name) in parsed.text[True], name        # 접되 없애지 않는다
+    assert 문구.LOCATION_NOTICE in parsed.text[False]
+    for name in ("homes-info", "supply-info", "hosp-info", "status", "loc-msg", "basis", "far"):
+        assert parsed.ids[name] is False, name                       # 시군구 확인 실패 안내는 접지 않는다
+    assert parsed.ids["supply-grid"] and parsed.ids["grade-diff"]
+    assert page.index('id="homes-list"') < page.index('id="supply-sec"') < page.index('id="diff"')
+    assert "/static/vendor/leaflet/leaflet.js" in page and "지도 제공 서버(OpenStreetMap)" in page

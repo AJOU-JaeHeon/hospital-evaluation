@@ -19,33 +19,6 @@ function groupItems(rows) {
     .filter(group => group[1].length);
 }
 
-// 전화번호의 첫 번호에서 숫자, +, -만 남긴다. 번호로 볼 수 없으면 null.
-function telHref(phone) {
-  // 앞의 설명 글자와 지역번호 괄호를 정리한 뒤, 내선·둘째 번호 앞에서 자른다.
-  let first = String(phone || '').replace(/^[^0-9+(]+/, '').replace(/^\(([0-9]+)\)\s*/, '$1-')
-    .split(/[,~\/;(가-힣a-zA-Z]/)[0].trim();
-  const head = first.split(/\s+/)[0];
-  if (head.replace(/[^0-9]/g, '').length >= 7) first = head;
-  const safe = first.replace(/[^0-9+-]/g, '');
-  const digits = safe.replace(/[^0-9]/g, '').length;
-  return digits >= 7 && digits <= 15 ? 'tel:' + safe : null;
-}
-
-// 외부 지도에는 병원 주소만 넣는다. 좌표, 병원키, 검색 조건은 넣지 않는다.
-function mapLink(address) {
-  if (!address) return null;
-  const link = el('a', { cls: 'btn', href: 'https://map.kakao.com/link/search/' + encodeURIComponent(address), text: '길찾기(카카오맵) ↗' });
-  link.setAttribute('target', '_blank');
-  link.setAttribute('rel', 'noopener noreferrer');
-  return link;
-}
-
-function hasPoint(row) {
-  return row.위도 != null && row.경도 != null && Number.isFinite(Number(row.위도)) && Number.isFinite(Number(row.경도));
-}
-
-const MAP_FAILED = '지도를 불러오지 못해 목록으로 보여 줍니다.';
-
 // initFind가 window.renderMap(지도)을 두면 화면 순서대로의 결과와 기준 위치를 넘긴다.
 function onResults(rows, origin) {
   if (typeof window.renderMap === 'function') window.renderMap(rows, origin);

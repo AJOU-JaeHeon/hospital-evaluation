@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% block title %}부모님 모실 곳 · 병원평가{% endblock %}
+{% block title %}요양원 찾기 · 병원평가{% endblock %}
 {% block page_id %}parents{% endblock %}
-{% block page_js %}<script src="/static/js/parents.js" defer></script>{% endblock %}
-{% block heading %}부모님 모실 곳 찾기{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block page_js %}<script src="/static/vendor/leaflet/leaflet.js" defer></script>
+<script src="/static/js/map.js" defer></script>
+<script src="/static/js/parents.js" defer></script>{% endblock %}
+{% block heading %}요양원 찾기{% endblock %}
 {% block intro_note %}<p>시군구별 요양원과 요양병원의 평가 등급과 시설 정보를 살펴보세요.</p>{% endblock %}
 {% block main %}
 <div class="shell directory-layout">
@@ -17,16 +20,70 @@
     <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
     <p id="basis" class="basis" hidden></p>
     <p id="far" class="warn" hidden></p>
-    <fieldset id="view" class="seg" hidden>
-      <legend>보기</legend>
-      <label><input type="radio" name="view" value="both" checked>둘 다</label>
-      <label><input type="radio" name="view" value="homes">요양원</label>
-      <label><input type="radio" name="view" value="hospitals">요양병원</label>
-    </fieldset>
   </aside>
 
   <div class="results-column">
   <div class="results-heading"><h2>요양기관 검색 결과</h2></div>
+  <p id="status" class="msg" role="status" aria-live="polite">시도와 시군구를 고르거나 내 위치로 검색하세요.</p>
+  <div id="view" class="sort-controls" role="group" aria-label="기관 종류" hidden>
+    <button id="kind-homes" class="btn" type="button" aria-pressed="true">요양원</button>
+    <button id="kind-hosp" class="btn" type="button" aria-pressed="false">요양병원</button>
+  </div>
+
+  <section id="homes-sec" hidden>
+    <h2 id="homes-title"></h2>
+    <p id="homes-info" class="info" hidden></p>
+    <div id="care-filters" class="care-filters" hidden>
+      <div class="sort-controls" role="group" aria-label="등급 필터">
+        <button id="only-ab" class="btn" type="button" aria-pressed="false">A·B등급만</button>
+      </div>
+      <div class="sort-controls" role="group" aria-label="정원 필터">
+        <button id="size-all" class="btn" type="button" aria-pressed="true">정원 전체</button>
+        <button id="size-small" class="btn" type="button" aria-pressed="false">30명 미만</button>
+        <button id="size-mid" class="btn" type="button" aria-pressed="false">30~99명</button>
+        <button id="size-large" class="btn" type="button" aria-pressed="false">100명 이상</button>
+      </div>
+    </div>
+    <p id="size-note" class="note" hidden></p>
+    <p id="homes-count" class="msg" role="status" aria-live="polite"></p>
+    <ul id="homes-list" class="cards"></ul>
+    <button id="homes-more" class="btn more-btn" type="button" hidden>10곳 더 보기</button>
+    <div id="compare-result" class="compare-result" aria-live="polite"></div>
+    <div id="compare-bar" class="compare-bar care-bar" hidden>
+      <span id="compare-names"></span>
+      <button id="compare-clear" class="btn" type="button">선택 지우기</button>
+      <button id="compare-open" class="btn primary" type="button">비교하기</button>
+    </div>
+  </section>
+
+  <section id="hosp-sec" hidden>
+    <h2 id="hosp-title"></h2>
+    <p id="hosp-info" class="info" hidden></p>
+    <p id="map-note" class="note" hidden>지도를 불러오지 못해 목록으로 보여 줍니다.</p>
+    <div id="hosp-map-area" hidden>
+      <div id="hosp-map" class="find-map" role="region" aria-label="요양병원 위치 지도. 모든 요양병원은 아래 목록에 있습니다."></div>
+      <p class="note">번호 핀을 누르면 목록에서 그 병원을 표시합니다.</p>
+      <p class="note">지도를 보면 지도 제공 서버(OpenStreetMap)가 보고 있는 지역을 알 수 있습니다.</p>
+      <p id="map-missing" class="note" hidden>지도에 위치가 없는 병원은 목록에만 있습니다.</p>
+    </div>
+    <p id="map-status" class="sr-only" role="status" aria-live="polite"></p>
+    <ul id="hosp-list" class="cards"></ul>
+  </section>
+
+  <section id="supply-sec" hidden>
+    <p id="supply-info" class="info" hidden></p>
+    <details id="supply-box" class="card" hidden>
+      <summary>이 시군구의 자리</summary>
+      <dl id="supply-grid" class="metrics"></dl>
+      <div id="supply-notes" hidden>
+        <p class="note">{{ c.ELDERLY_BASIS_NOTE }}</p>
+        <p id="median-note" class="note" hidden></p>
+        <p class="note">{{ c.SUPPLY_A_RATIO_NOTE }}</p>
+        <p id="unmatched-note" class="note" hidden>{{ c.SUPPLY_UNMATCHED_NOTE }}</p>
+      </div>
+    </details>
+  </section>
+
   <details id="diff" class="card">
     <summary>요양원과 요양병원은 어떻게 다른가</summary>
     {% for sentence, source in c.DIFF_SENTENCES %}
@@ -35,39 +92,16 @@
     {% endfor %}
   </details>
 
-  <p id="status" class="msg" role="status" aria-live="polite">시도와 시군구를 고르거나 내 위치로 검색하세요.</p>
-
-  <section id="homes-sec" hidden>
-    <h2 id="homes-title"></h2>
-    <p id="homes-info" class="info" hidden></p>
-    <p class="note">{{ c.GEMINI_EXPLAIN_NOTICE }}</p>
-    <ul id="homes-list" class="cards"></ul>
+  <details id="notes-box" class="card" hidden>
+    <summary>안내 보기</summary>
+    <p id="grade-diff" class="note">{{ c.GRADE_DIFF_NOTE }}</p>
     <div id="homes-notes" hidden>
       <p class="note">{{ c.VACANCY_NOTE }}</p>
       <p class="note">{{ c.CYCLE_NOTE }}. {{ c.LTC_HISTORY_NOTE }}</p>
       <p class="note">{{ c.DEMENTIA_NOTE }} {{ c.LTC_RATIO_NOTE }}</p>
+      <p class="note">{{ c.GEMINI_EXPLAIN_NOTICE }}</p>
     </div>
-  </section>
-
-  <p id="grade-diff" class="note" hidden>{{ c.GRADE_DIFF_NOTE }}</p>
-
-  <section id="hosp-sec" hidden>
-    <h2 id="hosp-title"></h2>
-    <p id="hosp-info" class="info" hidden></p>
-    <ul id="hosp-list" class="cards"></ul>
-  </section>
-
-  <section id="supply-sec" class="card" hidden>
-    <h2>이 시군구의 자리</h2>
-    <p id="supply-info" class="info" hidden></p>
-    <dl id="supply-grid" class="metrics"></dl>
-    <div id="supply-notes" hidden>
-      <p class="note">{{ c.ELDERLY_BASIS_NOTE }}</p>
-      <p id="median-note" class="note" hidden></p>
-      <p class="note">{{ c.SUPPLY_A_RATIO_NOTE }}</p>
-      <p id="unmatched-note" class="note" hidden>{{ c.SUPPLY_UNMATCHED_NOTE }}</p>
-    </div>
-  </section>
+  </details>
   </div>
 </div>
 {% endblock %}

@@ -168,14 +168,14 @@ select { display: block; width: 100%; padding: .45rem .65rem; color: var(--text)
 .hidden-toolbar { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; margin-block: .55rem .9rem; }
 .hidden-toolbar > div { min-width: min(100%, 12rem); }
 .discovery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.results-column > section + section, .results-column > #grade-diff, .results-column > #supply-sec { margin-top: 1.15rem; }
+.results-column > section + section, .results-column > details.card { margin-top: 1.15rem; }
 .results-column > section > h2 { margin-bottom: .65rem; }
 .results-column .note { margin-top: .6rem; }
 
 ul.cards, ul.rows { list-style: none; padding: 0; margin: 0; }
 ul.cards { display: grid; gap: .8rem; }
 ul.cards > li { min-width: 0; }
-#list, #homes-list, #hosp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#list, #homes-list, #hosp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .results-column ul.cards, .saved-grid ul.cards { margin-top: .75rem; }
 .listing.card { height: auto; }
 .row { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; }
@@ -210,11 +210,6 @@ details.card[open] { padding-bottom: .85rem; }
 details.card p { margin: .25rem 0; }
 summary { display: list-item; padding-block: .65rem; cursor: pointer; font-weight: 700; }
 details.evidence { margin-top: .55rem; }
-fieldset.seg { display: flex; flex-wrap: wrap; gap: .35rem; border: 0; padding: 0; margin: .75rem 0 0; }
-fieldset.seg legend { font-size: var(--fs-sub); font-weight: 690; padding: 0; margin-bottom: .25rem; }
-fieldset.seg label { display: inline-flex; align-items: center; gap: .27rem; min-height: 44px; padding: 0 .52rem; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; font-size: var(--fs-sub); }
-fieldset.seg label:has(input:checked) { background: var(--info-bg); color: var(--accent); }
-fieldset.seg input { margin: 0; accent-color: var(--accent); }
 
 .detail-layout, .saved-layout { padding-block: 1.6rem 2.7rem; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: .35rem; text-decoration: none; font-weight: 700; }
@@ -291,6 +286,15 @@ body[data-page="find"] .page-intro h1 { font-size: var(--fs-title); }
 /* 아래에 붙는 비교 막대 뒤로 카드·표가 숨지 않게, 스크롤해 보일 때 막대 높이만큼 여유를 둔다 */
 .find-layout .listing, .find-layout .listing :is(a, button, summary), .compare-result { scroll-margin-bottom: 5.5rem; }
 
+/* 요양원 찾기. 눌린 필터의 모양은 .sort-controls가 정한다 */
+.results-column > #view { margin-bottom: .7rem; }
+.care-filters { display: grid; gap: .45rem; margin-top: .7rem; }
+.btn.more-btn { width: 100%; margin-top: .7rem; }
+.compare-bar.care-bar { flex-wrap: wrap; justify-content: flex-end; }
+.care-bar span { flex-basis: 100%; }
+.listing.card[aria-current="true"] { border-color: var(--accent); border-width: 2px; }
+body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, button, summary) { scroll-margin-bottom: 9rem; }
+
 /* 불러오는 중, 결과 없음, 오류의 공통 모양 */
 .msg.loading:not(:empty), .msg.empty:not(:empty), .msg.warn:not(:empty) { padding: .55rem .75rem; border: 1px solid var(--line); border-radius: .7rem; }
 .msg.loading:not(:empty) { border-style: dashed; }
@@ -331,6 +335,7 @@ body[data-page="find"] .page-intro h1 { font-size: var(--fs-title); }
   .detail-heading .btn { grid-column: 1 / -1; justify-self: start; }
   .footer-inner { flex-wrap: wrap; gap: .45rem; }
   .compare-bar { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
+  body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, button, summary) { scroll-margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 9rem); }
   .find-layout .listing, .find-layout .listing :is(a, button, summary), .compare-result { scroll-margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 5.5rem); }
 }
 

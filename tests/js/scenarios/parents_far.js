@@ -20,8 +20,8 @@ async function run() {
   eq(__nodes.far.textContent, __COPY.LOCATION_FAR.replace('{거리}', '61.2'), 'far text');
   assert(__nodes['homes-title'].textContent.indexOf('요양원') === 0 && __nodes['hosp-title'].textContent.indexOf('요양병원') === 0, 'two separate lists');
   const homeBtns = __nodes['homes-list'].find((n) => n.tag === 'button');
-  eq(homeBtns.length, 2, 'AI and favorite buttons');
-  assert(homeBtns[0].attrs['aria-label'] !== homeBtns[1].attrs['aria-label'], 'distinct names');
+  eq(homeBtns.length, 3, 'AI, favorite and compare buttons');
+  eq(new Set(homeBtns.map((b) => b.attrs['aria-label'])).size, 3, 'distinct names');
   assert(homeBtns[0].attrs['aria-label'].indexOf('<햇살>&요양원') >= 0, 'name in label');
   await homeBtns[0].click(); await __ticks();
   assert(__nodes['homes-list'].textContent.indexOf('LLM을 지금 쓸 수 없습니다') >= 0, '503 안내');
