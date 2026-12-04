@@ -99,7 +99,7 @@ a, button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 main:has(> .home) { display: flex; flex-direction: column; }
 .home > h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin-bottom: 1rem; }
 .home-choices { display: flex; flex-direction: column; gap: .6rem; }
-.home-choice { min-height: 4rem; font-size: var(--fs-title); }
+.btn.home-choice { min-height: 4rem; font-size: var(--fs-title); }
 .home-sub { align-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-top: -.4rem; font-size: var(--fs-sub); }
 /* 대화와 입력창은 화면 아래쪽에 붙고, 대화는 입력창 위로 쌓인다 */
 .ask { margin-top: auto; padding-top: 1.5rem; min-width: 0; }

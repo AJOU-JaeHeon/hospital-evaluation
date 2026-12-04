@@ -1,9 +1,11 @@
 /* 홈 화면(AI 질문). common.js의 함수를 쓴다. 대화는 화면에만 두고 어디에도 저장하지 않는다. */
 'use strict';
 
+const ITEMS_FAILED = '평가항목 목록을 불러오지 못해 AI가 고른 항목만 보입니다. 다른 항목은 병원 찾기에서 고르세요.';
+
 function initHome() {
-  // 항목 목록은 AI가 읽은 검색 조건 카드에서만 쓴다. 못 받으면 AI가 고른 항목만 보인다.
-  initAsk(getJson('/api/items').catch(() => []));
+  // 항목 목록은 AI가 읽은 검색 조건 카드에서만 쓴다. 못 받으면(null) 카드에 까닭을 알린다.
+  initAsk(getJson('/api/items').catch(() => null));
 }
 
 function appendAskMessage(log, kind, ...content) {
@@ -31,7 +33,8 @@ function askResult(rows, truncated) {
   return [el('p', { cls: 'ask-result-count', text: count }), scroll];
 }
 
-function askSearchResult(search, items) {
+function askSearchResult(search, loaded) {
+  const items = loaded || [];
   const summary = [
     search.origin === 'loc' ? '내 위치 기준' : regionLabel(search.sidoName, search.sgguName) || '지역 선택 필요',
     search.scope === 'all' ? '모든 공개 평가 결과' : '1등급 또는 천식 양호',
@@ -85,7 +88,8 @@ function askSearchResult(search, items) {
   renderPreview();
   return [el('p', { cls: 'ask-result-count', text: 'AI가 읽은 검색 조건' }),
     el('ul', { cls: 'condition-list' }, ...summary.map(text => el('li', { text }))),
-    el('label', {}, '질환·평가항목', select), preview, link];
+    el('label', {}, '질환·평가항목', select),
+    loaded ? null : el('p', { cls: 'msg warn', text: ITEMS_FAILED }), preview, link].filter(Boolean);
 }
 
 function initAsk(items) {

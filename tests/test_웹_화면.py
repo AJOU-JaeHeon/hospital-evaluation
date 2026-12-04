@@ -255,3 +255,32 @@ def test_css_uses_three_text_levels():
     assert len(sizes) > 20 and all(s.endswith("%") for s in plain), plain
     # px로 고정한 글자는 큰 글씨가 키우지 못한다
     assert not re.search(r"font(-size)?\s*:[^;}]*\dpx", APP_CSS)
+
+
+def _winner(prop, classes):
+    """class만 가진 선택자들 가운데 이 class를 가진 요소에 마지막으로 이기는 값(@media 밖). font 줄임 속성도 센다."""
+    css = re.sub(r"/\*.*?\*/", "", APP_CSS, flags=re.S)
+    css = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}", "", css)
+    found = []
+    for order, (selectors, block) in enumerate(re.findall(r"([^{}]+)\{([^{}]*)\}", css)):
+        for selector in selectors.split(","):
+            if not re.fullmatch(r"\s*(\.[\w-]+)+\s*", selector):
+                continue
+            names = re.findall(r"\.([\w-]+)", selector)
+            if set(names) <= classes:
+                for name, value in re.findall(r"([\w-]+)\s*:\s*([^;]+)", block):
+                    if name == prop or (prop == "font-size" and name == "font"):
+                        found.append((len(names), order, value.strip()))
+    return max(found)[2]
+
+
+def test_home_big_buttons_are_not_overridden_by_btn(client):
+    assert 'class="btn primary home-choice"' in body(client, "/")
+    classes = {"btn", "primary", "home-choice"}
+    assert _winner("min-height", classes) == "4rem"
+    assert _winner("font-size", classes) == "var(--fs-title)"
+
+
+def test_favorites_link_uses_the_tab_name(client):
+    page = body(client, "/관심")
+    assert "요양원 찾기" in page and "요양기관 찾기" not in page
