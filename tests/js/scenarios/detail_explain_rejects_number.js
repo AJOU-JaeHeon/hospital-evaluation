@@ -16,7 +16,6 @@ var __routes = (path) => {
 //--run
 async function run() {
   await __ticks();
-  await $('tab-analysis').click();
   const button = $('explain-btn');
   const box = $('explain-out');
   await button.click();

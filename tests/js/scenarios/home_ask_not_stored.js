@@ -20,6 +20,10 @@ async function run() {
   var session = {};
   window.sessionStorage = { getItem: (k) => session[k] || null, setItem: (k, v) => { session[k] = v; } };
   await __ticks();
+  const topics = $('home-topic-links').children;
+  eq(topics.length, 1, 'only available featured items');
+  eq(topics[0].attrs.href, '/찾기?item=12', 'opens location step for that item');
+  eq(topics[0].textContent, '대장암', 'label from DB');
   const ask = async (text) => {
     $('ask-input').value = text;
     for (const f of $('ask-form').listeners.submit) await f({ preventDefault() {} });

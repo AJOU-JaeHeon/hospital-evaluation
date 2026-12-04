@@ -3,7 +3,7 @@
 const FAKE_LAT = 35.1;
 const FAKE_LON = 129.0;
 class N {
-  constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.listeners = {}; this.hidden = false; this._text = ''; this._v = ''; this.dataset = {}; this.className = ''; this.parent = null; this.disabled = false; }
+  constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; this.listeners = {}; this.hidden = false; this.style = {}; this._text = ''; this._v = ''; this.dataset = {}; this.className = ''; this.parent = null; this.disabled = false; }
   get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
   set textContent(v) { this.children = []; this._text = String(v); }
   get firstChild() { return this.children[0]; }
@@ -15,6 +15,8 @@ class N {
   replaceChildren(...k) { this.children = []; this._text = ''; this.append(...k); }
   setAttribute(k, v) { this.attrs[k] = v; }
   addEventListener(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); }
+  removeEventListener(n, f) { this.listeners[n] = (this.listeners[n] || []).filter(fn => fn !== f); }
+  querySelectorAll(selector) { return selector === '[data-hospital-pin]' ? this.find(node => node.dataset.hospitalPin) : []; }
   focus() { document.activeElement = this; }
   async click() { for (const f of (this.listeners.click || [])) await f({}); }
   async change() { for (const f of (this.listeners.change || [])) await f({}); }
@@ -44,6 +46,7 @@ var document = {
   createElement: (t) => new N(t),
 };
 if (__nodes.detail) __nodes.detail.dataset.key = 'A<b>&"';
+if (__nodes['home-preview'] && typeof __HOME_PREVIEW !== 'undefined') __nodes['home-preview'].dataset = __HOME_PREVIEW;
 
 // 시험이 바꾸는 값: __GEO('ok'|'denied'|'timeout'|'none'), __STORAGE('ok'|'throws'), __STORE_INIT(문자열 또는 undefined)
 var __store = {};
@@ -92,35 +95,76 @@ function assertNoCoordsLeak() {
   for (const id of Object.keys(__nodes)) for (const n of needles) assert(!__nodes[id].textContent.includes(n) || id === 'copy', 'coordinate in DOM ' + id);
 }
 
-// 가짜 Leaflet. __LEAFLET을 둔 시나리오에만 window.L이 생긴다. 타일을 받지 않고 부른 내용만 적는다.
-var __map = { maps: 0, removed: 0, tiles: [], pins: [], dots: 0, views: [] };
-if (typeof __LEAFLET !== 'undefined') {
-  // 가짜 타이머. 시험이 __runTimers()를 부를 때만 돈다.
+// MapLibre와 배경 지도 이벤트를 네트워크·WebGL 없이 시험한다.
+var __map = { maps: 0, removed: 0, instances: [], pins: [], dots: 0, views: [] };
+if (typeof __MAPLIBRE !== 'undefined') {
   const timers = new Map();
   let nextTimer = 1;
   globalThis.setTimeout = (fn, ms) => { timers.set(nextTimer, { fn, ms }); return nextTimer++; };
-  globalThis.clearTimeout = (id) => { timers.delete(id); };
-  globalThis.__timerDelays = () => [...timers.values()].map((t) => t.ms);
+  globalThis.clearTimeout = (id) => timers.delete(id);
+  globalThis.__timerDelays = () => [...timers.values()].map(t => t.ms);
   globalThis.__runTimers = () => { const due = [...timers.values()]; timers.clear(); for (const t of due) t.fn(); };
-  const emitter = (o = {}) => {
-    o.handlers = {};
-    o.on = (name, fn) => { (o.handlers[name] = o.handlers[name] || []).push(fn); return o; };
-    o.fire = (name) => { for (const fn of (o.handlers[name] || [])) fn({}); };
-    return o;
-  };
-  window.L = {
-    map: () => { __map.maps++; const m = { fitBounds: (points, options) => { if (__map.throwFit) throw new Error('fit'); __map.views.push(points.length); __map.frame = { points, options }; return m; }, invalidateSize: () => m, remove: () => { __map.removed++; } }; return m; },
-    tileLayer: (url, options) => { const t = emitter({ url, options }); t.addTo = () => { __map.tiles.push(t); return t; }; return t; },
-    layerGroup: () => { const g = { addTo: () => g, clearLayers: () => { __map.pins = []; __map.dots = 0; } }; return g; },
-    divIcon: (options) => options,
-    marker: (latlng, options) => {
-      const element = new N('div');
-      const pin = emitter({ options, element });
-      pin.bindPopup = (content) => { pin.popup = content; return pin; };
-      pin.addTo = () => { __map.pins.push(pin); return pin; };
-      pin.getElement = () => element;
-      return pin;
+
+  class TestMap {
+    constructor(options) {
+      if (__MAPLIBRE === 'no-webgl') throw new Error('WebGL unavailable');
+      this.box = options.container;
+      this.options = options;
+      this.handlers = new Map();
+      this.touchZoomRotate = { disableRotation() {} };
+      __map.maps++;
+      __map.instances.push(this);
+    }
+    on(name, fn) {
+      const list = this.handlers.get(name) || [];
+      this.handlers.set(name, [...list, fn]);
+    }
+    once(name, fn) {
+      const next = () => { this.handlers.set(name, this.handlers.get(name).filter(f => f !== next)); fn(); };
+      this.on(name, next);
+    }
+    fire(name) { for (const fn of this.handlers.get(name) || []) fn({}); }
+    resize() {}
+    addControl() {}
+    setStyle(url, options) { this.styleURL = url; this.transformStyle = options.transformStyle; }
+    jumpTo({ center, zoom }) { this.center = center; this.zoom = zoom; }
+    fitBounds(bounds, options) {
+      if (__map.throwFit) throw new Error('fit');
+      __map.views.push(bounds.points.length);
+      __map.frame = { points: bounds.points, options };
+    }
+    remove() { __map.removed++; this.handlers.clear(); }
+  }
+  class Marker {
+    constructor(options) {
+      this.options = options;
+      this.element = options.element;
+      this.dot = this.element.className === 'map-my-location';
+    }
+    setLngLat(point) { this.point = point; return this; }
+    addTo(map) {
+      map.box.append(this.element);
+      if (this.dot) __map.dots++;
+      else __map.pins.push(this);
+      return this;
+    }
+    remove() {
+      this.element.remove();
+      if (this.dot) __map.dots--;
+      else __map.pins = __map.pins.filter(p => p !== this);
+    }
+  }
+  window.maplibregl = {
+    Map: TestMap, Marker, NavigationControl: class {},
+    LngLatBounds: class {
+      constructor() { this.points = []; }
+      extend(point) { this.points.push(point); }
     },
-    circleMarker: () => { const c = { addTo: () => { __map.dots++; return c; } }; return c; },
+    Popup: class {
+      setLngLat() { return this; }
+      setDOMContent(node) { this.node = node; return this; }
+      addTo() { __map.popup = this.node; return this; }
+      remove() { __map.popup = null; }
+    },
   };
 }

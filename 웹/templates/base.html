@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{% block title %}병원평가{% endblock %}</title>
-<meta name="theme-color" content="#00675d">
+<meta name="theme-color" content="#154e90">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151d29">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/static/vendor/locale/theme.css">
+<link rel="stylesheet" href="/static/vendor/krds/tokens.css">
+<link rel="stylesheet" href="/static/vendor/krds/components.css">
 {% block page_css %}{% endblock %}
 <link rel="stylesheet" href="/static/app.css">
+{% block page_styles %}{% endblock %}
 </head>
-<body class="locale" data-page="{% block page_id %}{% endblock %}">
+<body data-page="{% block page_id %}{% endblock %}">
 {% macro icon(name) -%}
 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
   {% if name == 'home' %}<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>
@@ -22,6 +25,10 @@
   {% elif name == 'pin' %}<path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/>
   {% elif name == 'arrow' %}<path d="M4 12h15m-6-6 6 6-6 6"/>
   {% elif name == 'shield' %}<path d="m12 3 7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="m9 12 2 2 4-4"/>
+  {% elif name == 'hospital' %}<path d="M5 21V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v15M3 21h18M10 21v-5h4v5"/><path d="M12 7v5m-2.5-2.5h5"/>
+  {% elif name == 'care' %}<path d="m2.5 11 9.5-8 9.5 8M5 9.5V21h14V9.5"/><path d="M12 17.3 9.4 15a1.8 1.8 0 0 1 2.6-2.5 1.8 1.8 0 0 1 2.6 2.5z"/>
+  {% elif name == 'award' %}<circle cx="12" cy="9" r="6"/><path d="m8 14-2 7 4-2 2 2 1-6m3-1 2 7-4-2"/><path d="m9.7 9 1.5 1.5 3.1-3.1"/>
+  {% elif name == 'spark' %}<path d="M11 4.5c.7 4.8 2.5 6.7 7 7.5-4.5.8-6.3 2.7-7 7.5C10.2 14.7 8.5 12.8 4 12c4.5-.8 6.2-2.7 7-7.5Z"/><path d="M19 2v5m-2.5-2.5h5"/>
   {% endif %}
 </svg>
 {%- endmacro %}
@@ -50,8 +57,11 @@
 {% block main %}{% endblock %}
 </main>
 <footer class="foot"><div class="shell footer-inner">
-  <span class="footer-brand">병원평가</span>
-  <div>{% block foot %}<p class="note">{{ c.DISCLAIMER }}</p>{% endblock %}</div>
+  <a class="footer-brand" href="/">{{ icon('cross') }}병원평가</a>
+  <div>
+    {% block foot %}<p class="note">{{ c.DISCLAIMER }}</p>{% endblock %}
+    <p class="note">UI 디자인 출처 · <a href="https://www.figma.com/community/file/1452915208095182951/krds-v1-0-0">행정안전부·한국지능정보사회진흥원 KRDS</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  </div>
 </div>
 </footer>
 <script type="application/json" id="copy">{{ c|tojson }}</script>

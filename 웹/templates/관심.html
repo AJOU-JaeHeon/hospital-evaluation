@@ -12,9 +12,9 @@
     <p id="compare-status" class="msg" role="status">아래에서 비교할 병원 두 곳을 선택하세요.</p>
     <div id="compare-filters" hidden>
       <div class="compare-fields">
-        <div><label for="compare-item">공식 평가항목</label><select id="compare-item"><option value="">선택하세요</option></select></div>
-        <div><label for="sido">거리 기준 시도</label><select id="sido"><option value="">불러오는 중</option></select></div>
-        <div><label for="sggu">거리 기준 시군구</label><select id="sggu"><option value="">시도를 먼저 고르세요</option></select></div>
+        <div class="select-field"><label for="compare-item">공식 평가항목</label><select id="compare-item" class="krds-form-select medium"><option value="">선택하세요</option></select></div>
+        <div class="select-field"><label for="sido">거리 기준 시도</label><select id="sido" class="krds-form-select medium"><option value="">불러오는 중</option></select></div>
+        <div class="select-field"><label for="sggu">거리 기준 시군구</label><select id="sggu" class="krds-form-select medium"><option value="">시도를 먼저 고르세요</option></select></div>
         <button id="compare-locate" class="btn" type="button">{{ icon('pin') }}내 위치에서 거리 비교</button>
       </div>
       <p id="compare-location-status" class="msg" role="status"></p>
@@ -23,15 +23,16 @@
     <div id="compare-result" hidden></div>
   </section>
   <div id="fav-empty" class="msg empty empty-all" hidden>
+    <span class="choice-symbol">{{ icon('bookmark') }}</span>
     <p>담은 병원과 요양원이 없습니다.</p>
     <div class="actions">
-      <a class="btn primary" href="/찾기">병원 찾기</a>
-      <a class="btn" href="/부모님">요양원 찾기</a>
+      <a class="btn krds-btn medium primary" href="/찾기">병원 찾기</a>
+      <a class="btn krds-btn medium secondary" href="/부모님">요양원 찾기</a>
     </div>
   </div>
   <div id="fav-groups" class="directory-grid saved-grid">
     <section class="card">
-      <h2>{{ icon('cross') }}관심 병원</h2>
+      <h2>{{ icon('hospital') }}관심 병원</h2>
       <div id="fav-hospitals-empty" class="msg empty empty-favorites" hidden>
         <p>담은 병원이 없습니다.</p>
         <a href="/찾기">병원 찾기 {{ icon('arrow') }}</a>
@@ -40,7 +41,7 @@
       <div class="actions"><a id="compare-jump" href="#compare-panel" class="btn primary" hidden>선택한 병원 비교 결과 보기 {{ icon('arrow') }}</a></div>
     </section>
     <section class="card">
-      <h2>{{ icon('heart') }}관심 요양원</h2>
+      <h2>{{ icon('care') }}관심 요양원</h2>
       <p class="note">요양원 이름은 담을 때 이 브라우저에 함께 저장한 이름입니다.</p>
       <div id="fav-ltc-empty" class="msg empty empty-favorites" hidden>
         <p>담은 요양원이 없습니다.</p>

@@ -15,6 +15,7 @@ function initParents() {
   let hospCards = []; // { row, node }
   let mapView = null;
   let mapDrawn = false;
+  let hospView = 'map';
   let mapFailed = typeof createMap !== 'function';
   let selected = null;
   const kindBtns = { homes: $('kind-homes'), hosp: $('kind-hosp') };
@@ -190,7 +191,7 @@ function initParents() {
       ...flags(r).map((text) => el('p', { cls: 'note', text })),
       el('details', { cls: 'more' },
         summary,
-        el('p', { cls: 'addr', text: r.주소 }),
+        el('p', { cls: 'addr', text: r.주소 }), mapLink(r.주소, r.기관명),
         r.등급 === null || r.등급 === undefined ? el('p', { cls: 'note', text: COPY.NO_RECORD }) : null,
         el('dl', { cls: 'facts' },
           pairRow('유형', r.유형명 || T.dash),
@@ -331,20 +332,33 @@ function initParents() {
     drawMap();
   }
 
-  // 요양병원 보기를 열었을 때만 지도를 그린다(그 전에는 타일 요청이 없다). 목록은 늘 보인다
+  const hospViewBtns = { map: $('hosp-view-map'), list: $('hosp-view-list') };
+  for (const [key, button] of Object.entries(hospViewBtns)) {
+    button.addEventListener('click', () => {
+      if (key === hospView) return;
+      hospView = key;
+      if (key === 'map') mapDrawn = false;
+      drawMap();
+    });
+  }
+
+  // 병원 카드 목록은 두 보기에서 모두 남기고, 지도 보기에서만 타일을 요청한다.
   function drawMap() {
     const rows = hospCards.map((c) => c.row);
     const points = rows.some(hasPoint);
-    if (!mapFailed && points && !mapView) {
+    if (hospView === 'map' && !mapFailed && points && !mapView) {
       mapView = createMap($('hosp-map'), { onSelect: selectPin, onFail: failMap });
       if (!mapView) mapFailed = true;
     }
     const usable = !mapFailed && points;
-    show($('hosp-map-area'), usable);
-    show($('map-missing'), usable && !rows.every(hasPoint));
+    const onMap = usable && hospView === 'map';
+    show($('hosp-view-toggle'), usable);
+    show($('hosp-map-area'), onMap);
+    show($('map-missing'), onMap && !rows.every(hasPoint));
+    for (const [key, button] of Object.entries(hospViewBtns)) button.setAttribute('aria-pressed', String(key === (onMap ? 'map' : 'list')));
     show($('map-note'), mapFailed && rows.length > 0);
     if (mapFailed && rows.length) $('map-status').textContent = COPY.MAP_FAILED;
-    if (!usable || mapDrawn) return;
+    if (!onMap || mapDrawn) return;
     try {
       mapView.show(rows, null, selected, []); // 지도 상자가 보인 뒤라 크기를 잴 수 있다
       mapDrawn = true;
@@ -357,12 +371,11 @@ function initParents() {
     const tel = telHref(r.전화번호);
     const call = tel ? el('a', { cls: 'btn', href: tel, text: '전화' }) : null;
     if (call) call.setAttribute('aria-label', '전화: ' + r.병원명);
-    const way = mapLink(r.주소);
-    if (way) way.setAttribute('aria-label', '길찾기(카카오맵): ' + r.병원명);
+    const way = mapLink(r.주소, r.병원명);
     const node = el('li', { cls: 'card listing' },
       el('div', { cls: 'row' },
         el('span', { cls: 'result-number', text: i + 1 }),
-        el('a', { cls: 'name', href: hospitalHref(r.병원키), text: r.병원명 }),
+        hospitalNameLink(r.병원키, r.병원명),
         el('span', { cls: 'badge', text: Math.trunc(Number(r.등급)) + '등급' })),
       el('p', { cls: 'addr', text: r.주소 }),
       el('dl', { cls: 'facts' },

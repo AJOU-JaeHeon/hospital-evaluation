@@ -17,7 +17,8 @@ def test_manifest_fields():
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("application/manifest+json")
     manifest = response.json()
-    assert manifest["name"] and manifest["short_name"] and manifest["theme_color"]
+    assert manifest["name"] and manifest["short_name"]
+    assert manifest["theme_color"] == "#154e90"
     assert manifest["start_url"] == "/" and manifest["display"] == "standalone"
     assert {icon["sizes"] for icon in manifest["icons"]} == {"192x192", "512x512"}
     for icon in manifest["icons"]:
@@ -71,9 +72,12 @@ def test_sw_never_caches_api(tmp_path):
                             check=True, timeout=10).stdout.splitlines()
     cached = json.loads(result.pop())
     assert set(cached) == {"/static/" + name for name in [
-        "app.css", "js/common.js", "js/home.js", "js/find.js", "js/detail.js",
-        "js/parents.js", "js/favorites.js", "js/hidden.js", "js/map.js", "vendor/locale/theme.css",
-        "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css",
+        "app.css", "home.css", "js/common.js", "js/home.js", "js/find.js", "js/detail.js",
+        "js/parents.js", "js/favorites.js", "js/hidden.js", "js/map.js",
+        "js/basemap.js", "vendor/maplibre/maplibre-gl.js", "vendor/maplibre/maplibre-gl.css",
+        "vendor/krds/tokens.css", "vendor/krds/components.css", "vendor/krds/ico_angle.svg",
+        "vendor/krds/PretendardGOV-Regular.subset.woff2", "vendor/krds/PretendardGOV-Medium.subset.woff2",
+        "vendor/krds/PretendardGOV-Bold.subset.woff2",
         "icon-192.png", "icon-512.png",
     ]}
     assert result == ["true"] + ["false"] * 6
@@ -82,16 +86,17 @@ def test_sw_never_caches_api(tmp_path):
 @pytest.mark.skipif(JSC is None, reason="jsc 실행 파일 없음")
 def test_sw_does_not_cache_tiles(tmp_path):
     worker = client.get("/sw.js").text
-    assert "openstreetmap" not in worker.lower()
     script = tmp_path / "tiles.js"
     script.write_text("""
     const handlers = {};
     const self = {location: {origin: 'http://localhost:8000'}, addEventListener(n, f) { handlers[n] = f; }};
     """ + worker + """
-    let intercepted = false;
-    handlers.fetch({request: {method: 'GET', url: 'https://tile.openstreetmap.org/12/3490/1600.png'},
-                    respondWith() { intercepted = true; }});
-    print(intercepted);
+    for (const url of ['https://tiles.openfreemap.org/styles/positron',
+                       'https://tiles.openfreemap.org/planet/example/14/13935/6387.pbf']) {
+        let intercepted = false;
+        handlers.fetch({request: {method: 'GET', url}, respondWith() { intercepted = true; }});
+        print(intercepted);
+    }
     """, encoding="utf-8")
     result = subprocess.run([JSC, str(script)], capture_output=True, text=True, check=True, timeout=10)
-    assert result.stdout.strip() == "false"
+    assert result.stdout.splitlines() == ["false", "false"]

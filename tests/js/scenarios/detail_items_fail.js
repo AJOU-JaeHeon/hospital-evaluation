@@ -11,6 +11,6 @@ async function run() {
   await __ticks();
   assert(__log.some((e) => e.path === '/api/items'), 'items asked');
   assert($('h-eval').hidden, 'line hidden');
-  assert(!$('head').hidden && !$('panel-grades').hidden, 'page stays');
+  assert(!$('head').hidden && !$('profile-body').hidden && !$('grades-empty').hidden, 'page and empty assessment stay');
   eq($('status').className.indexOf('warn'), -1, 'no page error');
 }

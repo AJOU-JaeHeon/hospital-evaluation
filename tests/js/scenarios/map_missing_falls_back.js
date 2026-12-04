@@ -12,6 +12,7 @@ const shown = () => $('list').children.map((c) => (c.hidden ? '-' : '+')).join('
 //--run
 async function run() {
   await toResults();
+  eq(__map.maps, 0, 'missing local SDK makes no map request');
   eq(shown(), '+++', 'whole list');
   assert($('map-area').hidden && $('view-toggle').hidden, 'no map ui');
   assert(!$('map-note').hidden && !$('map-note').className.includes('warn'), 'quiet note, not an error');

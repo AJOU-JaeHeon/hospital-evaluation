@@ -10,7 +10,7 @@ var __routes = (p) => {
 async function run() {
   await __ticks();
   eq(__nodes['h-name'].textContent, '<i>병원</i>', 'name as text');
-  assert(!__nodes.model.hidden && __nodes.noscore.hidden, 'score sections');
+  assert(!__nodes['score-content'].hidden && __nodes.noscore.hidden, 'score sections');
   await __nodes['explain-btn'].click(); await __ticks();
   eq(__nodes['explain-out'].textContent, 'LLM을 지금 쓸 수 없습니다', '503 안내 shown');
   assert(!__nodes['explain-btn'].disabled, 're-enabled');

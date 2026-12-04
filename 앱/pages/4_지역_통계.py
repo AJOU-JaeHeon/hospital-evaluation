@@ -5,11 +5,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from 앱.공통 import ELDERLY_BASIS_NOTE, SOURCE_NOTICE, fmt, footer, setup  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
+from 앱.문구 import MAP_TILE_NOTICE  # noqa: E402
+from 앱.지도 import region_map_url, render_region_map  # noqa: E402
 from 앱.질의 import (list_items, ltc_ranking_exclusions, ltc_sido_supply, ltc_supply_ranking,
                     region_stats)  # noqa: E402
 
@@ -69,6 +70,7 @@ if pop:
 st.subheader("시군구에서 가장 가까운 병원까지 직선거리")
 blind = stats["사각지대"]
 st.caption("점 크기는 직선거리에 비례합니다. 사각지대 기준값은 두지 않습니다.")
+st.caption(MAP_TILE_NOTICE)
 tabs = st.tabs(["가장 가까운 1등급 병원", "가장 가까운 빅5급 병원"])
 for tab, col, label in zip(tabs, ["일등급까지_km", "빅5급까지_km"], ["1등급 병원", "빅5급 병원"]):
     with tab:
@@ -76,14 +78,13 @@ for tab, col, label in zip(tabs, ["일등급까지_km", "빅5급까지_km"], ["1
         if not part:
             st.info(f"가장 가까운 {label}까지 거리를 계산할 수 있는 시군구가 없습니다")
             continue
-        df = pd.DataFrame({"latitude": [r["대표위도"] for r in part],
-                           "longitude": [r["대표경도"] for r in part],
-                           "size": [r[col] * 100 for r in part]})  # 거리 1km당 반지름 100m
-        st.map(df, size="size")
-        far = sorted(part, key=lambda r: r[col], reverse=True)[:10]
-        st.write(f"{label}까지 먼 시군구 10곳")
-        st.dataframe([{"시도": r["시도명"], "시군구": r["시군구명"], "직선거리(km)": round(r[col], 1)}
-                      for r in far], hide_index=True, width="stretch")
+        render_region_map(part, col, item)
+        far = sorted(part, key=lambda r: r[col], reverse=True)
+        st.write(f"{label}까지 먼 시군구 순")
+        st.dataframe([{"시도": r["시도명"], "시군구": r["시군구명"], "직선거리(km)": round(r[col], 1),
+                       "지도": region_map_url(r["시도명"], r["시군구명"])} for r in far],
+                     column_config={"지도": st.column_config.LinkColumn(display_text="카카오맵")},
+                     hide_index=True, width="stretch", height=min(10, len(far)) * 35 + 38)
         if len(part) < len(blind):
             st.caption(f"대표 위치가 없거나 계산할 수 없는 시군구 {len(blind) - len(part)}곳은 뺐습니다.")
 

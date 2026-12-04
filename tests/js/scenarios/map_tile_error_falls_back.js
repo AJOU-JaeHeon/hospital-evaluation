@@ -1,5 +1,5 @@
 // page: find
-var __LEAFLET = true;
+var __MAPLIBRE = true;
 var ROWS = ['A', 'B', 'C'].map((k, i) => ({ 병원키: k, 병원명: '병원' + k + '<img src=x>', 주소: '주소', 전화번호: '042-123-4567', 위도: 36.5 + i / 100, 경도: 127.5, 거리_km: i + 1, 결과구분: '등급', 등급: 1 }));
 var __routes = (p) => {
   if (p === '/api/items') return [200, [{ 항목코드: '12', 항목명: '대장암' }]];
@@ -15,22 +15,21 @@ async function run() {
   await toResults();
   assert(!$('map-area').hidden && !$('view-toggle').hidden, 'map is default');
   eq(shown(), '+--', 'selected card only');
-  const tile = __map.tiles[0];
-  eq(tile.url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'tile url');
-  eq(tile.options.attribution, undefined, 'no HTML attribution string');
-  const credit = $('find-map').find((n) => n.tag === 'a')[0];
-  eq(credit.textContent, '© OpenStreetMap', 'attribution');
-  eq(credit.attrs.href, 'https://www.openstreetmap.org/copyright', 'copyright link');
-  eq(credit.attrs.target, '_blank', 'new window');
-  eq(credit.attrs.rel, 'noopener noreferrer', 'rel');
-  eq(tile.options.referrerPolicy, 'strict-origin-when-cross-origin', 'no page query in referrer');
+  const map = __map.instances[0];
+  eq(map.styleURL, 'https://tiles.openfreemap.org/styles/positron', 'public style without a key');
+  eq(map.options.transformRequest(map.styleURL).referrerPolicy, 'strict-origin', 'only site origin is sent');
+  eq(map.options.attributionControl.compact, false, 'attribution stays readable');
+  const transformed = map.transformStyle(null, { layers: [
+    { id: 'label', type: 'symbol', layout: { 'text-field': ['case', ['has', 'name:nonlatin'], 'test'] } },
+  ] });
+  eq(transformed.layers[0].layout['text-field'][1][1], 'name:ko', 'Korean name first');
   eq(__map.dots, 1, 'my position');
   await $('view-list').click();
   eq(shown(), '+++', 'list view');
   assert($('map-area').hidden, 'map hidden');
   await $('view-map').click();
   eq(shown(), '+--', 'map again');
-  tile.fire('tileerror'); tile.fire('tileerror'); await __ticks();
+  __map.instances.at(-1).fire('error'); __map.instances.at(-1).fire('error'); await __ticks();
   eq(__map.removed, 1, 'destroyed once');
   assert($('map-area').hidden && $('view-toggle').hidden && !$('map-note').hidden, 'list fallback');
   eq(shown(), '+++', 'all cards');

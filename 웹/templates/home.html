@@ -1,40 +1,130 @@
 {% extends "base.html" %}
-{% block title %}병원평가 · 병원과 요양원 찾기{% endblock %}
+{% block title %}병원평가 · 지역별 병원 평가 찾기{% endblock %}
 {% block page_id %}home{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="/static/home.css">{% endblock %}
 {% block page_js %}<script src="/static/js/home.js" defer></script>{% endblock %}
 {% block intro %}{% endblock %}
 {% block main %}
-<div class="shell home">
-  <h1>무엇을 찾으세요?</h1>
-  <nav class="home-choices" aria-label="찾을 곳 고르기">
-    <a class="btn primary home-choice" href="/찾기">병원 찾기</a>
-    <a class="home-sub" href="/우수병원">우수병원 둘러보기</a>
-    <a class="btn primary home-choice" href="/부모님">요양원 찾기</a>
-  </nav>
-  <p class="location-note note">{{ icon('pin') }}{{ c.LOCATION_NOTICE }}</p>
-  <section class="ask" aria-labelledby="ask-title">
-    <ol id="ask-log" class="ask-log" role="log" aria-label="질문과 검색 결과" hidden></ol>
-    <h2 id="ask-title">AI에게 물어보기</h2>
-    <div class="ask-examples" role="group" aria-label="예시 질문">
-      {% for example in examples %}
-      <button class="ask-example" type="button">{{ example }}</button>
-      {% endfor %}
-    </div>
-    <form id="ask-form" method="post" autocomplete="off">
-      <label class="sr-only" for="ask-input">병원과 요양기관에 관한 질문</label>
-      <textarea id="ask-input" rows="3" maxlength="300" required aria-describedby="ask-memory ask-privacy"
-        placeholder="지역, 질환 또는 평가 등급을 입력하세요."></textarea>
-      <div class="ask-send">
-        <p id="ask-memory" class="note">질문마다 따로 답합니다. 앞 질문은 기억하지 않습니다.</p>
-        <button id="ask-submit" class="btn primary" type="submit" disabled>질문하기</button>
+<section class="home-entry" aria-labelledby="home-title">
+  <div class="shell home-entry-grid">
+    <div class="home-search">
+      <h1 id="home-title">지역별 병원 평가 찾기</h1>
+      <p class="home-description">지역과 평가항목을 선택해 병원의 공식 등급과 직선거리를 확인하세요.</p>
+      <form id="home-search-form" class="home-search-form" action="/찾기" method="get" aria-label="병원 평가 검색">
+        <div class="home-field select-field">
+          <label for="sido">시도</label>
+          <select id="sido" class="krds-form-select medium" name="sido" required aria-describedby="home-search-msg">
+            <option value="">불러오는 중</option>
+          </select>
+        </div>
+        <div class="home-field select-field">
+          <label for="sggu">시군구</label>
+          <select id="sggu" class="krds-form-select medium" name="sggu" required disabled>
+            <option value="">시도 먼저 선택</option>
+          </select>
+        </div>
+        <div class="home-field select-field">
+          <label for="home-item">평가항목</label>
+          <select id="home-item" class="krds-form-select medium" name="item" required>
+            <option value="">불러오는 중</option>
+          </select>
+        </div>
+        <button id="home-search-submit" class="krds-btn medium primary" type="submit" disabled>{{ icon('search') }} 검색</button>
+      </form>
+      <p id="home-search-msg" class="msg" role="status" aria-live="polite" hidden></p>
+      <div class="home-search-alternatives">
+        <a id="home-near-link" class="home-text-link" href="/찾기?origin=loc">{{ icon('pin') }} 내 위치로 찾기</a>
+        <details class="home-disclosure ask">
+          <summary id="ask-title">AI로 문장 검색</summary>
+          <section class="home-ask-body" aria-labelledby="ask-title">
+            <ol id="ask-log" class="ask-log" role="log" aria-label="질문과 검색 결과" hidden></ol>
+            <form id="ask-form" method="post" autocomplete="off">
+              <label class="sr-only" for="ask-input">병원과 요양기관에 관한 질문</label>
+              <p id="ask-privacy" class="note">질문은 Gemini에 전송됩니다. 개인정보는 입력하지 마세요.</p>
+              <div class="ask-compose">
+                <textarea id="ask-input" rows="3" maxlength="300" required aria-describedby="ask-memory ask-privacy"
+                  placeholder="대구 북구에서 위암 평가가 좋은 병원을 찾아줘"></textarea>
+                <button id="ask-submit" class="krds-btn medium primary" type="submit" disabled>질문하기</button>
+              </div>
+              <p id="ask-status" class="msg" role="status"></p>
+            </form>
+            <p id="ask-memory" class="note">질문마다 따로 답합니다. 앞 질문은 기억하지 않습니다.</p>
+            <div class="ask-help">
+              <details class="home-disclosure ask-samples">
+                <summary>예시 질문 보기</summary>
+                <div class="ask-examples" role="group" aria-label="예시 질문">
+                  {% for example in examples %}<button class="ask-example" type="button">{{ example }}</button>{% endfor %}
+                </div>
+              </details>
+              <details class="home-disclosure ask-disclosure">
+                <summary>질문 데이터 사용 안내</summary>
+                <p>이름, 연락처, 진료기록, 위치 좌표는 입력하지 마세요. 질문과 공개 DB의 구조를 Gemini에 보내며, 이전 질문과 결과는 보내지 않습니다. {{ c.GEMINI_DATA_NOTICE }}</p>
+              </details>
+            </div>
+          </section>
+        </details>
       </div>
-      <p id="ask-status" class="msg" role="status"></p>
-    </form>
-    <details class="ask-disclosure">
-      <summary>질문은 Gemini에 전송됩니다. 개인정보는 입력하지 마세요.</summary>
-      <p id="ask-privacy">이름, 연락처, 진료기록, 위치 좌표는 입력하지 마세요. 질문과 공개 DB의 구조를 Gemini에 보내며, 이전 질문과 결과는 보내지 않습니다. {{ c.GEMINI_DATA_NOTICE }}</p>
-    </details>
+    </div>
+    <aside class="home-source" aria-labelledby="source-title">
+      <h2 id="source-title">데이터 출처</h2>
+      <dl>
+        <div><dt>병원</dt><dd>건강보험심사평가원 적정성 평가</dd></div>
+        <div><dt>요양원</dt><dd>국민건강보험공단 장기요양기관 평가</dd></div>
+      </dl>
+      <a class="home-text-link" href="#guide-title">평가 기준 알아보기</a>
+    </aside>
+  </div>
+</section>
+
+<div class="shell home-content">
+  <section id="home-preview" class="home-preview" aria-labelledby="home-preview-title"
+    data-sggu="310604" data-region="수원 영통구" data-item="12">
+    <div class="home-preview-heading">
+      <div>
+        <p class="home-caption">공개 평가 조회 예시</p>
+        <h2 id="home-preview-title">수원 영통구 · 대장암</h2>
+      </div>
+      <a id="home-preview-link" class="krds-btn medium secondary" href="/찾기?item=12&amp;sido=310000&amp;sggu=310604&amp;scope=all" hidden>전체 결과 보기</a>
+    </div>
+    <p id="home-preview-status" class="msg" role="status">공개 평가를 불러오는 중입니다.</p>
+    <div id="home-preview-table" class="krds-table-wrap" hidden>
+      <table class="tbl data" aria-label="수원 영통구 대표 위치에서 가까운 병원의 대장암 공개 평가">
+        <thead><tr><th scope="col">병원</th><th scope="col">공식 등급</th><th scope="col">직선거리</th></tr></thead>
+        <tbody id="home-preview-rows"></tbody>
+      </table>
+      <p class="home-caption">시군구 대표 위치 기준 · 가까운 순으로 최대 3곳</p>
+    </div>
   </section>
+
+  <nav class="home-choices" aria-label="서비스 바로가기">
+    {% for url, title, description, symbol in [
+      ('/부모님', '요양원 찾기', '지역별 요양원·요양병원 평가', 'care'),
+      ('/우수병원', '숨은 우수병원', '규모 대비 평가가 좋은 곳', 'award'),
+      ('/관심', '관심 목록', '담아 둔 기관과 병원 비교', 'bookmark')
+    ] %}
+    <a class="home-choice" href="{{ url }}">
+      {{ icon(symbol) }}
+      <span><strong>{{ title }}</strong><small>{{ description }}</small></span>
+    </a>
+    {% endfor %}
+  </nav>
+
+  <div class="home-resources">
+    <section id="home-topics" aria-labelledby="topics-title">
+      <div class="home-resource-heading"><h2 id="topics-title">질환별 바로 찾기</h2><a class="home-text-link" href="/찾기">전체 평가항목</a></div>
+      <div id="home-topic-links" class="topic-links"></div>
+      <p class="home-caption home-location-note">{{ icon('pin') }}{{ c.LOCATION_NOTICE }}</p>
+    </section>
+    <section class="home-guide" aria-labelledby="guide-title">
+      <h2 id="guide-title" tabindex="-1">평가를 읽는 법</h2>
+      <details class="home-disclosure"><summary>공식 등급과 품질 점수</summary>
+        <p>공식 등급은 심평원에서 공개한 항목별 결과입니다. 품질 점수는 여러 항목의 평가를 모아 이 프로젝트에서 계산합니다. {{ c.NO_SCORE }}.</p>
+      </details>
+      <details class="home-disclosure"><summary>요양원과 요양병원의 등급</summary>
+        <p>{{ c.GRADE_DIFF_NOTE }} {{ c.VACANCY_NOTE }}</p>
+      </details>
+    </section>
+  </div>
 </div>
 {% endblock %}
 {% block foot %}

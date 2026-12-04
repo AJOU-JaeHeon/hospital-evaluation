@@ -2,7 +2,6 @@
    고르기(항목 → 장소)와 결과 두 상태다. 좌표와 비교할 병원 두 곳은 화면 메모리에만 둔다. */
 'use strict';
 
-const FREQUENT_ITEMS = ['12', '13', '14', '15', '18', '01'];
 // initFind가 window.renderMap(지도)을 두면 화면 순서대로의 결과와 기준 위치를 넘긴다.
 function onResults(rows, origin) {
   if (typeof window.renderMap === 'function') window.renderMap(rows, origin);
@@ -65,7 +64,7 @@ function initFind() {
     if (index < 0 || !cards[index]) return;
     selected = key;
     applyView();
-    $('map-status').textContent = (index + 1) + '. ' + mapRows[index].병원명 + ' 선택. 지도 아래에 보입니다.';
+    $('map-status').textContent = (index + 1) + '. ' + mapRows[index].병원명 + ' 선택. 결과 카드에 보입니다.';
   }
 
   // 목록 보기에서는 지도를 그리지 않는다(타일 요청이 없다).
@@ -162,10 +161,7 @@ function initFind() {
 
   function drawItems(rows) {
     for (const row of rows) names.set(String(row.항목코드), row.항목명);
-    for (const code of FREQUENT_ITEMS) {
-      const row = rows.find(r => String(r.항목코드) === code);
-      if (row) $('chips').append(itemChip(row));
-    }
+    for (const row of featuredItems(rows)) $('chips').append(itemChip(row));
     for (const [name, group] of groupItems(rows)) {
       $('all-items').append(el('div', { cls: 'item-group' }, el('h3', { text: name }),
         el('div', { cls: 'chip-row' }, ...group.map(itemChip))));
@@ -289,8 +285,7 @@ function initFind() {
     const tel = telHref(r.전화번호);
     const call = tel ? el('a', { cls: 'btn', href: tel, text: '전화' }) : null;
     if (call) call.setAttribute('aria-label', '전화: ' + r.병원명);
-    const way = mapLink(r.주소);
-    if (way) way.setAttribute('aria-label', '길찾기(카카오맵 새 창): ' + r.병원명);
+    const way = mapLink(r.주소, r.병원명);
     const favorite = candidateFavorite(r);
     favorite.className = 'actions candidate-actions result-actions';
     favorite.prepend(...[call, way, compareButton(r)].filter(Boolean));
@@ -299,7 +294,7 @@ function initFind() {
       { cls: 'card listing' },
       el('div', { cls: 'row' },
         el('span', { cls: 'result-number', text: number }),
-        el('a', { cls: 'name', href: hospitalHref(r.병원키), text: r.병원명 }),
+        hospitalNameLink(r.병원키, r.병원명),
         el('span', { cls: 'badge', text: fmt(r.거리_km, 1, 'km') })),
       el('div', { cls: 'listing-classification' },
         el('span', { cls: 'sub', text: r.종별명 }),

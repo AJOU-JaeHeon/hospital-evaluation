@@ -1,5 +1,5 @@
 // page: detail
-// 직전이 위치 검색이면 좌표 없이 /찾기?item과 위치 안내 표시만 담는다. #model로 들어오면 분석 탭이 열린다
+// 직전 위치 검색은 좌표 없이 복원한다. #model은 자료를 받은 다음 분석 절로 이동한다.
 var __SEARCH_INIT = { item: '12', sido: '', sggu: '' };
 var __HASH = '#model';
 var DETAIL = { 기본: { 병원명: '병원A', 종별명: '종합병원', 시도명: '대전', 시군구명: '동구', 주소: '대전 동구 가길 1 & #2?', 전화번호: '(042) 123-4567', 총의사수: 10, 의과전문의수: 5, 총병상수: 300, 위도: 36.5, 경도: 127.5 },
@@ -12,9 +12,11 @@ var __routes = (p) => {
 };
 //--run
 async function run() {
+  let reached = false;
+  $('model').scrollIntoView = () => { reached = true; };
   await __ticks();
   eq($('back-link').attrs.href, '/찾기?item=12&origin=loc', 'back to location step');
-  assert(!$('panel-analysis').hidden && $('panel-grades').hidden, 'hash opens analysis');
+  assert(reached && !$('profile-body').hidden, 'fragment scrolls after loading');
   assert(!$('noscore').hidden, 'no score text in analysis');
   assertNoCoordsLeak();
 }

@@ -1,11 +1,84 @@
-/* 홈 화면(AI 질문). common.js의 함수를 쓴다. 대화는 화면에만 두고 어디에도 저장하지 않는다. */
+/* 지역·평가항목 검색과 자연어 질문. 대화는 화면에만 둔다. */
 'use strict';
 
 const ITEMS_FAILED = '평가항목 목록을 불러오지 못해 AI가 고른 항목만 보입니다. 다른 항목은 병원 찾기에서 고르세요.';
 
 function initHome() {
-  // 항목 목록은 AI가 읽은 검색 조건 카드에서만 쓴다. 못 받으면(null) 카드에 까닭을 알린다.
-  initAsk(getJson('/api/items').catch(() => null));
+  const items = getJson('/api/items').catch(() => null);
+  initHomeSearch(items);
+  initAsk(items);
+  items.then(rows => {
+    for (const row of featuredItems(rows || [])) {
+      const params = new URLSearchParams({ item: row.항목코드 });
+      $('home-topic-links').append(el('a', { href: '/찾기?' + params, text: row.항목명 }));
+    }
+    renderHomePreview(rows);
+  });
+}
+
+function initHomeSearch(items) {
+  const form = $('home-search-form');
+  const item = $('home-item');
+  const sido = $('sido');
+  const sggu = $('sggu');
+  const submit = $('home-search-submit');
+  const status = $('home-search-msg');
+  const region = makeRegion(updateControls);
+  let ready = false;
+
+  function updateControls() {
+    sggu.disabled = !sido.value;
+    submit.disabled = !ready;
+    const params = new URLSearchParams({ origin: 'loc' });
+    if (item.value) params.set('item', item.value);
+    $('home-near-link').setAttribute('href', '/찾기?' + params);
+  }
+
+  item.addEventListener('change', updateControls);
+  form.addEventListener('submit', event => {
+    if (!ready || !item.value || !region.selected()) event.preventDefault();
+  });
+  Promise.all([items, region.ready]).then(([rows]) => {
+    setOptions(item, (rows || []).map(row => [row.항목코드, row.항목명]),
+      rows?.length ? '평가항목 선택' : T.noItem);
+    ready = Boolean(rows?.length && sido.children.length > 1);
+    const message = !rows || sido.children.length <= 1 ? '검색 조건을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'
+      : !rows.length ? T.noItem : '';
+    setMsg(status, message, ready ? undefined : 'warn');
+    show(status, !ready);
+    updateControls();
+  });
+}
+
+async function renderHomePreview(items) {
+  const { sggu, item, region } = $('home-preview').dataset;
+  const assessment = items?.find(row => row.항목코드 === item);
+  const status = $('home-preview-status');
+  if (!assessment) {
+    setMsg(status, '공개 평가 예시를 불러오지 못했습니다.', 'empty');
+    return;
+  }
+  $('home-preview-title').textContent = region + ' · ' + assessment.항목명;
+  try {
+    const rows = await getJson(candidatePath(sggu, item, 'all', null));
+    if (!rows.length) {
+      setMsg(status, '이 예시 지역에서 공개된 평가 결과가 없습니다.', 'empty');
+      return;
+    }
+    for (const row of rows.slice(0, 3)) {
+      const grade = gradeText(row);
+      const name = el('th', {}, hospitalNameLink(row.병원키, row.병원명));
+      name.setAttribute('scope', 'row');
+      $('home-preview-rows').append(el('tr', {}, name,
+        el('td', { cls: grade === '1등급' ? 'home-top-grade' : '', text: grade || T.noData }),
+        el('td', { text: fmt(row.거리_km, 1, ' km') })));
+    }
+    show(status, false);
+    show($('home-preview-table'), true);
+    show($('home-preview-link'), true);
+  } catch (error) {
+    setMsg(status, messageOf(error), 'warn');
+  }
 }
 
 function appendAskMessage(log, kind, ...content) {
@@ -22,7 +95,15 @@ function askResult(rows, truncated) {
   for (const cell of heading.children) cell.setAttribute('scope', 'col');
   const body = el('tbody');
   for (const row of rows) {
-    body.append(el('tr', {}, ...columns.map(column => el('td', { text: showValue(row[column]) }))));
+    const hasHospital = typeof row.병원키 === 'string' && row.병원키.length > 0
+      && typeof row.병원명 === 'string' && row.병원명.length > 0;
+    const cells = columns.map(column => {
+      if (column === '병원명' && hasHospital) {
+        return el('td', {}, hospitalNameLink(row.병원키, row.병원명));
+      }
+      return el('td', { text: showValue(row[column]) });
+    });
+    body.append(el('tr', {}, ...cells));
   }
   const table = el('table', { cls: 'ask-results' }, el('thead', {}, heading), body);
   const scroll = el('div', { cls: 'ask-table-scroll' }, table);
@@ -41,7 +122,7 @@ function askSearchResult(search, loaded) {
     search.sort === 'grade' ? '평가순' : '거리순',
     search.radius === null ? '반경 전체' : search.radius + 'km 이내',
   ];
-  const select = el('select');
+  const select = el('select', { cls: 'krds-form-select medium' });
   setOptions(select, items.map(row => [row.항목코드, row.항목명]), '평가항목을 고르세요');
   if (!items.length && search.item) setOptions(select, [[search.item, search.itemName]], '평가항목을 고르세요');
   select.value = search.item;
@@ -73,7 +154,7 @@ function askSearchResult(search, loaded) {
       const list = el('ul', { cls: 'cards ask-candidates' });
       for (const row of ordered.slice(0, 3)) {
         list.append(el('li', { cls: 'ask-candidate' },
-          el('a', { cls: 'name', href: hospitalHref(row.병원키), text: row.병원명 }),
+          hospitalNameLink(row.병원키, row.병원명),
           el('p', { cls: 'match-reason', text: '공식 평가 ' + gradeText(row) + ' · 직선거리 ' + fmt(row.거리_km, 1, 'km') }),
           row.숨은우수여부 ? hiddenReason(row) : null, candidateFavorite(row)));
       }
@@ -89,7 +170,7 @@ function askSearchResult(search, loaded) {
   renderPreview();
   return [el('p', { cls: 'ask-result-count', text: 'AI가 읽은 검색 조건' }),
     el('ul', { cls: 'condition-list' }, ...summary.map(text => el('li', { text }))),
-    el('label', {}, '질환·평가항목', select),
+    el('label', { cls: 'select-field' }, '질환·평가항목', select),
     loaded ? null : el('p', { cls: 'msg warn', text: ITEMS_FAILED }), preview, link].filter(Boolean);
 }
 

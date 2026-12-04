@@ -31,8 +31,8 @@ EXPECTED = {
     "MODEL_VALUE_TITLE": "이 프로젝트가 만든 값",
     "MODEL_VALUE_NOTE": "원본에는 이 값이 없습니다. 등급표에서 계산했습니다",
     "LOCATION_NOTICE": "내 위치는 검색에만 쓰고 저장하지 않습니다.",
-    "MAP_TILE_NOTICE": "지도를 보면 지도 제공 서버(OpenStreetMap)가 보고 있는 지역을 알 수 있습니다.",
-    "MAP_FAILED": "지도를 불러오지 못해 목록으로 보여 줍니다.",
+    "MAP_TILE_NOTICE": "지도를 열면 지도 제공자(OpenFreeMap)가 화면에 표시된 지역을 알 수 있습니다.",
+    "MAP_FAILED": "지도를 불러오지 못해 목록으로 보여 줍니다. 병원 카드의 ‘카카오맵에서 보기’로 위치를 확인하세요.",
     "LOCATION_BASIS": "{이름} 기준입니다. 다른 시군구 고르기",
     "LOCATION_FAR": "가장 가까운 병원도 {거리} km 떨어져 있습니다. 시군구를 직접 골라 주세요",
 }

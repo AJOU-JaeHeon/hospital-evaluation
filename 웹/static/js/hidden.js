@@ -13,7 +13,7 @@ function initHidden() {
       setMsg(status, filtered.length ? '규모 대비 평가가 좋은 병원 ' + filtered.length + '곳' : '표시할 병원이 없습니다.',
         filtered.length ? '' : 'empty');
       list.replaceChildren(...filtered.map(row => el('li', { cls: 'card listing' },
-        el('div', { cls: 'row' }, el('a', { cls: 'name', href: hospitalHref(row.병원키), text: row.병원명 })),
+        el('div', { cls: 'row' }, hospitalNameLink(row.병원키, row.병원명)),
         el('div', { cls: 'listing-classification' },
           el('span', { cls: 'sub', text: row.종별명 + ' · ' + regionLabel(row.시도명, row.시군구명) })),
         hiddenReason(row), candidateFavorite(row))));

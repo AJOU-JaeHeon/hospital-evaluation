@@ -22,8 +22,8 @@ async function run() {
   eq(a.attrs.href, 'https://map.kakao.com/link/search/' + encodeURIComponent(ROWS[0].주소), 'address only');
   eq(a.attrs.target, '_blank', 'new window');
   eq(a.attrs.rel, 'noopener noreferrer', 'rel');
-  eq(a.textContent, '길찾기(카카오맵) ↗', 'visible external indicator');
-  eq(a.attrs['aria-label'], '길찾기(카카오맵 새 창): 병원A', 'accessible name includes the hospital');
+  eq(a.textContent, '카카오맵에서 보기 ↗', 'visible external indicator');
+  eq(a.attrs['aria-label'], '병원A 카카오맵에서 보기 (새 창)', 'accessible name includes the hospital');
   const favorite = $('list').find(n => n.tag === 'button' && n.className.includes('candidate-favorite'))[0];
   eq(favorite.attrs['aria-label'], T.favAdd + ': 병원A', 'favorite on result card');
   await favorite.click();

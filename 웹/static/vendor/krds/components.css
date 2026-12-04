@@ -1,0 +1,369 @@
+/* KRDS HTML Component Kit 1.1.0. See NOTICE.md for source and adaptations. */
+.krds-btn {
+  --krds-button--size-height-xsmall: var(--krds-size-height-5);
+  --krds-button--padding-x-xsmall: var(--krds-padding-4);
+  --krds-button--padding-y-xsmall: 0;
+  --krds-button--gap-xsmall: var(--krds-gap-1);
+  --krds-button--radius-xsmall: var(--krds-radius-small3);
+  --krds-button--pc-font-size-xsmall: var(--krds-pc-font-size-label-small);
+  --krds-button--mobile-font-size-xsmall: var(--krds-mobile-font-size-label-small);
+  --krds-button--font-weight-xsmall: var(--krds-font-weight-regular);
+  --krds-button--size-height-small: var(--krds-size-height-6);
+  --krds-button--padding-x-small: var(--krds-padding-5);
+  --krds-button--padding-y-small: 0;
+  --krds-button--gap-small: var(--krds-gap-1);
+  --krds-button--radius-small: var(--krds-radius-medium1);
+  --krds-button--pc-font-size-small: var(--krds-pc-font-size-label-small);
+  --krds-button--mobile-font-size-small: var(--krds-mobile-font-size-label-small);
+  --krds-button--font-weight-small: var(--krds-font-weight-regular);
+  --krds-button--size-height-medium: var(--krds-size-height-7);
+  --krds-button--padding-x-medium: var(--krds-padding-6);
+  --krds-button--padding-y-medium: 0;
+  --krds-button--gap-medium: var(--krds-gap-2);
+  --krds-button--radius-medium: var(--krds-radius-medium2);
+  --krds-button--pc-font-size-medium: var(--krds-pc-font-size-label-medium);
+  --krds-button--mobile-font-size-medium: var(--krds-mobile-font-size-label-medium);
+  --krds-button--font-weight-medium: var(--krds-font-weight-regular);
+  --krds-button--size-height-large: var(--krds-size-height-8);
+  --krds-button--padding-x-large: var(--krds-padding-7);
+  --krds-button--padding-y-large: 0;
+  --krds-button--gap-large: var(--krds-gap-2);
+  --krds-button--radius-large: var(--krds-radius-medium3);
+  --krds-button--pc-font-size-large: var(--krds-pc-font-size-label-large);
+  --krds-button--mobile-font-size-large: var(--krds-mobile-font-size-label-large);
+  --krds-button--font-weight-large: var(--krds-font-weight-regular);
+  --krds-button--size-height-xlarge: var(--krds-size-height-9);
+  --krds-button--padding-x-xlarge: var(--krds-padding-8);
+  --krds-button--padding-y-xlarge: 0;
+  --krds-button--gap-xlarge: var(--krds-gap-2);
+  --krds-button--radius-xlarge: var(--krds-radius-medium4);
+  --krds-button--pc-font-size-xlarge: var(--krds-pc-font-size-label-large);
+  --krds-button--mobile-font-size-xlarge: var(--krds-mobile-font-size-label-large);
+  --krds-button--font-weight-xlarge: var(--krds-font-weight-regular);
+}
+
+.krds-btn {
+  gap: var(--krds-button--gap-large);
+  height: var(--krds-button--size-height-large);
+  padding: var(--krds-button--padding-y-large) var(--krds-button--padding-x-large);
+  border-radius: var(--krds-button--radius-large);
+  font-size: var(--krds-button--pc-font-size-large);
+  font-weight: var(--krds-button--font-weight-large);
+}
+
+.krds-btn.medium {
+  gap: var(--krds-button--gap-medium);
+  height: var(--krds-button--size-height-medium);
+  padding: var(--krds-button--padding-y-medium) var(--krds-button--padding-x-medium);
+  border-radius: var(--krds-button--radius-medium);
+  font-size: var(--krds-button--pc-font-size-medium);
+  font-weight: var(--krds-button--font-weight-medium);
+}
+
+.krds-btn {
+  --krds-button--color-primary-fill: var(--krds-light-color-button-primary-fill);
+  --krds-button--color-primary-fill-hover: var(--krds-light-color-button-primary-fill-hover);
+  --krds-button--color-primary-fill-pressed: var(--krds-light-color-button-primary-fill-pressed);
+  --krds-button--color-primary-fill-disabled: var(--krds-light-color-button-disabled-fill);
+  --krds-button--color-primary-border: var(--krds-light-color-button-primary-fill);
+  --krds-button--color-primary-border-disabled: var(--krds-light-color-button-disabled-border);
+  --krds-button--color-primary-text: var(--krds-light-color-text-inverse-static);
+  --krds-button--color-primary-text-disabled: var(--krds-light-color-text-disabled-on);
+  --krds-button--color-secondary-fill: var(--krds-light-color-button-secondary-fill);
+  --krds-button--color-secondary-fill-hover: var(--krds-light-color-button-secondary-fill-hover);
+  --krds-button--color-secondary-fill-pressed: var(--krds-light-color-button-secondary-fill-pressed);
+  --krds-button--color-secondary-fill-disabled: var(--krds-light-color-button-disabled-fill);
+  --krds-button--color-secondary-border: var(--krds-light-color-button-secondary-border);
+  --krds-button--color-secondary-border-disabled: var(--krds-light-color-button-disabled-border);
+  --krds-button--color-secondary-text: var(--krds-light-color-text-primary);
+  --krds-button--color-secondary-text-disabled: var(--krds-light-color-text-disabled-on);
+  --krds-button--color-tertiary-fill: var(--krds-light-color-button-tertiary-fill);
+  --krds-button--color-tertiary-fill-hover: var(--krds-light-color-button-tertiary-fill-hover);
+  --krds-button--color-tertiary-fill-pressed: var(--krds-light-color-button-tertiary-fill-pressed);
+  --krds-button--color-tertiary-fill-disabled: var(--krds-light-color-button-disabled-fill);
+  --krds-button--color-tertiary-border: var(--krds-light-color-button-tertiary-border);
+  --krds-button--color-tertiary-border-disabled: var(--krds-light-color-button-disabled-border);
+  --krds-button--color-tertiary-text: var(--krds-light-color-text-basic);
+  --krds-button--color-tertiary-text-disabled: var(--krds-light-color-text-disabled-on);
+  --krds-button--color-text-fill: var(--krds-light-color-button-text-fill);
+  --krds-button--color-text-fill-hover: var(--krds-light-color-button-text-fill-hover);
+  --krds-button--color-text-fill-pressed: var(--krds-light-color-button-text-fill-pressed);
+  --krds-button--color-text-fill-disabled: var(--krds-light-color-button-text-fill);
+  --krds-button--color-text-border: var(--krds-light-color-button-text-border);
+  --krds-button--color-text-border-disabled: var(--krds-light-color-border-transparency);
+  --krds-button--color-text-text: var(--krds-light-color-text-basic);
+  --krds-button--color-text-text-disabled: var(--krds-light-color-text-disabled);
+  --krds-button--color-link-fill: var(--krds-light-color-button-text-fill);
+  --krds-button--color-link-fill-hover: var(--krds-light-color-button-text-fill);
+  --krds-button--color-link-fill-pressed: var(--krds-light-color-button-text-fill);
+  --krds-button--color-link-fill-disabled: var(--krds-light-color-button-text-fill);
+  --krds-button--color-link-border: var(--krds-light-color-button-text-border);
+  --krds-button--color-link-border-disabled: var(--krds-light-color-border-transparency);
+  --krds-button--color-link-text: var(--krds-light-color-link-default);
+  --krds-button--color-link-text-disabled: var(--krds-light-color-text-disabled);
+  /* icon 버튼 (텍스트 없음) */
+}
+
+.krds-btn {
+  background-color: var(--krds-button--color-primary-fill);
+  border-color: var(--krds-button--color-primary-border);
+  color: var(--krds-button--color-primary-text);
+}
+
+.krds-btn.primary {
+  background-color: var(--krds-button--color-primary-fill);
+  border-color: var(--krds-button--color-primary-border);
+  color: var(--krds-button--color-primary-text);
+}
+
+.krds-btn.primary:not(.icon) .svg-icon {
+  background-color: var(--krds-button--color-primary-text);
+}
+
+.krds-btn.primary:hover {
+  background-color: var(--krds-button--color-primary-fill-hover);
+}
+
+.krds-btn.primary:active, .krds-btn.primary:focus {
+  background-color: var(--krds-button--color-primary-fill-pressed);
+}
+
+.krds-btn.primary[disabled], .krds-btn.primary.disabled {
+  background-color: var(--krds-button--color-primary-fill-disabled);
+  border-color: var(--krds-button--color-primary-border-disabled);
+  color: var(--krds-button--color-primary-text-disabled);
+}
+
+.krds-btn.primary[disabled]:not(.icon) .svg-icon, .krds-btn.primary.disabled:not(.icon) .svg-icon {
+  background-color: var(--krds-button--color-primary-text-disabled);
+}
+
+.krds-btn.primary[disabled]:hover, .krds-btn.primary.disabled:hover {
+  background-color: var(--krds-button--color-primary-fill-disabled);
+  border-color: var(--krds-button--color-primary-border-disabled);
+  color: var(--krds-button--color-primary-text-disabled);
+}
+
+.krds-btn.secondary {
+  background-color: var(--krds-button--color-secondary-fill);
+  border-color: var(--krds-button--color-secondary-border);
+  color: var(--krds-button--color-secondary-text);
+}
+
+.krds-btn.secondary:not(.icon) .svg-icon {
+  background-color: var(--krds-button--color-secondary-text);
+}
+
+.krds-btn.secondary:hover {
+  background-color: var(--krds-button--color-secondary-fill-hover);
+}
+
+.krds-btn.secondary:active, .krds-btn.secondary:focus {
+  background-color: var(--krds-button--color-secondary-fill-pressed);
+}
+
+.krds-btn.secondary[disabled], .krds-btn.secondary.disabled {
+  background-color: var(--krds-button--color-secondary-fill-disabled);
+  border-color: var(--krds-button--color-secondary-border-disabled);
+  color: var(--krds-button--color-secondary-text-disabled);
+}
+
+.krds-btn.secondary[disabled]:not(.icon) .svg-icon, .krds-btn.secondary.disabled:not(.icon) .svg-icon {
+  background-color: var(--krds-button--color-secondary-text-disabled);
+}
+
+.krds-btn.secondary[disabled]:hover, .krds-btn.secondary.disabled:hover {
+  background-color: var(--krds-button--color-secondary-fill-disabled);
+  border-color: var(--krds-button--color-secondary-border-disabled);
+  color: var(--krds-button--color-secondary-text-disabled);
+}
+
+.krds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  width: auto;
+  border-style: solid;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--krds-transition-base);
+  border-width: var(--krds-light-border-width-variable-regular);
+}
+
+.krds-btn[disabled], .krds-btn.disabled {
+  background-color: var(--krds-button--color-primary-fill-disabled);
+  border-color: var(--krds-button--color-primary-border-disabled);
+  color: var(--krds-button--color-primary-text-disabled);
+  cursor: default;
+}
+
+.krds-btn[disabled]:hover, .krds-btn.disabled:hover {
+  background-color: var(--krds-button--color-primary-fill-disabled);
+  border-color: var(--krds-button--color-primary-border-disabled);
+  color: var(--krds-button--color-primary-text-disabled);
+}
+
+.krds-table-wrap {
+  --krds-table--data-thead-th-padding: var(--krds-padding-3);
+  --krds-table--data-thead-th-padding-sides:var(--krds-padding-6);
+  --krds-table--data-thead-pc-font-size: var(--krds-pc-font-size-heading-xxsmall);
+  --krds-table--data-thead-mobile-font-size: var(--krds-mobile-font-size-heading-xxsmall);
+  --krds-table--data-tbody-pc-font-size: var(--krds-pc-font-size-label-medium);
+  --krds-table--data-tbody-mobile-font-size: var(--krds-mobile-font-size-label-medium);
+  --krds-table--data-tbody-padding: var(--krds-padding-5);
+  --krds-table--data-tbody-padding-sides: var(--krds-padding-6);
+  --krds-table--data-border-width: var(--krds-light-border-width-variable-regular);
+  --krds-table--data-thead-border: var(--krds-light-color-border-secondary-light);
+  --krds-table--data-thead-surface: var(--krds-light-color-surface-secondary-subtler);
+  --krds-table--data-thead-color-text: var(--krds-light-color-text-bolder);
+  --krds-table--data-tbody-color-surface: var(--krds-light-color-surface-white-subtle);
+  --krds-table--data-tbody-color-divider: var(--krds-light-color-divider-gray-light);
+  --krds-table--data-tbody-color-text: var(--krds-light-color-text-subtle);
+  width: 100%;
+}
+
+.krds-table-wrap .tbl.data th,
+.krds-table-wrap .tbl.data td {
+  vertical-align: middle;
+}
+
+.krds-table-wrap .tbl.data thead th {
+  padding: var(--krds-table--data-thead-th-padding) var(--krds-table--data-thead-th-padding-sides);
+  background-color: var(--krds-table--data-thead-surface);
+  border-bottom: var(--krds-table--data-border-width) solid var(--krds-table--data-thead-border);
+  font-weight: var(--krds-font-weight-bold);
+  font-size: var(--krds-table--data-thead-pc-font-size);
+  color: var(--krds-table--data-thead-color-text);
+  text-align: left;
+}
+
+.krds-table-wrap .tbl.data tbody th,
+.krds-table-wrap .tbl.data tbody td {
+  padding: var(--krds-table--data-tbody-padding) var(--krds-table--data-tbody-padding-sides);
+  background-color: var(--krds-table--data-tbody-color-surface);
+  border-bottom: var(--krds-table--data-border-width) solid var(--krds-table--data-tbody-color-divider);
+  font-size: var(--krds-table--data-tbody-pc-font-size);
+  color: var(--krds-table--data-tbody-color-text);
+  font-weight: var(--krds-font-weight-regular);
+  text-align: left;
+}
+
+.krds-form-select {
+  --krds-form-select--color-background: var(--krds-light-color-input-surface);
+  --krds-form-select--color-background-readonly: var(--krds-light-color-input-surface-disabled);
+  --krds-form-select--color-background-disabled: var(--krds-light-color-input-surface-disabled);
+  --krds-form-select--color-background-error: var(--krds-light-color-input-surface);
+  --krds-form-select--icon-color-background: var(--krds-light-color-icon-gray);
+  --krds-form-select--icon-color-background-readonly: var(--krds-light-color-icon-disabled-on);
+  --krds-form-select--icon-color-background-disabled: var(--krds-light-color-icon-disabled-on);
+  --krds-form-select--color-border: var(--krds-light-color-input-border);
+  --krds-form-select--color-border-active: var(--krds-light-color-input-border-active);
+  --krds-form-select--color-border-readonly: var(--krds-light-color-input-border-disabled);
+  --krds-form-select--color-border-disabled: var(--krds-light-color-input-border-disabled);
+  --krds-form-select--color-border-error: var(--krds-light-color-input-border-error);
+  --krds-form-select--color-text: var(--krds-light-color-text-disabled);
+  --krds-form-select--color-text-active: var(--krds-light-color-text-basic);
+  --krds-form-select--color-text-completed: var(--krds-light-color-text-subtle);
+  --krds-form-select--color-text-disabled: var(--krds-light-color-text-disabled-on);
+  --krds-form-select--color-text-error: var(--krds-light-color-text-subtle);
+  --krds-form-select--padding-default: var(--krds-padding-6);
+  --krds-form-select--size-height-small: var(--krds-size-height-6);
+  --krds-form-select--icon-size-small: var(--krds-icon--size-small);
+  --krds-form-select--radius-small: var(--krds-radius-medium3);
+  --krds-form-select--padding-right-small: calc(var(--krds-form-select--padding-default) + var(--krds-gap-3) + var(--krds-form-select--icon-size-small));
+  --krds-form-select--pc-font-size-small: var(--krds-pc-font-size-label-small);
+  --krds-form-select--mobile-font-size-small: var(--krds-mobile-font-size-label-small);
+  --krds-form-select--size-height-medium: var(--krds-size-height-7);
+  --krds-form-select--icon-size-medium: var(--krds-icon--size-medium);
+  --krds-form-select--padding-right-medium: calc(var(--krds-form-select--padding-default) + var(--krds-gap-3) + var(--krds-form-select--icon-size-medium));
+  --krds-form-select--radius-medium: var(--krds-radius-medium2);
+  --krds-form-select--pc-font-size-medium: var(--krds-pc-font-size-label-medium);
+  --krds-form-select--mobile-font-size-medium: var(--krds-mobile-font-size-label-medium);
+  --krds-form-select--size-height-large: var(--krds-size-height-8);
+  --krds-form-select--icon-size-large: var(--krds-icon--size-large);
+  --krds-form-select--padding-right-large: calc(var(--krds-form-select--padding-default) + var(--krds-gap-3) + var(--krds-form-select--icon-size-large));
+  --krds-form-select--radius-large: var(--krds-radius-medium1);
+  --krds-form-select--pc-font-size-large: var(--krds-pc-font-size-label-large);
+  --krds-form-select--mobile-font-size-large: var(--krds-mobile-font-size-label-large);
+}
+
+.krds-form-select {
+  height: var(--krds-form-select--size-height-large);
+  padding: 0 var(--krds-form-select--padding-right-large) 0 var(--krds-form-select--padding-default);
+  background-position: center right var(--krds-form-select--padding-default);
+  background-size: var(--krds-form-select--icon-size-large) !important;
+  border-radius: var(--krds-form-select--radius-large);
+  font-size: var(--krds-form-select--pc-font-size-large);
+}
+
+.krds-form-select.medium {
+  height: var(--krds-form-select--size-height-medium);
+  padding: 0 var(--krds-form-select--padding-right-medium) 0 var(--krds-form-select--padding-default);
+  background-position: center right var(--krds-form-select--padding-default);
+  background-size: var(--krds-form-select--icon-size-medium) !important;
+  border-radius: var(--krds-form-select--radius-medium);
+  font-size: var(--krds-form-select--pc-font-size-medium);
+}
+
+.krds-form-select {
+  position: relative;
+  width: 100%;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center center;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center center;
+  mask-size: contain;
+  -webkit-mask-image: url(ico_angle.svg);
+  mask-image: url(ico_angle.svg);
+  -webkit-mask-image: none;
+  mask-image: none;
+  background-image: url(ico_angle.svg);
+  background-color: transparent !important;
+  background-size: contain;
+  background-repeat: no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  background-color: var(--krds-form-select--color-background) !important;
+  border-width: var(--krds-light-border-width-variable-regular);
+  border-style: solid;
+  border-color: var(--krds-form-select--color-border);
+  font-family: inherit;
+  color: var(--krds-form-select--color-text);
+  transition: var(--krds-transition-base);
+}
+
+.krds-form-select:focus {
+  border-color: var(--krds-form-select--color-border-active);
+  border-width: 2px;
+  outline: none;
+  box-shadow: none;
+  color: var(--krds-form-select--color-text-active);
+}
+
+.krds-form-select.completed {
+  color: var(--krds-form-select--color-text-completed);
+}
+
+.krds-form-select[disabled] {
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center center;
+  -webkit-mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center center;
+  mask-size: contain;
+  -webkit-mask-image: url(ico_angle.svg);
+  mask-image: url(ico_angle.svg);
+  -webkit-mask-image: none;
+  mask-image: none;
+  background-image: url(ico_angle.svg);
+  background-color: transparent !important;
+  background-size: contain;
+  background-repeat: no-repeat;
+  -webkit-mask: none;
+  mask: none;
+  background-color: var(--krds-form-select--color-background-disabled) !important;
+  border-color: var(--krds-form-select--color-border-disabled);
+  color: var(--krds-form-select--color-text-disabled);
+}

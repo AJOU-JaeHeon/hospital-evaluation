@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}요양원 찾기 · 병원평가{% endblock %}
 {% block page_id %}parents{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
-{% block page_js %}<script src="/static/vendor/leaflet/leaflet.js" defer></script>
+{% block page_css %}<link rel="stylesheet" href="/static/vendor/maplibre/maplibre-gl.css">{% endblock %}
+{% block page_js %}<script src="/static/vendor/maplibre/maplibre-gl.js" defer></script>
+<script src="/static/js/basemap.js" defer></script>
 <script src="/static/js/map.js" defer></script>
 <script src="/static/js/parents.js" defer></script>{% endblock %}
 {% block heading %}요양원 찾기{% endblock %}
@@ -12,12 +13,12 @@
   <aside id="picker" class="card filter-panel" aria-label="검색 지역" data-collapsed="false">
     <button id="condition" class="btn condition-line" type="button" title="지역 다시 고르기" aria-controls="pick-box" aria-expanded="false" hidden></button>
     <div id="pick-box">
-      <h2 id="region-title">검색 지역</h2>
+      <h2 id="region-title">{{ icon('pin') }} 검색 지역</h2>
       <div class="region-fields">
-        <div><label for="sido">시도</label><select id="sido"><option value="">불러오는 중</option></select></div>
-        <div><label for="sggu">시군구</label><select id="sggu"><option value="">시도를 먼저 고르세요</option></select></div>
+        <div class="select-field"><label for="sido">시도</label><select id="sido" class="krds-form-select medium"><option value="">불러오는 중</option></select></div>
+        <div class="select-field"><label for="sggu">시군구</label><select id="sggu" class="krds-form-select medium"><option value="">시도를 먼저 고르세요</option></select></div>
       </div>
-      <button id="locate" class="btn primary locate-btn" type="button">{{ icon('pin') }}내 위치로 시작</button>
+      <button id="locate" class="btn krds-btn medium primary locate-btn" type="button">{{ icon('pin') }}내 위치로 시작</button>
       <p class="note">{{ c.LOCATION_NOTICE }}</p>
       <p class="note">{{ c.MAP_TILE_NOTICE }}</p>
     </div>
@@ -29,9 +30,13 @@
   <div class="results-column">
   <div class="results-heading"><h2>요양기관 검색 결과</h2></div>
   <p id="status" class="msg" role="status" aria-live="polite">시도와 시군구를 고르거나 내 위치로 검색하세요.</p>
-  <div id="view" class="sort-controls" role="group" aria-label="기관 종류" hidden>
-    <button id="kind-homes" class="btn" type="button" aria-pressed="true">요양원</button>
-    <button id="kind-hosp" class="btn" type="button" aria-pressed="false">요양병원</button>
+  <dl class="care-guide" aria-label="기관별 공개 평가 기준">
+    <div><dt>{{ icon('care') }}요양원</dt><dd>건보공단 장기요양기관 평가 <strong>A~E등급</strong></dd></div>
+    <div><dt>{{ icon('hospital') }}요양병원</dt><dd>심평원 요양병원 적정성평가 <strong>1~5등급</strong></dd></div>
+  </dl>
+  <div id="view" class="sort-controls care-kinds" role="group" aria-label="기관 종류" hidden>
+    <button id="kind-homes" class="btn" type="button" aria-pressed="true">{{ icon('care') }} 요양원</button>
+    <button id="kind-hosp" class="btn" type="button" aria-pressed="false">{{ icon('hospital') }} 요양병원</button>
   </div>
 
   <section id="homes-sec" hidden>
@@ -56,13 +61,17 @@
     <div id="compare-bar" class="compare-bar care-bar" hidden>
       <span id="compare-names"></span>
       <button id="compare-clear" class="btn" type="button">선택 지우기</button>
-      <button id="compare-open" class="btn primary" type="button">비교하기</button>
+      <button id="compare-open" class="btn krds-btn medium primary" type="button">비교하기</button>
     </div>
   </section>
 
   <section id="hosp-sec" hidden>
     <h2 id="hosp-title"></h2>
     <p id="hosp-info" class="info" hidden></p>
+    <div id="hosp-view-toggle" class="sort-controls segments" role="group" aria-label="요양병원 보기 방식" hidden>
+      <button id="hosp-view-map" class="btn" type="button" aria-pressed="true">지도</button>
+      <button id="hosp-view-list" class="btn" type="button" aria-pressed="false">목록</button>
+    </div>
     <p id="map-note" class="note" hidden>{{ c.MAP_FAILED }}</p>
     <div id="hosp-map-area" hidden>
       <div id="hosp-map" class="find-map" role="region" aria-label="요양병원 위치 지도. 모든 요양병원은 아래 목록에 있습니다."></div>

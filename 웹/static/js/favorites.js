@@ -47,7 +47,7 @@ function initFavorites() {
     hospList.append(item);
     getJson('/api/hospitals/' + encodeURIComponent(key))
       .then((d) => {
-        const link = el('a', { cls: 'name', href: hospitalHref(key), text: d.기본.병원명 });
+        const link = hospitalNameLink(key, d.기본.병원명);
         nameBox.replaceWith(link);
         remove.setAttribute('aria-label', T.favRemove + ': ' + d.기본.병원명);
         link.after(el('p', { cls: 'sub', text: d.기본.종별명 + ' · ' + d.기본.시도명 + ' ' + d.기본.시군구명 }));

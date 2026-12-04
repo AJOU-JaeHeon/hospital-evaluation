@@ -11,9 +11,10 @@ from 앱 import 문구
 
 ROOT = Path(__file__).resolve().parent.parent
 JS_FILES = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "웹" / "static" / "js").glob("*.js"))}
-JS_NAMES = ["common.js", "detail.js", "favorites.js", "find.js", "hidden.js", "home.js", "map.js", "parents.js"]
+JS_NAMES = ["basemap.js", "common.js", "detail.js", "favorites.js", "find.js", "hidden.js", "home.js", "map.js", "parents.js"]
 APP_JS = "\n".join(JS_FILES.values())
 APP_CSS = (ROOT / "웹" / "static" / "app.css").read_text(encoding="utf-8")
+HOME_CSS = (ROOT / "웹" / "static" / "home.css").read_text(encoding="utf-8")
 PAGES = ["/", "/찾기", "/병원/A", "/부모님", "/관심", "/우수병원"]
 
 
@@ -51,8 +52,9 @@ def test_home_has_location_notice_and_two_links(client):
 
 def test_home_order(client):
     main = re.search(r"<main.*?</main>", body(client, "/"), re.S).group(0)
-    marks = [">무엇을 찾으세요?</h1>", ">병원 찾기</a>", 'href="/우수병원"', ">요양원 찾기</a>",
-             'id="ask-log"', 'id="ask-input"']
+    marks = ['id="home-title"', 'id="home-search-form"', 'id="home-search-submit"',
+             'id="ask-title"', 'id="ask-log"', 'id="ask-input"', 'id="ask-submit"',
+             'id="home-preview"', 'class="home-choices"', 'id="home-topic-links"', 'id="guide-title"']
     spots = [main.find(m) for m in marks]
     assert -1 not in spots and spots == sorted(spots), list(zip(marks, spots))
     box = re.search(r"<textarea[^>]*>", main).group(0)
@@ -68,10 +70,13 @@ def test_home_has_memory_note_and_gemini_notice(client):
     assert esc(문구.GEMINI_DATA_NOTICE) in page
 
 
-def test_home_has_no_manual_item_form(client):
+def test_home_direct_search_submits_only_public_search_conditions(client):
     page = body(client, "/")
-    assert 'action="/찾기"' not in page and "<select" not in page and 'name="item"' not in page
-    assert "평가항목을 직접 선택" not in page
+    form = re.search(r'<form id="home-search-form"[^>]*>.*?</form>', page, re.S).group()
+    assert 'action="/찾기"' in form and 'method="get"' in form
+    assert re.findall(r'<select[^>]* name="([^"]+)" required', form) == ["sido", "sggu", "item"]
+    assert form.count('class="krds-form-select medium"') == 3
+    assert 'href="/찾기?origin=loc"' in page
 
 
 def test_care_tab_is_renamed(client):
@@ -98,7 +103,7 @@ def test_find_page_has_picker_and_fallback(client):
 
 def test_find_radius_choices(client):
     page = body(client, "/찾기")
-    select = re.search(r'<select id="radius">(.*?)</select>', page, re.S).group(1)
+    select = re.search(r'<select id="radius"[^>]*>(.*?)</select>', page, re.S).group(1)
     assert re.findall(r'<option value="([^"]*)">([^<]+)</option>', select) == [
         ("", "전체"), ("1", "1km"), ("10", "10km"), ("50", "50km"), ("100", "100km"),
     ]
@@ -116,9 +121,11 @@ def test_web_has_only_in_scope_public_data_controls(client):
         main = re.search(r"<main\b.*?</main>", body(client, path), re.S).group(0)
         assert not re.search(r"<(?:input|img|picture|iframe|dialog)\b", main), path
         text_controls = re.findall(r"<(?:form|textarea)\b[^>]*>", main)
-        assert len(text_controls) == (2 if path == "/" else 0), path
+        assert len(text_controls) == (3 if path == "/" else 0), path
         if path == "/":
-            assert 'id="ask-form"' in text_controls[0] and 'id="ask-input"' in text_controls[1]
+            assert [re.search(r' id="([^"]+)"', tag).group(1) for tag in text_controls] == [
+                "home-search-form", "ask-form", "ask-input",
+            ]
         assert not re.search(r"<(?:button|a)\b[^>]*>[^<]*(?:병원명 검색|가격|빈자리|리뷰|예약|광고)[^<]*</", main), path
 
     controls = re.findall(r"el\(\s*['\"](?:form|input|textarea|img|picture|iframe|dialog)['\"][^\n]*", APP_JS)
@@ -169,17 +176,16 @@ def test_detail_page_has_ai_button_and_no_hospital_data_inline(client):
     assert "병원명" not in page and "축소점수" not in page
 
 
-def test_detail_page_tabs_and_ai_button_in_analysis_panel(client):
+def test_detail_page_links_all_four_sections_and_ai_stays_in_analysis(client):
     page = body(client, "/병원/A")
-    assert 'role="tablist"' in page
-    names = ("grades", "analysis", "facility")
-    for name in names:
-        tab = re.search(rf'<button id="tab-{name}"[^>]*>', page).group(0)
-        assert 'role="tab"' in tab and f'aria-controls="panel-{name}"' in tab
-        panel = re.search(rf'<div id="panel-{name}"[^>]*>', page).group(0)
-        assert 'role="tabpanel"' in panel and f'aria-labelledby="tab-{name}"' in panel
-    spots = [page.index(f'<div id="panel-{n}"') for n in names]
-    assert spots[1] < page.index('id="explain-btn"') < spots[2]
+    nav = re.search(r'<nav id="section-nav".*?</nav>', page, re.S).group()
+    targets = re.findall(r'href="#([^"]+)"', nav)
+    assert targets == ["grades", "facility", "model", "visit"]
+    for target in targets:
+        section = re.search(rf'<section id="{target}"[^>]*>', page).group()
+        assert 'hidden' not in section and 'tabindex="-1"' in section
+    assert page.index('<section id="model"') < page.index('id="explain-btn"') < page.index('<section id="visit"')
+    assert 'id="profile-map"' in page and 'id="map-fallback"' in page
 
 
 def test_detail_page_escapes_key(client):
@@ -311,28 +317,29 @@ def test_css_uses_three_text_levels():
     assert not re.search(r"font(-size)?\s*:[^;}]*\dpx", APP_CSS)
 
 
-def _winner(prop, classes):
-    """class만 가진 선택자들 가운데 이 class를 가진 요소에 마지막으로 이기는 값(@media 밖). font 줄임 속성도 센다."""
-    css = re.sub(r"/\*.*?\*/", "", APP_CSS, flags=re.S)
-    css = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}", "", css)
-    found = []
-    for order, (selectors, block) in enumerate(re.findall(r"([^{}]+)\{([^{}]*)\}", css)):
-        for selector in selectors.split(","):
-            if not re.fullmatch(r"\s*(\.[\w-]+)+\s*", selector):
-                continue
-            names = re.findall(r"\.([\w-]+)", selector)
-            if set(names) <= classes:
-                for name, value in re.findall(r"([\w-]+)\s*:\s*([^;]+)", block):
-                    if name == prop or (prop == "font-size" and name == "font"):
-                        found.append((len(names), order, value.strip()))
-    return max(found)[2]
+def test_home_shortcuts_have_large_targets_and_real_routes(client):
+    nav = re.search(r'<nav class="home-choices".*?</nav>', body(client, "/"), re.S).group(0)
+    links = re.findall(r'<a class="home-choice" href="([^"]+)">.*?<strong>([^<]+)</strong>', nav, re.S)
+    assert links == [("/부모님", "요양원 찾기"), ("/우수병원", "숨은 우수병원"), ("/관심", "관심 목록")]
+    for path, _ in links:
+        assert client.get(path).status_code == 200
+    assert re.search(r"\.home-choice\s*\{[^}]*min-height:\s*44px", HOME_CSS)
 
 
-def test_home_big_buttons_are_not_overridden_by_btn(client):
-    assert 'class="btn primary home-choice"' in body(client, "/")
-    classes = {"btn", "primary", "home-choice"}
-    assert _winner("min-height", classes) == "4rem"
-    assert _winner("font-size", classes) == "var(--fs-title)"
+def test_all_pages_use_krds_components_and_font_with_attribution(client):
+    shared = ("/static/vendor/krds/tokens.css", "/static/vendor/krds/components.css", "/static/app.css")
+    for path in PAGES:
+        page = body(client, path)
+        assert all(page.count(f'href="{asset}"') == 1 for asset in shared), path
+        assert 'href="/static/vendor/locale/theme.css"' not in page, path
+        assert ('href="/static/home.css"' in page) == (path == "/"), path
+        assert all('class="krds-form-select medium"' in tag for tag in re.findall(r"<select\b[^>]*>", page)), path
+        assert "https://www.figma.com/community/file/1452915208095182951/krds-v1-0-0" in page, path
+        assert "https://creativecommons.org/licenses/by/4.0/" in page, path
+    assert all(client.get(asset).status_code == 200 for asset in (*shared, "/static/home.css"))
+    assert "Pretendard GOV" in APP_CSS
+    font = client.get("/static/vendor/krds/PretendardGOV-Regular.subset.woff2")
+    assert font.status_code == 200 and font.content[:4] == b"wOF2"
 
 
 def test_favorites_link_uses_the_tab_name(client):
@@ -340,28 +347,40 @@ def test_favorites_link_uses_the_tab_name(client):
     assert "요양원 찾기" in page and "요양기관 찾기" not in page
 
 
+def test_marker_stays_centered_on_its_hospital_coordinates():
+    rule = re.search(r"\.hospital-map-pin\s*\{([^}]*)}", APP_CSS).group(1)
+    assert "width: 44px" in rule and "height: 44px" in rule and "transform:" not in rule
+    assert "element: node, anchor: 'center'" in JS_FILES["map.js"]
+
+
 def test_map_attribution_present(client):
     page = body(client, "/찾기")
     notice_pair = re.escape(esc(문구.LOCATION_NOTICE)) + r'</p>\s*<p class="note">' + re.escape(esc(문구.MAP_TILE_NOTICE))
     assert re.search(notice_pair, page)
-    assert "/static/vendor/leaflet/leaflet.css" in page and "/static/vendor/leaflet/leaflet.js" in page
-    for name in ("leaflet.js", "leaflet.css", "LICENSE"):
-        assert client.get("/static/vendor/leaflet/" + name).status_code == 200, name
-    code = JS_FILES["map.js"]
-    assert "'https://www.openstreetmap.org/copyright'" in code and "text: '© OpenStreetMap'" in code
-    assert "attributionControl: false" in code
+    assert "/static/js/basemap.js" in page and "leaflet" not in page
+    assert "attributionControl: { compact: false }" in JS_FILES["basemap.js"]
     # 주소의 조건으로 바로 결과에 들어와도 지도 옆에서 타일 서버 안내를 본다
     area = page.split('id="map-area"')[1].split('id="map-status"')[0]
     assert esc(문구.MAP_TILE_NOTICE) in area
     assert f'<p id="map-note" class="note" hidden>{esc(문구.MAP_FAILED)}</p>' in page
-    assert "referrerPolicy: 'strict-origin-when-cross-origin'" in code
+    assert "referrerPolicy: 'strict-origin'" in JS_FILES["basemap.js"]
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_only_map_pages_load_local_library(client, monkeypatch, path):
+    monkeypatch.setenv("NAVER_MAPS_CLIENT_ID", "unused-test-setting")
+    page = body(client, path)
+    assert "unused-test-setting" not in page and 'data-naver-client-id=' not in page
+    embeds_map = path in {"/찾기", "/병원/A", "/부모님"}
+    assert ('/static/vendor/maplibre/maplibre-gl.js' in page) == embeds_map
+    assert ('/static/vendor/maplibre/maplibre-gl.css' in page) == embeds_map
+    assert 'src="https://oapi.map.naver.com' not in page
 
 
 def test_map_popup_uses_text_only():
     code = JS_FILES["map.js"]
-    assert "bindPopup(el(" in code and "html: el(" in code
-    assert not re.search(r"bindTooltip|setContent|setHTMLContent|\.setPopupContent|control\.layers|Icon\.Default", code)
-    assert not re.search(r"html:\s*['\"`]|bindPopup\(\s*['\"`]", code)
+    assert ".setDOMContent(el('span'" in code and "element: node" in code
+    assert ".setHTML(" not in code
     assert not re.search(r"localStorage|console\.|fetch\(", code)
 
 
@@ -376,13 +395,11 @@ def test_results_state_gives_first_screen_to_results(client):
     assert re.search(r"\.find-layout \.find-map \{ height: clamp\(12rem, 34vh, 20rem\); \}", APP_CSS)
 
 
-def test_home_is_tighter_on_phones():
-    """375x812에서 질문하기 단추가 하단 탭에 가리지 않게 하는 좁은 화면 간격. 글자와 누르는 곳은 줄이지 않는다."""
-    phone = APP_CSS.split("@media (max-width: 740px) {")[1].split("@media")[0]
-    assert ".home { padding-block: .75rem; }" in phone
-    assert ".home-choices .btn.home-choice { min-height: 3.25rem; }" in phone   # 3.25rem = 52px
-    assert ".home > .ask { padding-top: .75rem; }" in phone
-    assert not re.search(r"\.(home|ask)[^{}]*\{[^}]*font-size", phone)
+def test_home_question_uses_full_width_on_phones():
+    """작은 화면에서는 질문 입력과 전송 버튼을 한 열씩 놓는다."""
+    phone = HOME_CSS.split("@media (max-width: 600px) {")[1].split("@media")[0]
+    assert ".home-search-form { grid-template-columns: repeat(2, minmax(0, 1fr))" in phone
+    assert ".home-ask-body .ask-compose { grid-template-columns: minmax(0, 1fr)" in phone
 
 
 def _folded_by_id(page):
@@ -425,7 +442,7 @@ def test_care_notes_present(client):
         assert parsed.ids[name] is False, name                       # 시군구 확인 실패 안내는 접지 않는다
     assert parsed.ids["supply-grid"] and parsed.ids["grade-diff"]
     assert page.index('id="homes-list"') < page.index('id="supply-sec"') < page.index('id="diff"')
-    assert "/static/vendor/leaflet/leaflet.js" in page
+    assert "/static/js/basemap.js" in page and "leaflet" not in page
     picker = page.split('id="pick-box"')[1].split('id="loc-msg"')[0]
     notice_pair = re.escape(esc(문구.LOCATION_NOTICE)) + r'</p>\s*<p class="note">' + re.escape(esc(문구.MAP_TILE_NOTICE))
     assert re.search(notice_pair, picker)

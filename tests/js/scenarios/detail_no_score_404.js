@@ -8,8 +8,12 @@ var __routes = (p) => {
 //--run
 async function run() {
   await __ticks();
-  assert(__nodes.model.hidden, 'model hidden');
+  assert(__nodes['score-content'].hidden, 'score content hidden');
+  eq($('h-doctors').textContent, '자료 없음', 'unknown count is distinct from zero');
+  assert($('h-actions').find(n => (n.attrs.href || '').startsWith('tel:')).length === 0, 'no invalid call link');
+  assert($('map-fallback').hidden === false, 'no map for missing coordinates');
   assert(!__nodes.noscore.hidden, 'NO_SCORE section shown');
   assert(__nodes.noscore.hidden === false && !__nodes['explain-btn'].listeners.click, 'explain not wired without score');
-  eq(__nodes['grade-list'].find((n) => n.tag === 'li')[0].textContent, '급성등급제외', 'grade text falls back to 결과구분');
+  eq($('grade-list').find(n => n.tag === 'tbody')[0].children[0].textContent,
+    '급성등급제외', 'grade text falls back to 결과구분');
 }

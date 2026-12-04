@@ -81,10 +81,13 @@ def test_hospitals_requires_item(client):
 
 
 def test_hospital_detail_ok_and_404(client, sample_db):
+    execute(sample_db, "UPDATE 병원 SET 개설일 = %s WHERE 병원키 = %s", ("1994-04-25", "A"))
     r = client.get("/api/hospitals/A")
     assert r.status_code == 200
     assert r.json() == _as_json(질의.hospital_detail(sample_db, "A"))
     assert r.json()["기본"]["병원키"] == "A"
+    assert r.json()["기본"]["개설일"] == "1994-04-25"
+    assert client.get("/api/hospitals/B").json()["기본"]["개설일"] is None
     r = client.get("/api/hospitals/없는병원")
     assert r.status_code == 404
 

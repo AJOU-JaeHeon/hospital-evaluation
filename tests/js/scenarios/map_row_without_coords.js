@@ -1,5 +1,5 @@
 // page: find
-var __LEAFLET = true;
+var __MAPLIBRE = true;
 var ROWS = ['A', 'B', 'C'].map((k, i) => ({ 병원키: k, 병원명: '병원' + k + '<img src=x>', 주소: '주소', 전화번호: '042-123-4567', 위도: 36.5 + i / 100, 경도: 127.5, 거리_km: i + 1, 결과구분: '등급', 등급: 1 }));
 var __routes = (p) => {
   if (p === '/api/items') return [200, [{ 항목코드: '12', 항목명: '대장암' }]];
@@ -14,7 +14,7 @@ const shown = () => $('list').children.map((c) => (c.hidden ? '-' : '+')).join('
 async function run() {
   ROWS[0].위도 = null; ROWS[0].경도 = null;
   await toResults();
-  eq(__map.pins.map((p) => p.options.icon.html.textContent).join(), '2,3', 'pin number = card number');
+  eq(__map.pins.map((p) => p.element.textContent).join(), '2,3', 'pin number = card number');
   eq(shown(), '++-', 'card without pin stays, first pinned selected');
   assert(!$('map-missing').hidden, 'explains');
   await $('condition').click();

@@ -1,73 +1,108 @@
 {% extends "base.html" %}
 {% block title %}병원 상세 · 병원평가{% endblock %}
 {% block page_id %}detail{% endblock %}
-{% block page_js %}<script src="/static/js/detail.js" defer></script>{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="/static/vendor/maplibre/maplibre-gl.css">{% endblock %}
+{% block page_js %}<script src="/static/vendor/maplibre/maplibre-gl.js" defer></script>
+<script src="/static/js/basemap.js" defer></script>
+<script src="/static/js/map.js" defer></script>
+<script src="/static/js/detail.js" defer></script>{% endblock %}
 {% block intro %}{% endblock %}
 {% block main %}
 <article id="detail" class="shell detail-layout" data-key="{{ hospital_key }}">
-  <a id="back-link" class="back-link" href="/찾기">‹ 병원 찾기</a>
-  <p id="status" class="msg loading" role="status">불러오는 중입니다</p>
+  <nav class="profile-trail" aria-label="현재 위치">
+    <span id="trail-home"><a href="/">홈</a><span aria-hidden="true">/</span></span>
+    <a id="back-link" href="/찾기">병원 찾기</a><span aria-hidden="true">/</span>
+    <span aria-current="page">병원 상세</span>
+  </nav>
+  <p id="status" class="msg loading" role="status">병원 정보를 불러오고 있습니다.</p>
 
-  <section id="head" class="card detail-head" hidden>
-    <h1 id="h-name"></h1>
-    <p id="h-sub" class="sub"></p>
-    <p id="h-eval" class="detail-eval" hidden></p>
-    <div class="actions">
-      <span id="h-actions" class="detail-links"></span>
-      <button id="fav-btn" class="btn" type="button">관심 목록에 담기</button>
+  <header id="head" class="profile-hero" hidden>
+    <div class="profile-identity">
+      <div class="profile-type">{{ icon('hospital') }}<span id="h-sub"></span></div>
+      <div class="profile-name-row"><h1 id="h-name"></h1><a id="h-top-grade" class="profile-grade" href="#grades" hidden><span id="h-top-label"></span></a></div>
+      <p id="h-address-line" class="profile-address" hidden>{{ icon('pin') }}<span id="h-addr"></span></p>
+      <p id="h-eval" class="detail-eval" hidden></p>
+      <dl id="h-counts" class="profile-stats">
+        <div><dt>공개 진료과목</dt><dd id="h-depts"></dd></div>
+        <div><dt>의사 수</dt><dd id="h-doctors"></dd></div>
+        <div><dt>병상 수</dt><dd id="h-beds"></dd></div>
+      </dl>
+      <div class="actions profile-actions">
+        <span id="h-actions" class="detail-links"></span>
+        <button id="fav-btn" class="btn krds-btn medium secondary" type="button" aria-pressed="false">관심 목록에 담기</button>
+      </div>
+      <p id="fav-msg" class="msg" role="status"></p>
     </div>
-    <p id="fav-msg" class="msg" role="status"></p>
-  </section>
-
-  <div id="tablist" class="detail-tabs" role="tablist" aria-label="병원 정보" hidden>
-    <button id="tab-grades" type="button" role="tab" aria-controls="panel-grades" aria-selected="true">공식 평가</button>
-    <button id="tab-analysis" type="button" role="tab" aria-controls="panel-analysis" aria-selected="false" tabindex="-1">프로젝트 분석</button>
-    <button id="tab-facility" type="button" role="tab" aria-controls="panel-facility" aria-selected="false" tabindex="-1">시설</button>
-  </div>
-
-  <div id="panel-grades" role="tabpanel" aria-labelledby="tab-grades" tabindex="0" hidden>
-    <section id="grades" class="card" hidden>
-      <h2>공식 평가 등급</h2>
-      <p id="grades-empty" hidden>평가 대상 아님</p>
-      <div id="grade-list"></div>
-    </section>
-  </div>
-
-  <div id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" tabindex="0" hidden>
-    <section id="model" class="card model" hidden>
-      <h2>{{ c.MODEL_VALUE_TITLE }}</h2>
-      <p class="note">{{ c.MODEL_VALUE_NOTE }}</p>
-      <h3>{{ c.SCORE_LABEL }}</h3>
-      <dl id="metrics" class="metrics"></dl>
-      <p id="metrics-note" class="note"></p>
-      <div id="contrib" hidden>
-        <h3 id="contrib-title"></h3>
-        <ul id="contrib-list" class="rows"></ul>
+    <div class="profile-location">
+      <div class="location-heading">{{ icon('pin') }} 병원 위치</div>
+      <div id="profile-map" class="find-map profile-map" role="region" aria-label="병원 위치 지도" hidden></div>
+      <div id="map-fallback" class="profile-map-fallback" hidden>
+        <span class="choice-symbol">{{ icon('pin') }}</span>
+        <p id="map-address"></p><span id="map-open"></span>
       </div>
-      <div class="explain-panel">
-        <p class="note">{{ c.GEMINI_EXPLAIN_NOTICE }}</p>
-        <button id="explain-btn" class="btn primary" type="button">AI 설명 보기</button>
-        <div id="explain-out" aria-live="polite"></div>
-      </div>
-    </section>
+    </div>
+  </header>
 
-    <section id="noscore" class="card" hidden>
-      <h2>{{ c.SCORE_LABEL }}</h2>
-      <p>{{ c.NO_SCORE }}</p>
-    </section>
-  </div>
+  <div id="profile-body" class="profile-body" hidden>
+    <nav id="section-nav" class="section-nav" aria-label="병원 상세 목차">
+      <h2>병원 정보</h2>
+      <a id="nav-grades" href="#grades" aria-current="location">{{ icon('shield') }} 공식 평가</a>
+      <a id="nav-facility" href="#facility">{{ icon('hospital') }} 진료·시설</a>
+      <a id="nav-model" href="#model">{{ icon('award') }} 프로젝트 분석</a>
+      <a id="nav-visit" href="#visit">{{ icon('pin') }} 방문 정보</a>
+    </nav>
 
-  <div id="panel-facility" role="tabpanel" aria-labelledby="tab-facility" tabindex="0" hidden>
-    <section id="more" class="card" hidden>
-      <div class="detail-contact">
-        <p id="h-addr"></p>
-        <p id="h-tel"></p>
-        <p id="h-counts" class="note"></p>
-      </div>
-      <h2>진료과목별 전문의수</h2><ul id="dept-list" class="rows"></ul>
-      <h2>장비</h2><ul id="equip-list" class="rows"></ul>
-      <h2>간호등급</h2><ul id="nurse-list" class="rows"></ul>
-    </section>
+    <div class="profile-sections">
+      <section id="grades" class="card profile-section" aria-labelledby="grade-title" tabindex="-1">
+        <div class="profile-section-heading"><h2 id="grade-title">공식 평가</h2><span id="grade-count" class="badge" hidden></span></div>
+        <p class="section-intro">건강보험심사평가원이 공개한 질환·진료 항목별 결과입니다.</p>
+        <p id="grades-empty" class="detail-empty" hidden>이 병원에 공개된 평가 결과가 없습니다.</p>
+        <div id="grade-list"></div>
+      </section>
+
+      <section id="facility" class="card profile-section" aria-labelledby="facility-title" tabindex="-1">
+        <div class="profile-section-heading"><h2 id="facility-title">진료과와 시설</h2></div>
+        <div class="facility-block">
+          <div class="facility-heading"><h3>진료과별 전문의</h3><span id="specialist-count"></span></div>
+          <ul id="dept-list" class="rows facility-data"></ul>
+          <details id="dept-more" class="profile-more" hidden><summary id="dept-summary"></summary><ul id="dept-rest" class="rows facility-data"></ul></details>
+        </div>
+        <div class="facility-block">
+          <h3>보유 장비</h3><ul id="equip-list" class="rows facility-data"></ul>
+          <details id="equip-more" class="profile-more" hidden><summary id="equip-summary"></summary><ul id="equip-rest" class="rows facility-data"></ul></details>
+        </div>
+        <div class="facility-block">
+          <h3>간호등급</h3><ul id="nurse-list" class="rows facility-data"></ul>
+        </div>
+        <p class="note facility-source">자료 출처 · 건강보험심사평가원 전국 병의원 및 약국 현황</p>
+      </section>
+
+      <section id="model" class="card profile-section" aria-labelledby="model-title" tabindex="-1">
+        <div class="profile-section-heading"><h2 id="model-title">프로젝트 분석</h2><span id="hidden-hospital" class="profile-award" hidden>{{ icon('award') }} 숨은 우수병원</span></div>
+        <div id="score-content" hidden>
+          <p class="section-intro">{{ c.MODEL_VALUE_NOTE }} 병원 규모로 예상한 점수와 실제 평가를 요약한 점수를 비교합니다.</p>
+          <h3>{{ c.SCORE_LABEL }}</h3>
+          <dl id="metrics" class="metrics"></dl>
+          <p id="metrics-note" class="note"></p>
+          <details id="contrib" class="profile-more" hidden><summary>점수에 반영된 항목 보기</summary>
+            <p class="note">항목별 등급과 평균의 차이에 가중치를 곱했습니다. 양수는 점수를 올린 항목입니다.</p>
+            <ul id="contrib-list" class="rows"></ul>
+          </details>
+          <div class="explain-panel">
+            <p class="note">{{ c.GEMINI_EXPLAIN_NOTICE }}</p>
+            <button id="explain-btn" class="krds-btn medium primary" type="button">{{ icon('spark') }} AI 설명 보기</button>
+            <div id="explain-out" aria-live="polite"></div>
+          </div>
+        </div>
+        <p id="noscore" class="detail-empty" hidden>이 병원의 품질 점수는 제공되지 않습니다. {{ c.NO_SCORE }}.</p>
+      </section>
+
+      <section id="visit" class="card profile-section" aria-labelledby="visit-title" tabindex="-1">
+        <div class="profile-section-heading"><h2 id="visit-title">방문 정보</h2></div>
+        <dl id="visit-facts" class="visit-facts"></dl>
+        <p id="visit-note" class="note" hidden>진료시간과 예약 가능 여부는 방문 전에 병원에 전화로 확인하세요.</p>
+      </section>
+    </div>
   </div>
 </article>
 {% endblock %}

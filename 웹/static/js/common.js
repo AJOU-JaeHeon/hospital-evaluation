@@ -3,6 +3,12 @@
    관심 목록은 브라우저 저장소에만 두고 서버로 보내지 않는다. 좌표는 요청 본문에만 싣는다. */
 'use strict';
 
+// 홈과 병원 찾기에 먼저 보여 주는 평가항목. 실제 목록에 있는 항목만 연결한다.
+function featuredItems(rows) {
+  const byCode = new Map(rows.map(row => [String(row.항목코드), row]));
+  return ['12', '13', '14', '15', '18', '01'].map(code => byCode.get(code)).filter(Boolean);
+}
+
 /* ===== 1. 안내 문구와 고정 글자 ===== */
 // 안내 문구는 서버가 앱/문구.py에서 만들어 페이지에 실어 준다. 여기에 다시 적지 않는다.
 let COPY = {};
@@ -110,6 +116,13 @@ function hospitalHref(key) {
   return '/병원/' + encodeURIComponent(key);
 }
 
+function hospitalNameLink(key, name) {
+  const link = el('a', { cls: 'name', href: hospitalHref(key), text: name });
+  link.setAttribute('data-caption', '상세 보기');
+  link.setAttribute('aria-label', name + ' 상세 보기');
+  return link;
+}
+
 function regionLabel(sido = '', sggu = '') {
   return sido && sggu.startsWith(sido) ? sggu : [sido, sggu].filter(Boolean).join(' ');
 }
@@ -176,9 +189,10 @@ function telHref(phone) {
 }
 
 // 외부 지도에는 병원 주소만 넣는다. 좌표, 병원키, 검색 조건은 넣지 않는다.
-function mapLink(address) {
-  if (!address) return null;
-  const link = el('a', { cls: 'btn', href: 'https://map.kakao.com/link/search/' + encodeURIComponent(address), text: '길찾기(카카오맵) ↗' });
+function mapLink(address, name) {
+  if (!address?.trim()) return null;
+  const link = el('a', { cls: 'btn', href: 'https://map.kakao.com/link/search/' + encodeURIComponent(address.trim()), text: '카카오맵에서 보기 ↗' });
+  link.setAttribute('aria-label', (name ? name + ' ' : '') + '카카오맵에서 보기 (새 창)');
   link.setAttribute('target', '_blank');
   link.setAttribute('rel', 'noopener noreferrer');
   return link;
@@ -537,7 +551,9 @@ function compareTable(heads, rows) {
     heading.setAttribute('scope', 'row');
     return el('tr', {}, heading, ...values.map(v => (typeof v === 'string' ? el('td', { text: v }) : el('td', {}, v))));
   }));
-  return el('table', { cls: 'compare-table' }, el('thead', {}, head), body);
+  const table = el('table', { cls: 'tbl data compare-table' }, el('thead', {}, head), body);
+  table.setAttribute('aria-label', '두 기관 비교');
+  return el('div', { cls: 'krds-table-wrap' }, table);
 }
 
 /* ===== 9. 큰 글씨(모든 화면) ===== */

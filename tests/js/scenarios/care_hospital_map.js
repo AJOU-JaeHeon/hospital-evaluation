@@ -18,7 +18,7 @@ var more = (c) => c.find((n) => n.tag === 'details')[0];
 var closedText = (c) => c.children.filter((n) => n.tag !== 'details').map((n) => n.textContent).join(' ');
 var compareBtns = () => $('homes-list').find((n) => n.tag === 'button' && n.className === 'btn compare-toggle');
 // 요양병원은 목록과 지도. 전화와 길찾기(주소만)가 있고, 요양원과 섞이지 않는다
-var __LEAFLET = true;
+var __MAPLIBRE = true;
 var HOSP = [{ 병원키: 'H1', 병원명: '요양병원1', 주소: '대전 동구 1&2', 등급: 1, 의사수: 3, 병상수: null, 위도: 36.5, 경도: 127.5, 전화번호: '042-123-4567' },
   { 병원키: 'H2', 병원명: '요양병원2', 주소: '주소2', 등급: 2, 의사수: null, 병상수: 5, 위도: null, 경도: null, 전화번호: null }];
 var __routes = (p) => base(p) || (p === '/api/sggu/260/ltc' ? [200, body([home(1)], HOSP)] : p === '/api/sggu/261/ltc' ? [200, body([home(1)], [])] : [404, {}]);
@@ -26,22 +26,32 @@ var __routes = (p) => base(p) || (p === '/api/sggu/260/ltc' ? [200, body([home(1
 async function run() {
   await __ticks(); await pickRegion();
   assert(!$('homes-sec').hidden && $('hosp-sec').hidden, 'homes first');
-  eq(__map.tiles.length, 0, 'no tiles until hospitals are shown');
-  await $('kind-hosp').click();
+  eq(__map.maps, 0, 'no map until hospitals are shown');
+  const homeLink = $('homes-list').find(a => a.tag === 'a' && a.textContent.includes('카카오맵'))[0];
+  assert(homeLink.attrs.href.endsWith(encodeURIComponent('주소1')), 'nursing home address opens without SDK');
+  await $('kind-hosp').click(); await __ticks();
   assert($('homes-sec').hidden && !$('hosp-sec').hidden, 'never mixed');
   assert(!$('hosp-map-area').hidden, 'map shown');
   eq(__map.pins.length, 1, 'only rows with coords');
+  assert(!$('hosp-view-toggle').hidden, 'can switch view');
   const list = $('hosp-list');
   eq(list.children.length, 2, 'both in list');
   const links = list.find((n) => n.tag === 'a');
   eq(links.filter((a) => a.textContent === '전화').map((a) => a.attrs.href).join(), 'tel:042-123-4567', 'call');
-  eq(links.filter((a) => a.textContent.startsWith('길찾기')).map((a) => a.attrs.href)[0], 'https://map.kakao.com/link/search/' + encodeURIComponent('대전 동구 1&2'), 'address only');
-  __map.pins[0].fire('click');
+  eq(links.filter((a) => a.textContent.startsWith('카카오맵')).map((a) => a.attrs.href)[0], 'https://map.kakao.com/link/search/' + encodeURIComponent('대전 동구 1&2'), 'address only');
+  await __map.pins[0].element.click();
   eq(list.children[0].attrs['aria-current'], 'true', 'card marked');
   eq(list.children[1].attrs['aria-current'], 'false', 'other not');
   assert($('map-status').textContent.includes('요양병원1'), 'announced');
-  __map.tiles[0].fire('tileerror'); await __ticks();
+  await $('hosp-view-list').click();
+  assert($('hosp-map-area').hidden && list.children.length === 2, 'list only keeps cards including missing coordinates');
+  eq($('hosp-view-list').attrs['aria-pressed'], 'true', 'list active');
+  await $('hosp-view-map').click();
+  assert(!$('hosp-map-area').hidden, 'map can reopen');
+  eq($('hosp-view-map').attrs['aria-pressed'], 'true', 'map active');
+  __map.instances.at(-1).fire('error'); await __ticks();
   assert($('hosp-map-area').hidden && !$('map-note').hidden && list.children.length === 2, 'falls back to list');
+  assert($('hosp-view-toggle').hidden, 'no broken map option');
   await pickRegion('261');
   assert($('hosp-map-area').hidden && $('map-note').hidden, 'nothing to map');
   eq($('hosp-info').textContent, __COPY.NO_GRADED_LTC_HOSPITAL, 'empty');
