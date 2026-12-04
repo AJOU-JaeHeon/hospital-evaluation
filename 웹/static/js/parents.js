@@ -29,7 +29,7 @@ function initParents() {
   locBtn.addEventListener('click', async () => {
     const mine = ++locationRevision;
     locBtn.disabled = true;
-    setMsg($('loc-msg'), T.geoWait);
+    setMsg($('loc-msg'), T.geoWait, 'loading');
     let pos;
     try {
       pos = await getPosition();
@@ -69,7 +69,7 @@ function initParents() {
     applyView();
     show($('view'), false);
     show($('supply-sec'), false);
-    setMsg($('status'), code ? T.loading : '');
+    setMsg($('status'), code ? T.loading : '', code ? 'loading' : '');
     if (!code) return;
     try {
       const body = await getJson('/api/sggu/' + encodeURIComponent(code) + '/ltc');

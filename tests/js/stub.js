@@ -37,6 +37,7 @@ var document = {
   getElementById: (id) => __nodes[id] || null,
   body: { dataset: { page: __PAGE } },
   title: '',
+  documentElement: new N('html'),
   querySelector: () => ({ value: 'both' }),
   querySelectorAll: () => [],
   createElement: (t) => new N(t),
@@ -46,6 +47,7 @@ if (__nodes.detail) __nodes.detail.dataset.key = 'A<b>&"';
 // 시험이 바꾸는 값: __GEO('ok'|'denied'|'timeout'|'none'), __STORAGE('ok'|'throws'), __STORE_INIT(문자열 또는 undefined)
 var __store = {};
 if (typeof __STORE_INIT !== 'undefined') __store['hospital-favorites-v1'] = __STORE_INIT;
+if (typeof __LARGE_INIT !== 'undefined') __store['큰글씨'] = __LARGE_INIT;
 const __throws = typeof __STORAGE !== 'undefined' && __STORAGE === 'throws';
 var window = {
   isSecureContext: true,

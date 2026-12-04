@@ -174,7 +174,7 @@ function initCompare(enabled) {
     if (selected.size !== 2) return;
     const mine = ++revision;
     locate.disabled = true;
-    setMsg(locStatus, T.geoWait);
+    setMsg(locStatus, T.geoWait, 'loading');
     try {
       const point = await getPosition();
       if (mine !== revision) return;

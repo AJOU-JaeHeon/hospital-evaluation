@@ -5,7 +5,7 @@ function initHome() {
   const select = $('home-item');
   const items = getJson('/api/items').then(rows => {
     if (rows.length) setItems(select, rows);
-    else setMsg($('home-search-msg'), T.noItem);
+    else setMsg($('home-search-msg'), T.noItem, 'empty');
     return rows;
   }).catch(error => {
     setMsg($('home-search-msg'), messageOf(error), 'warn');
@@ -67,7 +67,7 @@ function askSearchResult(search, items) {
       preview.append(el('p', { cls: 'note', text: message }));
       return;
     }
-    preview.append(el('p', { cls: 'note', text: T.loading }));
+    preview.append(el('p', { cls: 'msg loading', text: T.loading }));
     try {
       const rows = await getJson(candidatePath(search.sggu, item, search.scope, search.radius));
       if (mine !== revision) return;
@@ -84,7 +84,7 @@ function askSearchResult(search, items) {
         ? '시군구 대표 위치 기준 · 후보 ' + rows.length + '곳 중 ' + Math.min(rows.length, 3) + '곳'
         : '이 조건에 맞는 병원이 없어요. 평가항목이나 지역을 바꿔 보세요.' }), list);
     } catch (error) {
-      if (mine === revision) preview.replaceChildren(el('p', { cls: 'warn', text: messageOf(error) }));
+      if (mine === revision) preview.replaceChildren(el('p', { cls: 'msg warn', text: messageOf(error) }));
     }
   }
 
@@ -122,7 +122,7 @@ function initAsk(items) {
     submit.disabled = true;
     input.value = '';
     appendAskMessage(log, 'ask-user', el('p', { text: question }));
-    setMsg(status, '공개 평가 DB를 조회하고 있습니다.');
+    setMsg(status, '공개 평가 DB를 조회하고 있습니다.', 'loading');
     try {
       const result = await postJson('/api/ask', { '질문': question, '검색조건': true });
       if (!result.ok) throw new ApiError(result.안내);

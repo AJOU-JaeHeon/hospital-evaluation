@@ -100,6 +100,7 @@ function gradeText(row) {
   return row.결과구분;
 }
 
+// kind: 'loading'(불러오는 중), 'empty'(결과 없음), 'warn'(오류·주의). 없으면 보통 안내다
 function setMsg(node, text, kind) {
   node.textContent = text || '';
   node.className = 'msg' + (kind ? ' ' + kind : '');
@@ -449,10 +450,10 @@ function wireExplain(button, box, path, body, kind) {
   button.addEventListener('click', async () => {
     if (done) return;
     button.disabled = true;
-    setMsg(box, T.aiWait);
+    setMsg(box, T.aiWait, 'loading');
     try {
       const r = await postJson(path, body);
-      clear(box);
+      setMsg(box, '');
       renderExplain(box, r, kind);
       done = r.ok === true;
     } catch (e) {
@@ -461,3 +462,35 @@ function wireExplain(button, box, path, body, kind) {
     button.disabled = false;
   });
 }
+
+/* ===== 8. 큰 글씨(모든 화면) ===== */
+const LARGE_STORE = '큰글씨';
+
+// 저장소를 못 쓰면 이 화면에서만 켜고 끈다.
+function initLargeText() {
+  const button = $('large-text');
+  const root = document.documentElement;
+  const apply = on => {
+    if (on) root.dataset.large = '1';
+    else delete root.dataset.large;
+    button.setAttribute('aria-pressed', String(on));
+  };
+  let saved = false;
+  try {
+    saved = window.localStorage.getItem(LARGE_STORE) === '1';
+  } catch (_error) {
+    // 읽지 못하면 보통 글씨로 시작한다
+  }
+  apply(saved);
+  button.addEventListener('click', () => {
+    const on = root.dataset.large !== '1';
+    apply(on);
+    try {
+      window.localStorage.setItem(LARGE_STORE, on ? '1' : '0');
+    } catch (_error) {
+      // 남기지 못해도 화면은 바뀐다
+    }
+  });
+}
+
+initLargeText();

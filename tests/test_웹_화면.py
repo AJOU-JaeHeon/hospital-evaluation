@@ -207,3 +207,23 @@ def test_css_hidden_attribute_always_wins():
     assert re.search(r"\[hidden\]\s*\{\s*display:\s*none\s*!important\s*;?\s*\}", APP_CSS)
     # hidden으로 시작하는 요소가 템플릿에 실제로 있다(규칙이 필요한 상황)
     assert any("hidden>" in p.read_text(encoding="utf-8") for p in (ROOT / "웹" / "templates").glob("*.html"))
+
+
+def test_large_text_toggle_present(client):
+    for path in PAGES + ["/우수병원"]:
+        header = re.search(r"<header.*?</header>", body(client, path), re.S).group(0)
+        button = re.search(r'<button[^>]*id="large-text"[^>]*>큰 글씨</button>', header)
+        assert button and 'aria-pressed="false"' in button.group(0) and 'type="button"' in button.group(0), path
+    assert "'큰글씨'" in JS_FILES["common.js"]
+    assert re.search(r'html\[data-large="1"\]\s*\{\s*font-size', APP_CSS)
+
+
+def test_css_uses_three_text_levels():
+    """글자 크기는 제목·본문·보조 세 단계다. 큰 첫 제목(clamp)과 뿌리 글자 크기만 예외다."""
+    levels = dict(re.findall(r"--fs-(title|body|sub):\s*([\d.]+)rem", APP_CSS))
+    assert set(levels) == {"title", "body", "sub"} and float(levels["body"]) >= 1
+    sizes = re.findall(r"(?<![\w-])font-size:\s*([^;}]+)", APP_CSS)
+    plain = [s.strip() for s in sizes if not s.strip().startswith(("clamp(", "var(--fs-"))]
+    assert len(sizes) > 20 and all(s.endswith("%") for s in plain), plain
+    # px로 고정한 글자는 큰 글씨가 키우지 못한다
+    assert not re.search(r"font(-size)?\s*:[^;}]*\dpx", APP_CSS)

@@ -43,8 +43,9 @@ def build(scenario: Path) -> str:
     page = re.search(r"^// page: (\w+)", text, re.M).group(1)
     config, run = text.split("//--run\n")
     src = (ROOT / "웹" / "templates" / TEMPLATES[page]).read_text(encoding="utf-8")
+    base = (ROOT / "웹" / "templates" / "base.html").read_text(encoding="utf-8")
     ids = [(m.group(1), m.group(3), bool(re.search(r"\bhidden\b", m.group(0))))
-           for m in re.finditer(r'<(\w+)([^>]*?)\bid="([^"]+)"[^>]*>', src)] + [("script", "copy", False)]
+           for m in re.finditer(r'<(\w+)([^>]*?)\bid="([^"]+)"[^>]*>', base + src)] + [("script", "copy", False)]
     copy = {k: v for k, v in vars(문구).items() if k.isupper()}
     head = f"var __IDS = {json.dumps(ids)}; var __COPY = {json.dumps(copy, ensure_ascii=False)}; var __PAGE = {json.dumps(page)};\n"
     # 브라우저처럼 파일마다 따로 읽는다. 읽는 목록과 순서는 템플릿의 script 태그를 따른다
@@ -86,4 +87,4 @@ def test_scenario(scenario, tmp_path):
 def test_scenarios_cover_required_cases():
     names = {p.stem for p in SCENARIOS}
     assert {"find_geo_denied", "detail_storage_throws", "favorites_corrupt_json", "favorites_wrong_type",
-            "detail_503", "find_422", "find_empty_list"} <= names
+            "detail_503", "find_422", "find_empty_list", "shell_storage_throws"} <= names

@@ -29,7 +29,7 @@ function initFind() {
   getJson('/api/items')
     .then(async (rows) => {
       if (!rows.length) {
-        setMsg($('results-msg'), T.noItem);
+        setMsg($('results-msg'), T.noItem, 'empty');
         return;
       }
       setItems(itemSel, rows);
@@ -64,7 +64,7 @@ function initFind() {
     for (const [key, button] of Object.entries(sortBtns)) button.setAttribute('aria-pressed', String(key === sort));
     if (!rows.length) {
       const message = scopeSel.value === 'all' ? '이 조건에 맞는 공개 평가 결과가 없습니다.' : COPY.NO_RESULT;
-      setMsg($('results-msg'), message);
+      setMsg($('results-msg'), message, 'empty');
       return;
     }
     const category = scopeSel.value === 'all' ? '공개 평가 병원' : (item === '16' ? '천식 평가 기준에 맞는 병원' : '1등급 병원');
@@ -120,13 +120,13 @@ function initFind() {
       setMsg($('results-msg'), '질환·평가항목을 먼저 고르세요.');
       return;
     }
-    setMsg($('results-msg'), T.loading);
+    setMsg($('results-msg'), T.loading, 'loading');
     try {
       let rows;
       if (kind === 'loc') {
         let pos;
         locBtn.disabled = true;
-        setMsg($('loc-msg'), T.geoWait);
+        setMsg($('loc-msg'), T.geoWait, 'loading');
         try {
           pos = await getPosition();
         } catch (err) {
