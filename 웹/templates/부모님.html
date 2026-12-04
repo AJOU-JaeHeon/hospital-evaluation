@@ -9,14 +9,17 @@
 {% block intro_note %}<p>시군구별 요양원과 요양병원의 평가 등급과 시설 정보를 살펴보세요.</p>{% endblock %}
 {% block main %}
 <div class="shell directory-layout">
-  <aside class="card filter-panel" aria-labelledby="region-title">
-    <h2 id="region-title">검색 지역</h2>
-    <div class="region-fields">
-      <div><label for="sido">시도</label><select id="sido"><option value="">불러오는 중</option></select></div>
-      <div><label for="sggu">시군구</label><select id="sggu"><option value="">시도를 먼저 고르세요</option></select></div>
+  <aside id="picker" class="card filter-panel" aria-label="검색 지역" data-collapsed="false">
+    <button id="condition" class="btn condition-line" type="button" title="지역 다시 고르기" aria-controls="pick-box" aria-expanded="false" hidden></button>
+    <div id="pick-box">
+      <h2 id="region-title">검색 지역</h2>
+      <div class="region-fields">
+        <div><label for="sido">시도</label><select id="sido"><option value="">불러오는 중</option></select></div>
+        <div><label for="sggu">시군구</label><select id="sggu"><option value="">시도를 먼저 고르세요</option></select></div>
+      </div>
+      <button id="locate" class="btn primary locate-btn" type="button">{{ icon('pin') }}내 위치로 시작</button>
+      <p class="note">{{ c.LOCATION_NOTICE }}</p>
     </div>
-    <button id="locate" class="btn primary locate-btn" type="button">{{ icon('pin') }}내 위치로 시작</button>
-    <p class="note">{{ c.LOCATION_NOTICE }}</p>
     <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
     <p id="basis" class="basis" hidden></p>
     <p id="far" class="warn" hidden></p>

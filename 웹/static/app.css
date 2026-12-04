@@ -294,6 +294,19 @@ body[data-page="find"] .page-intro h1 { font-size: var(--fs-title); }
 .listing.card[aria-current="true"] { border-color: var(--accent); border-width: 2px; }
 body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, button, summary) { scroll-margin-bottom: 9rem; }
 
+/* 결과 상태: 결과가 첫 화면에 보이게 제목 영역을 화면에서만 감춘다(제목은 읽힌다) */
+main:has(#results:not([hidden])) > .page-intro, main:has(#view:not([hidden])) > .page-intro { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+main:has(#results:not([hidden])) > .page-intro p, main:has(#view:not([hidden])) > .page-intro p { display: none; }
+main:has(#results:not([hidden])) .find-layout { padding-top: .5rem; }
+.find-layout .find-map { height: clamp(12rem, 34vh, 20rem); }
+.results-more { margin-top: .8rem; }
+.results-more a { display: inline-flex; align-items: center; min-height: 44px; }
+.filter-panel[data-collapsed="true"] { padding: 0; background: none; border: 0; box-shadow: none; }
+.filter-panel[data-collapsed="true"] .btn.condition-line { margin-bottom: 0; }
+.filter-panel:not([data-collapsed="true"]) > .condition-line:not([hidden]) { margin-bottom: .55rem; }
+.directory-layout:has(#view:not([hidden])) { padding-top: .5rem; gap: .5rem; }
+.directory-layout:has(#view:not([hidden])) .results-heading { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
 /* 불러오는 중, 결과 없음, 오류의 공통 모양 */
 .msg.loading:not(:empty), .msg.empty:not(:empty), .msg.warn:not(:empty) { padding: .55rem .75rem; border: 1px solid var(--line); border-radius: .7rem; }
 .msg.loading:not(:empty) { border-style: dashed; }
@@ -314,6 +327,13 @@ body[data-page="parents"] .listing, body[data-page="parents"] .listing :is(a, bu
   body { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); }
   .shell { width: calc(100% - 32px); }
   .site-header-inner { min-height: 58px; }
+  /* 홈: 첫 화면에서 질문하기 단추까지 하단 탭 위에 보인다 */
+  .home { padding-block: .75rem; }
+  .home > h1 { margin-bottom: .6rem; }
+  .home-choices { gap: .4rem; }
+  .home-choices .btn.home-choice { min-height: 3.25rem; }
+  .home > .location-note { margin-top: .5rem; }
+  .home > .ask { padding-top: .75rem; }
   .tabs { position: fixed; inset: auto 0 0; background: var(--surface); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .1rem; padding: .22rem .32rem env(safe-area-inset-bottom, 0px); }
   .tabs a { min-height: calc(var(--nav-h) - 5px); flex-direction: column; gap: .22rem; padding: .25rem .05rem; font-size: var(--fs-sub); text-align: center; white-space: normal; line-height: 1.25; }
   .tabs .icon { width: 1.15rem; height: 1.15rem; }

@@ -32,6 +32,28 @@ function initParents() {
     loadSggu(code);
   });
 
+  // 결과가 있으면 고르는 칸을 조건 한 줄로 접는다. 위치 기준·거리 안내는 접는 칸 밖에 있다.
+  const condition = $('condition');
+  function setPicker(collapsed, hasLine) {
+    show(condition, hasLine);
+    show($('pick-box'), !collapsed);
+    condition.setAttribute('aria-expanded', String(!collapsed));
+    $('picker').setAttribute('data-collapsed', String(collapsed));
+  }
+  condition.addEventListener('click', () => {
+    const open = $('pick-box').hidden;
+    setPicker(!open, true);
+    if (open && $('sido').focus) $('sido').focus();
+  });
+  function selectedText(select) {
+    return Array.from(select.children).find((option) => option.value === select.value)?.textContent || '';
+  }
+  function collapsePicker() {
+    condition.textContent = '‹ ' + regionLabel(selectedText($('sido')), selectedText($('sggu'))) + ' ✎';
+    setPicker(true, true);
+    if (condition.focus) condition.focus();
+  }
+
   function applyView() {
     const on = data !== null;
     show($('view'), on);
@@ -92,6 +114,7 @@ function initParents() {
     limit = PAGE_SIZE;
     updateCompare();
     applyView();
+    setPicker(false, false);
     show($('supply-sec'), false);
     setMsg($('status'), code ? T.loading : '', code ? 'loading' : '');
     if (!code) return;
@@ -103,6 +126,7 @@ function initParents() {
       renderHomes(body);
       renderHospitals(body);
       renderSupply(body);
+      collapsePicker(); // 지도를 그리기 전에 접어야 크기가 맞다
       applyView();
     } catch (e) {
       if (mine === seq) setMsg($('status'), messageOf(e), 'warn');

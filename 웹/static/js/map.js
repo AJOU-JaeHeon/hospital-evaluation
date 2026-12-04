@@ -6,6 +6,8 @@
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 const TILE_WAIT_MS = 8000; // 이때까지 타일을 하나도 못 받으면 목록으로 바꾼다
+// 처음 화면에 담는 가까운 병원 수. 나머지 핀은 지도를 줄이면 보인다.
+const FRAME_COUNT = 5;
 const TILE_OPTIONS = {
   maxZoom: 19,
   // 바깥 서버에는 주소의 출처만 보낸다(경로와 검색 조건은 빠진다). OSM은 Referer를 요구한다.
@@ -79,12 +81,10 @@ function createMap(box, { onSelect, onFail }) {
     if (dead) return;
     layer.clearLayers();
     pins = new Map();
-    const points = [];
     map.invalidateSize();
     rows.forEach((row, i) => {
       if (!hasPoint(row)) return;
       const point = [Number(row.위도), Number(row.경도)];
-      points.push(point);
       const label = (i + 1) + '. ' + row.병원명;
       const pin = L.marker(point, {
         title: label,
@@ -96,6 +96,12 @@ function createMap(box, { onSelect, onFail }) {
       pin.on('popupopen', () => onSelect(row.병원키));
       pins.set(row.병원키, { pin, label });
     });
+    // 가까운 몇 곳과 고른 곳만 담는다. 거리가 없는 목록(요양병원)은 목록 순서를 쓴다.
+    const distance = row => row.거리_km ?? Number.MAX_VALUE;
+    const placed = rows.filter(hasPoint);
+    const near = [...placed].sort((a, b) => distance(a) - distance(b)).slice(0, FRAME_COUNT);
+    const points = placed.filter(row => near.includes(row) || row.병원키 === selected)
+      .map(row => [Number(row.위도), Number(row.경도)]);
     if (origin && origin.kind === 'loc') {
       const here = [origin.lat, origin.lon];
       points.push(here);

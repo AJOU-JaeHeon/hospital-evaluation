@@ -109,7 +109,7 @@ if (typeof __LEAFLET !== 'undefined') {
     return o;
   };
   window.L = {
-    map: () => { __map.maps++; const m = { fitBounds: (points) => { if (__map.throwFit) throw new Error('fit'); __map.views.push(points.length); return m; }, invalidateSize: () => m, remove: () => { __map.removed++; } }; return m; },
+    map: () => { __map.maps++; const m = { fitBounds: (points, options) => { if (__map.throwFit) throw new Error('fit'); __map.views.push(points.length); __map.frame = { points, options }; return m; }, invalidateSize: () => m, remove: () => { __map.removed++; } }; return m; },
     tileLayer: (url, options) => { const t = emitter({ url, options }); t.addTo = () => { __map.tiles.push(t); return t; }; return t; },
     layerGroup: () => { const g = { addTo: () => g, clearLayers: () => { __map.pins = []; __map.dots = 0; } }; return g; },
     divIcon: (options) => options,

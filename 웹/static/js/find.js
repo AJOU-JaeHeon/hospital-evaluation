@@ -75,7 +75,8 @@ function initFind() {
       if (!mapView) mapFailed = true;
     }
     if (!mapRows.some(r => r.병원키 === selected && hasPoint(r))) {
-      const first = mapRows.find(hasPoint);
+      // 평가순이어도 처음에는 가장 가까운 곳을 고른다. 지도 처음 범위 안에 있어야 한다.
+      const first = mapRows.filter(hasPoint).sort((a, b) => (a.거리_km ?? Number.MAX_VALUE) - (b.거리_km ?? Number.MAX_VALUE))[0];
       selected = first ? first.병원키 : null;
     }
     applyView(); // 지도 상자가 보여야 크기를 잴 수 있다

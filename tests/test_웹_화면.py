@@ -329,6 +329,26 @@ def test_map_popup_uses_text_only():
     assert not re.search(r"localStorage|console\.|fetch\(", code)
 
 
+def test_results_state_gives_first_screen_to_results(client):
+    """결과 상태에서는 제목 영역을 화면에서만 감추고(제목은 남는다), 우수병원 링크는 결과 안에도 있다."""
+    page = body(client, "/찾기")
+    assert "<h1>질환별 병원 찾기</h1>" in page
+    results = page.split('<section id="results"')[1].split("</section>")[0]
+    assert 'href="/우수병원"' in results
+    hide = re.search(r"main:has\(#results:not\(\[hidden\]\)\) > \.page-intro, main:has\(#view:not\(\[hidden\]\)\) > \.page-intro \{([^}]*)\}", APP_CSS)
+    assert hide and "clip-path" in hide.group(1) and "display: none" not in hide.group(1)
+    assert re.search(r"\.find-layout \.find-map \{ height: clamp\(12rem, 34vh, 20rem\); \}", APP_CSS)
+
+
+def test_home_is_tighter_on_phones():
+    """375x812에서 질문하기 단추가 하단 탭에 가리지 않게 하는 좁은 화면 간격. 글자와 누르는 곳은 줄이지 않는다."""
+    phone = APP_CSS.split("@media (max-width: 740px) {")[1].split("@media")[0]
+    assert ".home { padding-block: .75rem; }" in phone
+    assert ".home-choices .btn.home-choice { min-height: 3.25rem; }" in phone   # 3.25rem = 52px
+    assert ".home > .ask { padding-top: .75rem; }" in phone
+    assert not re.search(r"\.(home|ask)[^{}]*\{[^}]*font-size", phone)
+
+
 def _folded_by_id(page):
     """id가 있는 요소와 안내 문단이 <details> 안에 있는지 센다."""
     from html.parser import HTMLParser
