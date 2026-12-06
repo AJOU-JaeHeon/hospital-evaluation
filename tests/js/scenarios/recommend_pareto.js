@@ -6,7 +6,7 @@ const payload = {
   가중치: { 임상: 0.435, 인력: 0.095, 시설: 0.229, 거리: 0.241 },
   빅5기준값: { 기준명: '서울 빅5', 기준역량_평균: 98.4, 관련전문의_중앙값: 89, 핵심장비_중앙값: 26, 수술안전_평균: 90.1, 간호점수_평균: 88.0, 필요과목_전체: 4 },
   모델근거: {
-    질환군: '계획 수술·암·입원', 반감거리_km: 80.0, 안전사전평균: 60.3, 축소상수_k: 1.0, 간호중립평균: 50.7, 모수크기: 133,
+    질환군: '계획 수술·암·입원', 반감거리_km: 80.0, 감쇠지수_p: 1.5, 안전사전평균: 60.3, 축소상수_k: 1.0, 간호중립평균: 50.7, 모수크기: 133,
     세부CRITIC가중치: { 선택질환: 0.325, 수술안전: 0.126, 필수과목: 0.093, 관련전문의: 0.090, 핵심장비: 0.064, 간호등급: 0.302 },
     상위객관가중치: { 임상: 0.374, 인력: 0.123, 시설: 0.295, 거리: 0.208 },
     주관가중치: { 임상: 0.300, 인력: 0.200, 시설: 0.200, 거리: 0.300 },
@@ -42,12 +42,24 @@ const payload = {
       { 프리셋: 'clinical', 이름: '임상·안전 우선', 병원키: 'H1', 병원명: '조선대학교병원', TOPSIS: 89.2 },
     ],
   },
+  사각지대안내: null,
 };
+const blindspotPayload = Object.assign({}, payload, {
+  사각지대안내: {
+    생활권기준_km: 15.0, 최단일등급_km: 60.3, 최단일등급_병원명: '전남대학교병원',
+    가까운대안: { 병원키: 'L1', 병원명: '남악온누리내과의원', 시도명: '전남', 시군구명: '무안군', 등급: 2, 거리_km: 5.2 },
+    안내문구: '생활권 기준(15km) 안에 1등급 병원이 없어 가장 가까운 1등급인 전남대학교병원(60.3km)을 포함해 비교했습니다.',
+  },
+});
 var __routes = (path, opts) => {
   if (path === '/api/items') return [200, [{ 항목코드: '12', 항목명: '대장암' }]];
   if (path === '/api/sido') return [200, [{ 시도코드: '360000', 시도명: '전남' }]];
   if (path === '/api/sido/360000/sggu') return [200, [{ 시군구코드: '360300', 시군구명: '목포시' }]];
-  if (path === '/api/recommend' && opts.method === 'POST') return [200, payload];
+  if (path === '/api/recommend' && opts.method === 'POST') {
+    const req = JSON.parse(opts.body || '{}');
+    if (req.빅5제외 === false && req.범위 === 'top') return [200, blindspotPayload];
+    return [200, payload];
+  }
   return [404, {}];
 };
 //--run
@@ -57,6 +69,8 @@ async function run() {
   assert($('rec-headline').textContent.includes('조선대학교병원'), 'headline has top1');
   assert($('rec-headline').textContent.includes('244.2km'), 'headline shows distance saving');
   assert($('rec-rationale-meta').textContent.includes('80km'), 'rationale shows disease half-distance');
+  assert($('rec-rationale-meta').textContent.includes('p=1.5'), 'rationale shows decay exponent');
+  assert($('rec-blindspot').hidden, 'blindspot notice hidden when null');
   assert($('rec-rationale-table').textContent.includes('43.5%'), 'rationale shows combined CRITIC weight');
   assert(!$('rec-pareto-card').hidden && $('rec-chart').find(n => n.tag === 'svg').length === 1, 'svg pareto rendered');
   assert($('rec-chart').find(n => n.tag === 'line' && n.attrs.class === 'pareto-ref-line').length === 1, 'big5 reference line rendered');
@@ -72,4 +86,12 @@ async function run() {
   const sent = JSON.parse(after[after.length - 1].body);
   eq(sent.빅5제외, false, 'exclude big5 updated');
   assert(sent.가중치 && '인력' in sent.가중치 && '시설' in sent.가중치, 'sends 4 independent pillar weights');
+  assert(!$('rec-blindspot').hidden, 'blindspot notice shown when returned');
+  assert($('rec-blindspot-text').textContent.includes('15km'), 'blindspot notice text rendered');
+
+  await $('rec-switch-all').click(); await __ticks();
+  const afterAll = __log.filter(r => r.path === '/api/recommend');
+  const sentAll = JSON.parse(afterAll[afterAll.length - 1].body);
+  eq(sentAll.범위, 'all', 'switch-all button switches scope to all');
+  assert($('rec-blindspot').hidden, 'blindspot notice hidden again after switching to all');
 }

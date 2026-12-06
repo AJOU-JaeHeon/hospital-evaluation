@@ -3,7 +3,7 @@
 수리적 근거와 논문 출처는 `설계/07_의사결정_수리설계.md`에 정의되어 있다.
 - 순서형 등급 수치화: 최고등급 정규화 Ridit (Bross, 1958)
 - 수술·중환자 안전 3축 결측 보정: 경험적 베이즈 축소 (Dimick, Staiger & Birkmeyer, 2010)
-- 지리적 접근성: 질환군별 비선형 로지스틱-멱 거리 감쇠 (Luo & Qi, 2009; Wang, 2012; Jang et al., 2021)
+- 지리적 접근성: 질환군별 비선형 로지스틱-멱 거리 감쇠 (감쇠 이론: Wang, 2012; Luo & Qi, 2009 / 국내 기준: Jang et al., 2021; Choi et al., 2021; Jeong et al., 2023)
 - 객관·주관 결합 가중치: CRITIC (Diakoulaki et al., 1995) × 사용자 선호 (Ma, Fan & Huang, 1999)
 - 순위 역전 차단 TOPSIS: 절대 도메인 정규화 + 고정 가상 이상해 (Hwang & Yoon, 1981; García-Cascales & Lamata, 2012)
 """
@@ -27,6 +27,7 @@ CLINICAL_DOMAINS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 SAFETY_ITEMS: tuple[str, ...] = ("05", "19", "21")  # 수술부위 감염예방 항생제, 중환자실, 마취
 EB_SHRINK_K: float = 1.0  # 경험적 베이즈 가상 사전 관측 상수 k=1
+DISTANCE_DECAY_POWER: float = 1.5  # 로지스틱-멱 거리 감쇠 지수 p=1.5 (근거리 완만·장거리 꼬리 변별 균형)
 KEY_EQUIP_CODES: tuple[str, ...] = ("B108", "B301", "B201", "B403", "B404", "B407")
 NURSE_RANK_ORDER: tuple[str, ...] = ("7", "6", "5", "4", "3", "2", "1", "A", "S")  # 최하 -> 최상
 
@@ -77,7 +78,7 @@ def distance_regime(item_code: str) -> tuple[str, float]:
     return ("일반 평가항목", 50.0)
 
 
-def distance_decay_score(dist_km: float, d0: float, power: float = 2.0) -> float:
+def distance_decay_score(dist_km: float, d0: float, power: float = DISTANCE_DECAY_POWER) -> float:
     """로지스틱-멱 거리 감쇠 점수 u_dist(d) = 100 / (1 + (d / d0)^p), 범위 (0, 100]."""
     d = max(0.0, float(dist_km))
     if d0 <= 0:
@@ -378,6 +379,68 @@ def _sensitivity_analysis(
     }
 
 
+def _build_blindspot_notice(
+    evaluated: list[dict[str, Any]],
+    pool_all: list[dict[str, Any]],
+    *,
+    scope: str,
+    exclude_big5: bool,
+    d0_km: float,
+) -> dict[str, Any] | None:
+    """1등급만 조회 시 생활권 반경(d0_km) 내 1등급 기관이 없으면 사각지대 안내와 가까운 대안을 반환한다."""
+    if scope != "top" or not evaluated:
+        return None
+    nearest_top = min(evaluated, key=lambda r: (r["거리_km"], r["병원키"]))
+    if nearest_top["거리_km"] <= d0_km:
+        return None
+
+    closer = [
+        c for c in pool_all
+        if float(c["거리_km"]) < nearest_top["거리_km"]
+        and not (exclude_big5 and c["빅5여부"])
+        and c["결과구분"] == "등급"
+        and c["등급"] is not None
+    ]
+    within_d0 = [c for c in closer if float(c["거리_km"]) <= d0_km]
+    local_pool = within_d0 or closer
+    best_local = (
+        min(local_pool, key=lambda c: (int(c["등급"]), float(c["거리_km"]), c["병원키"]))
+        if local_pool
+        else None
+    )
+
+    local_info = None
+    if best_local is not None:
+        local_info = {
+            "병원키": best_local["병원키"],
+            "병원명": best_local["병원명"],
+            "시도명": best_local["시도명"],
+            "시군구명": best_local["시군구명"],
+            "등급": int(best_local["등급"]),
+            "거리_km": round(float(best_local["거리_km"]), 1),
+        }
+
+    msg = (
+        f"생활권 기준({d0_km:.0f}km) 안에 1등급 병원이 없어 가장 가까운 1등급인 "
+        f"{nearest_top['병원명']}({nearest_top['거리_km']:.1f}km)을 포함해 비교했습니다."
+    )
+    if local_info is not None:
+        msg += (
+            f" 가까운 기관은 ‘전체 등급’ 보기에서 확인할 수 있습니다"
+            f"(가까운 대안: {local_info['병원명']} {local_info['등급']}등급, {local_info['거리_km']:.1f}km)."
+        )
+    else:
+        msg += " 가까운 기관이 있는지 ‘전체 등급’ 보기에서 함께 확인해 보세요."
+
+    return {
+        "생활권기준_km": d0_km,
+        "최단일등급_km": nearest_top["거리_km"],
+        "최단일등급_병원명": nearest_top["병원명"],
+        "가까운대안": local_info,
+        "안내문구": msg,
+    }
+
+
 def _extract_feature_row(
     c: dict[str, Any],
     *,
@@ -508,7 +571,7 @@ def recommend_hospitals(
         "모델버전": MODEL_VERSION,
         "후보한도": _MAX_POOL,
     }
-    # 고정 모집단(scope='all', 빅5 포함)에서 CRITIC 가중치와 벤치마크를 1회 산출 -> 순위 역전 차단
+    # 고정 평가 풀(scope='all', 빅5 포함; 350곳 초과 항목은 근접 350곳+빅5)에서 CRITIC 가중치와 벤치마크를 1회 산출 -> 토글 시 순위 역전 방지
     pool_all = query(conn, _CANDIDATE_SQL, {**base_params, "등급범위": "all"})
     if not pool_all:
         return {
@@ -516,7 +579,7 @@ def recommend_hospitals(
             "가중치": sub_w_dict, "비교기준": "서울 빅5", "가장가까운빅5_km": None,
             "전체후보수": 0, "파레토수": 0, "파레토": [], "추천목록": [], "산점도": [],
             "민감도": _sensitivity_analysis([], np.empty((0, 4)), np.full(4, 0.25), sub_w_dict),
-            "빅5기준값": None, "모델근거": None,
+            "빅5기준값": None, "모델근거": None, "사각지대안내": None,
         }
 
     # 대규모 항목(천식·혈액투석·폐렴 등 N>350)에서 scope='top'일 때는 1등급·양호 전용 풀도 보강 조회
@@ -653,6 +716,7 @@ def recommend_hospitals(
     model_rationale = {
         "질환군": regime_name,
         "반감거리_km": d0_km,
+        "감쇠지수_p": DISTANCE_DECAY_POWER,
         "안전사전평균": round(safety_prior, 1),
         "축소상수_k": EB_SHRINK_K,
         "간호중립평균": round(nurse_mean, 1),
@@ -671,7 +735,7 @@ def recommend_hospitals(
             "가장가까운빅5_km": None if nearest_big5_km is None else round(nearest_big5_km, 1),
             "전체후보수": 0, "파레토수": 0, "파레토": [], "추천목록": [], "산점도": [],
             "민감도": _sensitivity_analysis([], np.empty((0, 4)), w4_obj, sub_w_dict),
-            "빅5기준값": None, "모델근거": model_rationale,
+            "빅5기준값": None, "모델근거": model_rationale, "사각지대안내": None,
         }
 
     # 3단계: 절대 이상해 고정 TOPSIS + 파레토 프론티어 + ±20% 민감도
@@ -691,6 +755,13 @@ def recommend_hospitals(
 
     pareto_list = sorted([r for r in ranked if r["파레토최적"]], key=lambda r: (r["거리_km"], -r["종합역량"]))
     sensitivity = _sensitivity_analysis(evaluated, M, w4_obj, sub_w_dict)
+    blindspot_notice = _build_blindspot_notice(
+        evaluated,
+        pool_all,
+        scope=scope,
+        exclude_big5=exclude_big5,
+        d0_km=d0_km,
+    )
 
     # 산점도 점(상위 limit + 파레토 + 빅5 + 거리순 80곳)
     keep_scatter = {r["병원키"] for r in ranked[:limit]} | pareto_keys | {r["병원키"] for r in evaluated if r["빅5여부"]}
@@ -729,4 +800,5 @@ def recommend_hospitals(
             "필요과목_전체": len(req_depts) if req_depts else None,
         },
         "모델근거": model_rationale,
+        "사각지대안내": blindspot_notice,
     }

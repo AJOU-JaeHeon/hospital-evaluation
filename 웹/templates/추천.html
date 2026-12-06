@@ -98,12 +98,12 @@
     </div>
 
     <details class="method-note">
-      <summary>수리 모델 · 논문 근거 보기</summary>
+      <summary>수리 모델 · 참고 문헌 보기</summary>
       <p><strong>등급 수치화 (정규화 Ridit · Bross 1958):</strong> 전국 등급 분포를 반영해 1등급을 100점으로 두고 2~5등급과 간호등급(S·A·1~6)의 비대칭 낙폭을 반영합니다.</p>
-      <p><strong>안전 3축 결측 보정 (경험적 베이즈 축소 · Dimick 2010):</strong> 수술항생제·중환자실·마취 미평가 병원을 0점으로 깎지 않고 전국 사전평균 방향으로 수축합니다.</p>
-      <p><strong>질환군별 비선형 거리 감쇠 (E2SFCA · Luo &amp; Qi 2009 / Jang 2021):</strong> 응급·급성기(반감 30km), 계획 수술·암(80km), 외래·만성(15km)으로 로지스틱-멱 거리 접근성을 산출합니다.</p>
-      <p><strong>CRITIC 결합 가중치 (Diakoulaki 1995 / Ma 1999):</strong> 질환 전체 평가 모수의 표준편차(변별력)와 비상관도(공선성 감쇄)로 객관 가중치를 구해 사용자 선호와 결합합니다.</p>
-      <p><strong>절대 이상해 TOPSIS (García-Cascales &amp; Lamata 2012):</strong> 독립 4축(임상·인력·시설·거리)에 고정 가상 이상해를 적용해 빅5 포함·제외 전환 시 순위 역전을 원천 차단합니다.</p>
+      <p><strong>안전 3축 결측 보정 (경험적 베이즈 축소 · Dimick 2010):</strong> 수술항생제·중환자실·마취 미평가 병원을 0점으로 깎지 않고 전국 사전평균 방향으로 수축합니다(축소 상수 k=1.0).</p>
+      <p><strong>질환군별 비선형 거리 감쇠 (감쇠 이론: Wang 2012·Luo &amp; Qi 2009 / 기준: Jang 2021·Choi 2021·Jeong 2023):</strong> 질환군별 반감거리(응급 30km, 수술·암 80km, 만성 15km)를 적용한 로지스틱-멱 함수(p=1.5)로 거리 접근성을 산출합니다.</p>
+      <p><strong>CRITIC 결합 가중치 (Diakoulaki 1995 / Ma 1999):</strong> 고정 평가 풀(350곳 초과 항목은 기준점 근접 350곳+빅5)의 표준편차와 비상관도로 객관 가중치를 구해 사용자 선호와 결합합니다.</p>
+      <p><strong>절대 이상해 TOPSIS (García-Cascales &amp; Lamata 2012):</strong> 독립 4축(임상·인력·시설·거리)에 고정 가상 이상해를 적용해 빅5 포함·제외 전환 시 지역 병원 간 순위가 바뀌지 않도록 설계했습니다.</p>
     </details>
   </aside>
 
@@ -113,6 +113,10 @@
     <section id="rec-summary-card" class="card rec-summary" aria-labelledby="rec-result-title" hidden>
       <h2 id="rec-result-title">맞춤 의사결정 요약</h2>
       <p id="rec-headline" class="info"></p>
+      <div id="rec-blindspot" class="rec-blindspot" role="note" hidden>
+        <p id="rec-blindspot-text" class="msg warn"></p>
+        <button id="rec-switch-all" class="btn secondary" type="button">전체 등급으로 가까운 병원 보기</button>
+      </div>
       <dl id="rec-kpis" class="metrics rec-kpis"></dl>
       <details id="rec-rationale" class="profile-more rec-rationale">
         <summary>CRITIC 객관 가중치 · 수치 변환 근거 보기</summary>

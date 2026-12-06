@@ -639,6 +639,8 @@ main:has(#results:not([hidden])) .find-layout { padding-top: .5rem; }
 .rec-weight-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .rec-results { display: grid; gap: 1rem; align-content: start; }
 .rec-kpis { margin-top: 0.75rem; }
+.rec-blindspot { display: grid; gap: 0.5rem; justify-items: start; margin-top: 0.65rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--bg); }
+.rec-blindspot .msg { margin: 0; }
 .rec-chart-wrap { width: 100%; overflow-x: auto; margin-top: 0.5rem; }
 .pareto-svg { width: 100%; max-width: 680px; height: auto; display: block; }
 .pareto-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }

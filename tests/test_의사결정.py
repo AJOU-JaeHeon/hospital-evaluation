@@ -4,6 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from 앱.의사결정 import (
+    DISTANCE_DECAY_POWER,
+    _build_blindspot_notice,
     combine_weights,
     compute_absolute_topsis,
     compute_critic_weights,
@@ -47,13 +49,36 @@ def test_grade_ridit_eb_and_distance_decay():
     eb0 = empirical_bayes_safety([], 60.0, k=1.0)
     assert eb3 > eb1 > eb0 == pytest.approx(60.0)
 
-    # 질환군별 거리 감쇠(Luo & Qi 2009; Jang et al. 2021): d=d0에서 정확히 50.0점
+    # 질환군별 로지스틱-멱 거리 감쇠(반감거리 d0=30/80/15km, p=1.5): d=d0에서 정확히 50.0점, 장거리 꼬리 변별 유지
+    assert DISTANCE_DECAY_POWER == pytest.approx(1.5)
     assert distance_regime("01")[1] == 30.0
     assert distance_regime("12")[1] == 80.0
     assert distance_regime("16")[1] == 15.0
     assert distance_decay_score(0.0, 30.0) == pytest.approx(100.0)
     assert distance_decay_score(30.0, 30.0) == pytest.approx(50.0)
     assert distance_decay_score(30.0, 80.0) > distance_decay_score(30.0, 30.0) > distance_decay_score(30.0, 15.0)
+    assert distance_decay_score(60.0, 15.0) > 10.0
+    assert distance_decay_score(60.0, 15.0) - distance_decay_score(280.0, 15.0) > 9.0
+
+
+def test_blindspot_notice_triggers_only_when_no_top_within_d0():
+    top_far = [{"병원키": "T1", "병원명": "원거리일등급", "거리_km": 60.3}]
+    pool = [
+        {"병원키": "L1", "병원명": "가까운이등급", "시도명": "전남", "시군구명": "무안군", "결과구분": "등급", "등급": 2, "거리_km": 5.2, "빅5여부": 0},
+        {"병원키": "L2", "병원명": "더가까운삼등급", "시도명": "전남", "시군구명": "목포시", "결과구분": "등급", "등급": 3, "거리_km": 1.3, "빅5여부": 0},
+        {"병원키": "T1", "병원명": "원거리일등급", "시도명": "광주", "시군구명": "동구", "결과구분": "등급", "등급": 1, "거리_km": 60.3, "빅5여부": 0},
+    ]
+    notice = _build_blindspot_notice(top_far, pool, scope="top", exclude_big5=True, d0_km=15.0)
+    assert notice is not None
+    assert notice["생활권기준_km"] == 15.0
+    assert notice["최단일등급_병원명"] == "원거리일등급"
+    assert notice["가까운대안"]["병원명"] == "가까운이등급"
+    assert "전체 등급" in notice["안내문구"]
+
+    # 전체 등급 모드이거나 d0 이내에 1등급이 있으면 안내 없음
+    assert _build_blindspot_notice(top_far, pool, scope="all", exclude_big5=True, d0_km=15.0) is None
+    top_near = [{"병원키": "T0", "병원명": "생활권일등급", "거리_km": 10.0}]
+    assert _build_blindspot_notice(top_near, pool, scope="top", exclude_big5=True, d0_km=15.0) is None
 
 
 def test_critic_and_combined_weights():

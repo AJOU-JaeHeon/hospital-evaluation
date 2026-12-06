@@ -40,9 +40,10 @@ function recRenderRationale(model) {
   const box = $('rec-rationale-table');
   const sub = $('rec-subcritic-line');
   if (!model || !meta || !box || !sub) return;
+  const pText = model.감쇠지수_p != null ? ', p=' + fmt(model.감쇠지수_p, 1) : '';
   meta.textContent =
-    '질환군: ' + model.질환군 + ' (비선형 반감거리 d0=' + fmt(model.반감거리_km, 0, 'km') + ') · '
-    + 'CRITIC 산출 모수 ' + model.모수크기 + '곳 · 안전 베이즈 사전평균 ' + fmt(model.안전사전평균, 1, '점')
+    '질환군: ' + model.질환군 + ' (비선형 반감거리 d0=' + fmt(model.반감거리_km, 0, 'km') + pText + ') · '
+    + 'CRITIC 산출 풀 ' + model.모수크기 + '곳 · 안전 베이즈 사전평균 ' + fmt(model.안전사전평균, 1, '점')
     + ' (k=' + model.축소상수_k + ')';
 
   const axes = [
@@ -366,6 +367,18 @@ function initRecommend() {
       $('rec-headline').textContent =
         data.기준위치 + ' · ' + data.항목명 + ' 기준 맞춤 1위는 ‘' + top.병원명 + '’(TOPSIS ' + fmt(top.TOPSIS, 1, '점') + ')입니다.' + saveHeadline;
 
+      const blindBox = $('rec-blindspot');
+      const blindText = $('rec-blindspot-text');
+      if (blindBox && blindText) {
+        if (data.사각지대안내?.안내문구) {
+          blindText.textContent = data.사각지대안내.안내문구;
+          show(blindBox, true);
+        } else {
+          blindText.textContent = '';
+          show(blindBox, false);
+        }
+      }
+
       $('rec-kpis').replaceChildren(
         pairRow('전체 후보 → 파레토 최적', data.전체후보수 + '곳 → ' + data.파레토수 + '곳 (' + compress + '% 압축)'),
         pairRow('1위 종합 역량 / ' + data.비교기준, fmt(top.종합역량, 1, '점') + (refCap != null ? ' (기준 ' + fmt(refCap, 1, '점') + ')' : '')),
@@ -402,6 +415,9 @@ function initRecommend() {
   $('rec-with-big5').addEventListener('click', () => { excludeBig5 = false; updateToggles(); runRecommend(); });
   $('rec-scope-top').addEventListener('click', () => { scope = 'top'; updateToggles(); runRecommend(); });
   $('rec-scope-all').addEventListener('click', () => { scope = 'all'; updateToggles(); runRecommend(); });
+  if ($('rec-switch-all')) {
+    $('rec-switch-all').addEventListener('click', () => { scope = 'all'; updateToggles(); runRecommend(); });
+  }
   itemSelect.addEventListener('change', runRecommend);
 
   $('rec-locate').addEventListener('click', async () => {

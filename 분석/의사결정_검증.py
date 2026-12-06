@@ -301,17 +301,19 @@ def write_report(records: list[dict], rev: dict[str, Any], extras: list[dict]) -
     lines = [
         "# 다기준 병원 의사결정 모델(엔진 A v2) 실데이터 검증 결과",
         "",
-        "수리 설계서(`설계/07_의사결정_수리설계.md`)에 따라 **정규화 Ridit(Bross 1958) · 경험적 베이즈 안전축소(Dimick 2010) · 질환군별 비선형 거리감쇠(Luo & Qi 2009 / Jang 2021) · CRITIC 결합가중치(Diakoulaki 1995 / Ma 1999) · 절대이상해 고정 TOPSIS(García-Cascales & Lamata 2012)**를 실데이터 `hospital` DB에서 검증했다.",
+        "수리 설계서(`설계/07_의사결정_수리설계.md`)에 따라 정규화 Ridit(Bross 1958), 경험적 베이즈 안전축소(Dimick 2010), 질환군별 비선형 거리감쇠(감쇠 이론: Wang 2012·Luo & Qi 2009 / 기준: Jang 2021·Choi 2021·Jeong 2023), CRITIC 결합가중치(Diakoulaki 1995 / Ma 1999), 절대이상해 고정 TOPSIS(García-Cascales & Lamata 2012)를 실데이터 `hospital` DB에서 검증했다.",
         "",
         "## 1. 3종 모델 전후 정량 비교 (30개 시나리오: 5개 거점 × 6대 중증질환)",
         "",
         "| 비교 지표 | Baseline 1: 단순 가중합(SAW) | Baseline 2: v1 (고정계수·선형거리·상대 TOPSIS) | **Proposed: v2 (CRITIC·Ridit·비선형감쇠·절대 TOPSIS)** |",
         "|---|---:|---:|---:|",
-        f"| 빅5 토글 시 상위 5위 **순위 역전률** | {rev['saw_rev5']}/{tot_r} ({100*rev['saw_rev5']/tot_r:.1f}%) | {rev['v1_rev5']}/{tot_r} ({100*rev['v1_rev5']/tot_r:.1f}%) | **{rev['v2_rev5']}/{tot_r} ({100*rev['v2_rev5']/tot_r:.1f}%)** |",
-        f"| 빅5 토글 시 **1위 병원 역전 건수** | {rev['saw_rev1']}건 | {rev['v1_rev1']}건 | **{rev['v2_rev1']}건** |",
+        f"| 빅5 토글 시 상위 5위 순위 역전률 | {rev['saw_rev5']}/{tot_r} ({100*rev['saw_rev5']/tot_r:.1f}%) | {rev['v1_rev5']}/{tot_r} ({100*rev['v1_rev5']/tot_r:.1f}%) | **{rev['v2_rev5']}/{tot_r} ({100*rev['v2_rev5']/tot_r:.1f}%)** |",
+        f"| 빅5 토글 시 1위 병원 역전 건수 | {rev['saw_rev1']}건 | {rev['v1_rev1']}건 | **{rev['v2_rev1']}건** |",
         f"| 응급질환(뇌졸중·관상동맥) 1위 평균 거리 | {mean_d(rev['saw_emerg_dists']):.1f}km | {mean_d(rev['v1_emerg_dists']):.1f}km | **{mean_d(rev['v2_emerg_dists']):.1f}km** |",
-        "| 임의 고정 계수(Magic Numbers) 수 | 균등 4개 | 8개 | **0개 (전면 CRITIC·Ridit·베이즈 산출)** |",
+        "| 점수 합산용 임의 가중치 수 | 균등 4개 | 8개 | **0개 (CRITIC·Ridit·베이즈 산출; 반감거리 등 설계 상수는 설계서 4.5절 명시)** |",
         "| TOPSIS 입력 이중 계산(빅5유사도 중복) | 없음 | 있음 | **없음 (독립 4축 분리)** |",
+        "",
+        "> 참고: v2의 빅5 토글 순위 역전 0/30건은 절대 이상해와 고정 평가 풀 가중치 설계의 불변 성질을 30개 시나리오 회귀 검증으로 확인한 결과다.",
         "",
         "## 2. 비수도권 40개 시나리오 핵심 요약 지표 (8개 거점 × 5대 중증질환)",
         "",
@@ -338,6 +340,8 @@ def write_report(records: list[dict], rev: dict[str, Any], extras: list[dict]) -
         )
 
     lines += [
+        "",
+        "> 참고: 목포 혈액투석(반경 60km 내 1등급 0곳)과 아래 제주 유방암·폐암(제주 도내 1등급 0곳)은 `1등급만` 조회에서 생활권 1등급 사각지대가 드러난 사례다. 목포 혈액투석을 `전체 등급`으로 조회하면 관내·인접 2~3등급 기관(5.2km, 1.3km)이 1·2위로 제시된다.",
         "",
         "## 4. 비수도권 40개 시나리오 상세 결과",
         "",
