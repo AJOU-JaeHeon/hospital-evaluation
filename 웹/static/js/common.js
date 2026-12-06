@@ -158,7 +158,7 @@ function candidatePath(district, item, scope, radius) {
 
 const SEARCH_CONTEXT = 'hospital-search-context-v1';
 
-// view는 { scope, radius, sort }다. 없어도 된다.
+// view는 { scope, radius, sort, items }다. 없어도 된다.
 function rememberSearch(item, sido, sggu, view) {
   try {
     // 검색에 쓴 평가항목, 공개 행정구역 코드, 범위·반경·정렬만 이 탭에 남긴다. 좌표는 남기지 않는다.
@@ -202,10 +202,42 @@ function hasPoint(row) {
   return row.위도 != null && row.경도 != null && Number.isFinite(Number(row.위도)) && Number.isFinite(Number(row.경도));
 }
 
+function straightDistance(point, hospital) {
+  if ([point.lat, point.lon, hospital.위도, hospital.경도].some(value => value == null || !Number.isFinite(Number(value)))) {
+    return null;
+  }
+  const rad = value => Number(value) * Math.PI / 180;
+  const start = rad(point.lat);
+  const end = rad(hospital.위도);
+  const a = Math.sin((end - start) / 2) ** 2
+    + Math.cos(start) * Math.cos(end) * Math.sin(rad(hospital.경도 - point.lon) / 2) ** 2;
+  return 6371.0088 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+}
+
+function hospitalDirectionsLink(hospital) {
+  if (!hasPoint(hospital)) return mapLink(hospital.주소, hospital.병원명);
+  // 목적지는 병원의 공개 정보다. 출발지는 사용자가 지도에서 고른다.
+  const place = kakaoPlace(hospital.병원명, hospital);
+  const link = el('a', { href: 'https://map.kakao.com/link/to/' + place, text: '카카오맵 길찾기 ↗' });
+  link.setAttribute('aria-label', hospital.병원명 + ' 카카오맵 길찾기 (새 창)');
+  link.setAttribute('target', '_blank');
+  link.setAttribute('rel', 'noopener noreferrer');
+  return link;
+}
+
+function kakaoPlace(name, point) {
+  // 이름과 좌표 사이의 구분자가 기관명에 섞이지 않게 한다.
+  const label = String(name).replace(/[,/]/g, ' ');
+  return [encodeURIComponent(label), Number(point.위도), Number(point.경도)].join(',');
+}
+
 // 평가항목 묶음(병원 찾기의 전체 보기, 병원 상세의 공식 평가)
 // 묶음은 화면에서만 쓴다. 여기에 없는 항목코드는 모두 '그 밖'이다.
+const COLORECTAL_ITEM = '12';
+const GASTRIC_ITEM = '13';
+const CANCER_ITEMS = [COLORECTAL_ITEM, GASTRIC_ITEM, '14', '15'];
 const ITEM_GROUPS = [
-  ['암', ['12', '13', '14', '15']],
+  ['암', CANCER_ITEMS],
   ['심뇌혈관', ['01', '06']],
   ['호흡기', ['16', '17', '18']],
   ['수술·중환자', ['05', '19', '20', '21']],
@@ -390,9 +422,7 @@ function setOptions(select, pairs, placeholder) {
 }
 
 // 시도를 바꾸거나 시군구 선택을 해제하면 빈 코드로 기존 결과를 지운다.
-function makeRegion(onPick) {
-  const sido = $('sido');
-  const sggu = $('sggu');
+function makeRegion(onPick, { sido = $('sido'), sggu = $('sggu') } = {}) {
   let revision = 0;
   let districts = [];
 
@@ -520,6 +550,9 @@ function compareSummary(details, assessments, distances, itemName) {
     facts.push(grades[0] === grades[1]
       ? '두 병원 모두 ' + itemName + ' 공식 평가 결과가 ' + grades[0] + '입니다.'
       : itemName + ' 공식 평가 결과는 ' + names[0] + ' ' + grades[0] + ', ' + names[1] + ' ' + grades[1] + '입니다.');
+  } else if (itemName && grades.some(Boolean)) {
+    const index = grades.findIndex(Boolean);
+    facts.push(itemName + '의 공개 결과는 ' + names[index] + ' ' + grades[index] + '이며, ' + names[1 - index] + '은(는) 자료가 미확인입니다.');
   }
   if (distances.every(km => km !== null)) {
     const rounded = distances.map(km => Number(km.toFixed(1)));
@@ -529,31 +562,344 @@ function compareSummary(details, assessments, distances, itemName) {
   return facts.join(' ') || '확인할 수 있는 항목을 아래 표에 표시했습니다.';
 }
 
+function matchAssessmentText(row) {
+  if (!row) return '자료 미확인';
+  const grade = gradeText(row);
+  return grade && grade !== row.상태 ? grade + ' · ' + row.상태 : row.상태;
+}
+
+function matchAssessmentPeriod(row) {
+  return row?.결과구분 ? row.평가기간 || '기간 미확인' : '';
+}
+
 // details는 /api/hospitals/{키} 응답 두 개, distances는 km 또는 null이다.
 // missingDistance는 거리가 없을 때 표에 적는 글자다.
-function renderCompare(box, details, assessments, distances, itemName, missingDistance = T.noData) {
+function renderCompare(box, details, assessments, distances, { itemName, itemCode, missingDistance = T.noData, match = null, publicDistrict = null }) {
+  const hospitals = details.map(d => d.기본);
+  const evaluationRows = match ? match.criteria.map(item => [
+    el('div', {}, el('span', { text: item.항목명 }), hiraDisclosureLink('심평원 기준', item.출처)),
+    ...match.rows.map(row => {
+      const result = row.평가[item.항목코드];
+      const period = matchAssessmentPeriod(result);
+      return el('div', {}, el('span', { text: matchAssessmentText(result) }),
+        period ? el('small', { cls: 'match-period', text: period }) : null);
+    }),
+  ]) : [[itemName ? itemName + ' 공식 평가' : '공식 평가',
+    ...assessments.map(row => itemName ? ((row && gradeText(row)) || T.noData) : '항목 선택 필요')]];
   const rows = [
-    [itemName ? itemName + ' 공식 평가' : '공식 평가', ...assessments.map(row => itemName ? ((row && gradeText(row)) || T.noData) : '항목 선택 필요')],
+    ...evaluationRows,
+    ...(!match && itemName ? [['평가 기간', ...assessments.map(row => row ? '기간 미확인' : T.noData)]] : []),
     ['직선거리', ...distances.map(km => km === null ? missingDistance : fmt(km, 1, 'km'))],
     ['병원 종류', ...details.map(d => d.기본.종별명 || T.noData)],
     ['주소', ...details.map(d => d.기본.주소 || T.noData)],
   ];
+  const directions = hospitals.map(hospitalDirectionsLink);
+  if (directions.some(Boolean)) rows.push(['길찾기', ...directions.map(link => link || T.noData)]);
   box.replaceChildren(el('p', { cls: 'info compare-summary', text: compareSummary(details, assessments, distances, itemName) }),
-    compareTable(details.map(d => el('a', { href: hospitalHref(d.기본.병원키), text: d.기본.병원명 })), rows));
+    compareTable(hospitals.map(h => el('a', { href: hospitalHref(h.병원키), text: h.병원명 })), rows));
+  if (!match && itemName) box.append(el('p', { cls: 'note' },
+    el('span', { text: '심평원 병원평가정보서비스 · ' + COPY.HOSPITAL_GRADES_DATE + ' ' }),
+    el('a', { cls: 'disclosure-link', href: COPY.HOSPITAL_GRADES_URL, text: '자료 출처' })));
+  if (typeof window.transitPanel === 'function') box.append(window.transitPanel(hospitals, publicDistrict));
+  const codes = match ? match.criteria.map(row => row.항목코드) : [itemCode];
+  const resource = renderResourceReference(details, codes);
+  if (resource) box.append(resource);
+  box.append(renderServiceDisclosure(details));
+  if (itemCode && !match) box.append(comparisonQuestions(hospitals, itemCode));
+  box.append(renderFirstVisit(details, codes.some(code => CANCER_ITEMS.includes(code))));
+  box.append(renderDischargeSupport(details));
+  if (codes.includes(COLORECTAL_ITEM)) {
+    const disclosure = renderColorectalDisclosure(details.map(d => d.대장암공시), hospitals);
+    if (disclosure) box.append(disclosure);
+  }
+  if (codes.includes(GASTRIC_ITEM)) {
+    const gastric = renderGastricEvidence(details);
+    if (gastric) box.append(gastric);
+  }
+}
+
+function comparisonQuestions(hospitals, itemCode) {
+  const result = el('div', { live: 'polite' });
+  const button = el('button', { cls: 'btn', type: 'button', text: 'AI로 확인 순서 보기' });
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    setMsg(result, T.aiWait, 'loading');
+    try {
+      const body = await postJson('/api/explain/comparison', { 병원키: hospitals.map(h => h.병원키), 항목코드: itemCode });
+      setMsg(result, body.ok ? '' : body.이유, body.ok ? '' : 'warn');
+      if (body.ok) result.replaceChildren(el('ol', {}, ...body.문장.map(value => el('li', { text: value }))));
+      else button.disabled = false;
+    } catch (error) {
+      setMsg(result, messageOf(error), 'warn');
+      button.disabled = false;
+    }
+  });
+  return el('details', { cls: 'method-note' }, el('summary', { text: '병원에 문의하기 전에' }),
+    el('p', { cls: 'note', text: 'AI를 누르면 두 병원의 이름과 선택한 공개 평가 결과를 Gemini에 보냅니다. ' + COPY.GEMINI_DATA_NOTICE }),
+    button, result);
+}
+
+// URL은 시범 병원의 공식 출처 목록에서 온다. 검색 내용과 방문자 정보는 넘기지 않는다.
+function firstVisitLink(name, source, cls) {
+  if (!source.주소.startsWith('https://')) return null;
+  const link = el('a', { cls, href: source.주소, text: source.제목 + ' ↗' });
+  link.setAttribute('aria-label', name + ' ' + source.제목 + ' (새 창)');
+  link.setAttribute('target', '_blank');
+  link.setAttribute('rel', 'noopener noreferrer');
+  return link;
+}
+
+function resourceCell(row) {
+  return row?.수 == null ? '자료 미확인' : fmt(row.수, 0, row.종류 === '전문의' ? '명' : '대');
+}
+
+function resourceSource() {
+  return el('p', { cls: 'note' }, el('span', { text: COPY.HOSPITAL_RECORDS_DATE + ' · 행이 없는 항목은 자료 미확인으로 표시합니다. 자원 수만으로 평가 등급이나 시술 가능 여부를 판단할 수 없습니다. ' }),
+    el('a', { cls: 'disclosure-link', href: COPY.HOSPITAL_RECORDS_URL, text: '심평원 신고 자료' }));
+}
+
+function renderResourceReference(details, codes) {
+  const groups = new Map();
+  const criteria = details.flatMap(d => d.참고자원 || []);
+  for (const row of criteria) {
+    if (codes && !codes.includes(row.항목코드)) continue;
+    const rows = groups.get(row.항목명) || new Map();
+    rows.set(row.종류 + row.이름, row);
+    groups.set(row.항목명, rows);
+  }
+  if (!groups.size) return null;
+  const tables = [...groups].map(([item, items]) => {
+    const rows = [...items.values()].map(spec => {
+      const label = el('div', {}, el('span', { text: spec.이름 + (spec.종류 === '전문의' ? ' 전문의' : '') }),
+        el('small', { cls: 'match-period', text: spec.근거 }));
+      return [label, ...details.map(d => resourceCell((d.참고자원 || []).find(
+        row => row.항목코드 === spec.항목코드 && row.종류 === spec.종류 && row.이름 === spec.이름)))];
+    });
+    return el('div', {}, el('h4', { text: item }),
+      compareTable(details.map(d => el('span', { text: d.기본.병원명 })), rows, item + ' 공개 자원'));
+  });
+  return el('details', { cls: 'method-note' }, el('summary', { text: '평가항목별 전문의·장비 자료' }),
+    resourceSource(), ...tables);
+}
+
+function renderServiceDisclosure(details) {
+  const names = details.map(d => el('span', { text: d.기본.병원명 }));
+  const assessments = details.map(d => d.환자경험);
+  const rows = [['2025년 5차 입원 환자경험', ...assessments.map(e => e
+    ? fmt(e.종합점수, 2, '점') + ' · ' + e.등급 + '등급' : '기관 결과 미확인')]];
+  if (assessments.some(e => e?.공개순위)) {
+    rows.push(['기관이 공개한 동종 순위', ...assessments.map(e => {
+      const rank = e?.공개순위;
+      return rank ? rank.종별 + ' ' + rank.기관수 + '곳 중 ' + rank.순위 + '위' : T.dash;
+    })]);
+  }
+  if (assessments.some(Boolean)) rows.push(['기관 발표', ...details.map(d => d.환자경험
+    ? firstVisitLink(d.기본.병원명, { 제목: '2026년 7월 31일 공개 결과', 주소: d.환자경험.발표 }, 'disclosure-link') : T.dash)]);
+  return el('details', { cls: 'method-note' }, el('summary', { text: '환자경험·비급여 항목 확인' }),
+    compareTable(names, rows, '입원 환자경험 평가'),
+    el('p', { cls: 'note', text: '입원 환자의 소통·치료 과정·병원 환경 등 응답에 대한 결과입니다. 프로젝트에서 기관 발표와 연결한 병원만 수치를 표시합니다.' }),
+    el('p', { cls: 'note', text: '비급여는 병원명과 같은 항목을 심평원에서 확인하세요. 함께 받는 진료와 재료에 따라 실제 총액은 달라질 수 있습니다.' }),
+    el('div', { cls: 'actions' },
+      firstVisitLink('심평원', { 제목: '환자경험 평가 기준', 주소: COPY.PATIENT_EXPERIENCE_URL }, 'btn'),
+      firstVisitLink('심평원', { 제목: '비급여 공식 조회', 주소: COPY.NONCOVERED_FEE_URL }, 'btn')));
+}
+
+function renderFirstVisit(details, forCancer) {
+  const cards = details.map(({ 기본: hospital, 첫진료: guide }) => {
+    const name = hospital.병원명;
+    const card = el('article', { cls: 'card first-visit-card' }, el('h4', { text: name }));
+    const number = guide?.예약전화.번호 || hospital.전화번호;
+    const phone = telHref(number);
+    const desk = guide?.예약전화.창구 || '공개 대표전화';
+    const call = phone ? el('a', { cls: 'btn', href: phone, text: desk + ' ' + number }) : null;
+    if (call) call.setAttribute('aria-label', name + ' ' + call.textContent);
+
+    if (!guide) {
+      card.append(el('p', { cls: 'note', text: '첫 진료 창구와 준비 서류는 병원에 확인해 주세요.' }));
+      if (call) card.append(el('div', { cls: 'actions' }, call));
+      return card;
+    }
+
+    card.append(el('p', { cls: 'note', text: '병원 공식 안내 · ' + guide.확인일 + ' 확인' }),
+      el('h5', { text: '일반 초진' }),
+      el('p', { text: guide.외래예약.방법 }),
+      el('div', { cls: 'actions' }, call, firstVisitLink(name, guide.외래예약, 'btn')));
+
+    if (forCancer) {
+      const cancer = guide.암진료;
+      card.append(el('h5', { text: '암 진단 후 첫 방문' }),
+        el('p', { text: cancer?.방법 || '암 초진 전용 창구는 병원에 확인해 주세요.' }));
+      if (cancer) card.append(el('div', { cls: 'actions' }, firstVisitLink(name, cancer, 'btn')));
+    }
+
+    card.append(el('h5', { text: '준비 서류' }),
+      guide.준비서류.length ? el('ul', {}, ...guide.준비서류.map(doc => el('li', { text: doc })))
+        : el('p', { text: '병원에 확인' }),
+      el('div', { cls: 'first-visit-sources' }, ...guide.서류출처.map(source => firstVisitLink(name, source, 'disclosure-link'))));
+    return card;
+  });
+  return el('section', { cls: 'first-visit' },
+    el('h3', { text: '첫 진료 문의' }),
+    el('p', { cls: 'note', text: '예약 가능일은 병원에 확인해 주세요.' }),
+    el('div', { cls: 'first-visit-grid' }, ...cards));
+}
+
+function renderDischargeSupport(details) {
+  const confirmed = details.filter(d => d.퇴원연계);
+  const roster = confirmed[0]?.퇴원연계;
+  return el('section', { cls: 'first-visit discharge-support' },
+    el('h3', { text: COPY.DISCHARGE_TITLE }),
+    el('p', { cls: 'note', text: '요양원·요양병원과 집에서 받을 돌봄을 알아보세요. 환자 주소지로 연계가 가능한지는 퇴원팀에 문의하세요.' }),
+    confirmed.length ? el('ul', { cls: 'discharge-confirmed' }, ...confirmed.map(({ 기본: hospital, 퇴원연계: program }) =>
+      el('li', { text: hospital.병원명 + ' · ' + program.지자체 + ' 협약 명단 (' + program.기준월 + ' 기준)' }))) : null,
+    el('div', { cls: 'actions' },
+      el('a', { cls: 'btn', href: COPY.DISCHARGE_PATH, text: '퇴원 후 돌봄 찾기' }),
+      roster ? firstVisitLink('보건복지부', { 제목: '협약 명단 보기', 주소: roster.출처 }, 'btn') : null));
 }
 
 // heads는 열 머리의 요소, rows는 [항목 이름, 값...]이다. 값은 글자이거나 요소다.
-function compareTable(heads, rows) {
+function compareTable(heads, rows, label = '두 기관 비교') {
   const head = el('tr', {}, el('th', { text: '비교 항목' }), ...heads.map(node => el('th', {}, node)));
   for (const th of head.children) th.setAttribute('scope', 'col');
   const body = el('tbody', {}, ...rows.map(([label, ...values]) => {
-    const heading = el('th', { text: label });
+    const heading = typeof label === 'string' ? el('th', { text: label }) : el('th', {}, label);
     heading.setAttribute('scope', 'row');
     return el('tr', {}, heading, ...values.map(v => (typeof v === 'string' ? el('td', { text: v }) : el('td', {}, v))));
   }));
   const table = el('table', { cls: 'tbl data compare-table' }, el('thead', {}, head), body);
-  table.setAttribute('aria-label', '두 기관 비교');
+  table.setAttribute('aria-label', label);
   return el('div', { cls: 'krds-table-wrap' }, table);
+}
+
+function hiraDisclosureLink(label, href) {
+  if (!href) return null;
+  try {
+    if (new URL(href).origin !== 'https://www.hira.or.kr') return null;
+  } catch (_error) {
+    return null;
+  }
+  return el('a', { cls: 'disclosure-link', text: label, href });
+}
+
+function disclosurePercent(value, digits = 1) {
+  if (value == null) return T.dash;
+  return Number(value).toLocaleString('ko-KR', { minimumFractionDigits: digits, maximumFractionDigits: 4 }) + '%';
+}
+
+function disclosureStatus(panel) {
+  if (panel?.차수결과 === '등급') return panel.차수등급 + '등급';
+  if (panel?.차수결과) return panel.차수결과;
+  if (panel?.기존결과 === '등급제외') return '상세 미제공 · 기존 공식 평가 등급제외';
+  return '이 차수 상세 미확인';
+}
+
+function renderGastricResearch(name, research) {
+  const trial = research.시험;
+  const papers = research.논문.map(paper => {
+    const href = 'https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(paper.PMID) + '/';
+    return el('li', {},
+      el('a', { cls: 'disclosure-link', href, text: paper.연도 + '년 · ' + paper.결과범위 + ' (PubMed)' }),
+      el('p', { cls: 'note', text: '논문 소속 ' + paper.기관소속 }),
+      paper.연결출처URL === href ? null
+        : el('a', { cls: 'disclosure-link', href: paper.연결출처URL, text: '같은 시험에 해당하는 원문 근거' }));
+  });
+  return el('details', { cls: 'profile-more disclosure-method gastric-study' },
+    el('summary', { text: name + ' · 등록 시험 1건 · 병원 소속 확인 논문 ' + research.병원소속확인논문수 + '편' }),
+    el('a', { cls: 'disclosure-link', href: 'https://clinicaltrials.gov/study/' + encodeURIComponent(trial.등록번호),
+      text: trial.시험명 + ' 임상시험 등록 (' + trial.등록번호 + ')' }),
+    el('p', { cls: 'note', text: '등록된 참여 장소 ' + trial.등록기관명 }),
+    el('p', { cls: 'note', text: research.출판시작연도 + '~' + research.출판종료연도 + '년 이 시험의 결과 논문 표본 · ' + research.확인일 + ' 확인' }),
+    el('ul', {}, ...papers));
+}
+
+function renderGastricEvidence(details) {
+  const national = details.find(d => d.위암근거)?.위암근거.전국;
+  if (!national) return null;
+  const title = '위암 전국 평가 참고';
+  const rows = national.지표.map(metric => [
+    el('div', {}, el('span', { text: metric.지표명 }), hiraDisclosureLink('집계 원문', metric.공시출처URL)),
+    disclosurePercent(metric.전국공시비율),
+    fmt(metric.평가기관수, 0, '곳') + ' · ' + fmt(metric.대상건수, 0, '건'),
+  ]);
+  const definitions = national.지표.map(metric => el('li', {},
+    el('strong', { text: metric.지표명 }),
+    el('dl', { cls: 'disclosure-definitions' },
+      pairRow('분자', metric.분자정의), pairRow('분모', metric.분모정의), pairRow('제외 조건', metric.제외조건)),
+    hiraDisclosureLink('평가 정의 원문', metric.정의출처URL)));
+  const block = el('section', { cls: 'gastric-evidence' },
+    el('h3', { text: title }),
+    el('p', { cls: 'note disclosure-period', text: '심평원 ' + national.평가주기 + '주기 ' + national.평가차수 + '차 · '
+      + national.진료시작일 + ' ~ ' + national.진료종료일 + ' 진료분' }),
+    el('p', { cls: 'note gastric-scope', text: '위암 등급은 수집판 기준입니다. 아래 비율과 건수는 전국 집계이며, 병원별 세부 비율은 현재 미확인입니다.' }),
+    compareTable([el('span', { text: '전국 비율' }), el('span', { text: '평가 규모' })], rows, title),
+    el('details', { cls: 'profile-more disclosure-method' },
+      el('summary', { text: '산출식과 평가 대상 보기' }),
+      el('p', { cls: 'note', text: '각 비율은 기준을 충족한 건수를 평가 대상 건수로 나눈 뒤 100을 곱합니다.' }),
+      el('ul', {}, ...definitions)),
+    hiraDisclosureLink('심평원 위암 평가 안내', national.평가안내URL));
+  const studies = details.filter(d => d.위암근거?.연구)
+    .map(d => renderGastricResearch(d.기본.병원명, d.위암근거.연구));
+  if (studies.length) block.append(el('h4', { text: '위암 연구 참여 근거' }), ...studies);
+  return block;
+}
+
+function renderColorectalDisclosure(panels, hospitals) {
+  const reference = panels.find(Boolean);
+  if (!reference) return null;
+  const isComparison = hospitals.length > 1;
+  const title = isComparison ? '대장암 공시 지표 비교' : '대장암 공시 지표';
+  const block = el('section', { cls: 'colorectal-disclosure' }, el('h3', { text: title }));
+  if (panels.some(panel => panel && ['공시차수코드', '자료판번호', '진료시작일', '진료종료일']
+    .some(key => panel[key] !== reference[key]))) {
+    block.append(el('p', { cls: 'note', text: '같은 평가 차수와 자료판의 공시값을 모으면 이 표에서 비교할 수 있습니다.' }));
+    return block;
+  }
+
+  const { 평가주기, 평가차수, 진료시작일, 진료종료일 } = reference;
+  block.append(el('p', { cls: 'note disclosure-period',
+    text: '심평원 ' + 평가주기 + '주기 ' + 평가차수 + '차 · ' + 진료시작일 + ' ~ ' + 진료종료일 + ' 진료분 · 대장암 통합' }));
+  const indicators = panels.map(panel => new Map((panel?.지표 || []).map(metric => [metric.지표코드, metric])));
+  const rows = [['이 차수 공식 평가', ...panels.map(disclosureStatus)]];
+  for (const metric of reference.지표) {
+    const hospitalMetrics = indicators.map(indicator => indicator.get(metric.지표코드));
+    const readmission = metric.기관기준유형 === '예측재입원율95상한';
+    const values = hospitalMetrics.map(row => row?.공시상태 === '대상없음' ? '대상 없음'
+      : disclosurePercent(row?.공시비율, readmission ? 2 : 1));
+    const label = el('div', {}, el('span', { text: metric.지표명 }));
+    if (metric.전체병원기준비율 != null) {
+      label.append(el('small', { cls: 'note disclosure-benchmark',
+        text: '전체병원 기준 ' + disclosurePercent(metric.전체병원기준비율) }));
+    }
+    rows.push([label, ...values]);
+    if (readmission) {
+      rows.push(['병원별 예측재입원율 95% 신뢰구간 상한',
+        ...hospitalMetrics.map(row => disclosurePercent(row?.예측재입원율상한, 2))]);
+    }
+  }
+  if (panels.some(panel => panel?.기관원문URL)) {
+    rows.push(['기관별 공시 원문', ...panels.map((panel, i) =>
+      hiraDisclosureLink(hospitals[i].병원명 + ' 공시 원문', panel?.기관원문URL) || T.dash)]);
+  }
+  const heads = hospitals.map(h => isComparison
+    ? el('a', { text: h.병원명, href: hospitalHref(h.병원키) + '#colorectal-disclosure' })
+    : el('span', { text: '이 병원' }));
+  block.append(compareTable(heads, rows, title),
+    el('p', { cls: 'note disclosure-footnote',
+      text: '30일 재입원율은 퇴원한 기관에 다시 입원한 비율입니다. 예측재입원율 상한은 심평원이 병원별로 제시한 비교 기준입니다.' }));
+
+  const definitions = reference.지표.map(metric => el('li', {},
+    el('strong', { text: metric.지표명 }),
+    el('dl', { cls: 'disclosure-definitions' },
+      pairRow('집계 기준', metric.분자정의), pairRow('평가 대상', metric.분모정의),
+      pairRow('제외 조건', metric.적용및제외조건)),
+    hiraDisclosureLink(metric.지표명 + ' 정의 원문', metric.정의출처URL)));
+  const national = reference.지표.find(metric => metric.전체병원기준URL);
+  block.append(el('details', { cls: 'profile-more disclosure-method' },
+    el('summary', { text: '지표 정의와 평가 대상 보기' }), el('ul', {}, ...definitions)),
+    el('div', { cls: 'disclosure-sources' },
+      hiraDisclosureLink('심평원 평가 안내', reference.평가안내URL),
+      hiraDisclosureLink('전체병원 기준 원문', national?.전체병원기준URL)));
+  return block;
 }
 
 /* ===== 9. 큰 글씨(모든 화면) ===== */

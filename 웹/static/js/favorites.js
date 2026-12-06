@@ -74,18 +74,6 @@ function initFavorites() {
   toggleEmpty(ltcList, $('fav-ltc-empty'));
 }
 
-function straightDistance(point, hospital) {
-  if ([point.lat, point.lon, hospital.위도, hospital.경도].some(value => value == null || !Number.isFinite(Number(value)))) {
-    return null;
-  }
-  const rad = value => Number(value) * Math.PI / 180;
-  const start = rad(point.lat);
-  const end = rad(hospital.위도);
-  const a = Math.sin((end - start) / 2) ** 2
-    + Math.cos(start) * Math.cos(end) * Math.sin(rad(hospital.경도 - point.lon) / 2) ** 2;
-  return 6371.0088 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
-}
-
 function initCompare(enabled) {
   const panel = $('compare-panel');
   const status = $('compare-status');
@@ -139,8 +127,10 @@ function initCompare(enabled) {
     $('compare-basis').textContent = gpsDistances ? '내 위치에서 잰 직선거리입니다.'
       : district ? regionLabel(district.시도명, district.시군구명) + ' 대표 위치에서 잰 직선거리입니다.'
         : '거리 비교는 시군구를 고르거나 내 위치에서 거리 비교를 누르면 표시됩니다.';
-    renderCompare(result, details, assessments, distances, itemName,
-      district || gpsDistances ? T.noData : '기준 위치 선택 필요');
+    renderCompare(result, details, assessments, distances, {
+      itemName, itemCode: item.value, missingDistance: district || gpsDistances ? T.noData : '기준 위치 선택 필요',
+      publicDistrict: district,
+    });
   }
 
   item.addEventListener('change', render);

@@ -16,6 +16,9 @@ function initFind() {
   const names = new Map();
   const chips = [];
   let item = '';
+  let selectedItems = [];
+  let multiMode = false;
+  let matchCriteria = [];
   let sort = filters.sort === 'grade' ? 'grade' : 'distance';
   let results = [];
   let searched = null; // 지금 결과를 만든 검색 조건(좌표 없음)
@@ -117,7 +120,7 @@ function initFind() {
   }
 
   function itemName() {
-    return names.get(item) || '선택한 항목';
+    return selectedItems.map(code => names.get(code)).join(' · ') || '선택한 항목';
   }
 
   // next: 'item', 'place', 'results'. 단계가 바뀌면 숨은 단추에 있던 초점을 새 화면으로 옮긴다.
@@ -138,20 +141,46 @@ function initFind() {
     $('pick-region').setAttribute('aria-expanded', String(on));
   }
 
-  function chooseItem(code) {
+  function updateItemSelection(codes) {
     seq++;
-    item = code;
-    for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.code === code));
-    show($('asthma-note'), item === '16');
+    selectedItems = codes;
+    item = codes[0] || '';
+    for (const chip of chips) chip.setAttribute('aria-pressed', String(codes.includes(chip.dataset.code)));
+    show($('asthma-note'), codes.length === 1 && item === '16');
     setMsg($('item-msg'), '');
     setMsg($('loc-msg'), locNotice);
+    $('match-selection').textContent = codes.length ? codes.length + '개 선택 · ' + itemName() : '선택한 항목 없음';
+    $('match-next').disabled = codes.length < 2;
+  }
+
+  function setMultiMode(on) {
+    multiMode = on;
+    $('match-mode').setAttribute('aria-pressed', String(on));
+    show($('match-help'), on);
+    show($('match-controls'), on);
+    updateItemSelection(on ? selectedItems : []);
+  }
+
+  function continueToPlace() {
+    if (multiMode && selectedItems.length < 2) return;
+    if (multiMode) view = 'list';
+    showStep('place');
   }
 
   function itemChip(row) {
     const chip = el('button', { type: 'button', cls: 'btn item-chip', text: row.항목명, on: { click: () => {
       touched = true;
-      chooseItem(String(row.항목코드));
-      showStep('place');
+      const code = String(row.항목코드);
+      if (!multiMode) {
+        updateItemSelection([code]);
+        continueToPlace();
+      } else if (selectedItems.includes(code)) {
+        updateItemSelection(selectedItems.filter(c => c !== code));
+      } else if (selectedItems.length < 5) {
+        updateItemSelection([...selectedItems, code]);
+      } else {
+        setMsg($('item-msg'), '평가항목은 최대 5개까지 고를 수 있어요.', 'warn');
+      }
     } } });
     chip.dataset.code = String(row.항목코드);
     chip.setAttribute('aria-pressed', 'false');
@@ -177,11 +206,15 @@ function initFind() {
       }
       setMsg($('item-msg'), '');
       drawItems(rows);
+      show($('match-picker'), rows.length > 1);
       if (filters.origin === 'loc') locNotice = '내 위치로를 눌러 거리를 확인하세요. 지역을 직접 고를 수도 있습니다.';
-      const known = names.has(filters.item);
+      const restored = filters.items ? filters.items.split(',') : [filters.item];
+      const known = (!filters.items || restored.length >= 2) && restored.length <= 5 &&
+        new Set(restored).size === restored.length && restored.every(code => names.has(code));
       if (known) {
-        chooseItem(filters.item);
-        showStep('place');
+        setMultiMode(restored.length > 1);
+        updateItemSelection(restored);
+        continueToPlace();
       } else if (filters.sido || filters.origin === 'loc' || filters.sort) {
         setMsg($('item-msg'), '평가항목을 고르세요');
       }
@@ -201,10 +234,12 @@ function initFind() {
   function showCondition(kind) {
     const place = kind === 'loc' ? '내 위치' : regionLabel(selectedText($('sido')), selectedText($('sggu')));
     $('condition').textContent = '‹ ' + itemName() + ' · ' + place + ' ✎';
+    show($('grade-scope-field'), !multiMode);
   }
 
   function resetResults() {
     results = [];
+    matchCriteria = [];
     picked = [];
     compareButtons = [];
     clear($('list'));
@@ -215,6 +250,8 @@ function initFind() {
     $('map-status').textContent = '';
     applyView();
     show($('results-note'), false);
+    show($('match-sources'), false);
+    clear($('match-sources'));
     show($('score-note'), false);
     show($('basis-box'), false);
     show($('sort-controls'), false);
@@ -260,7 +297,8 @@ function initFind() {
     const box = $('compare-result');
     const rows = picked.map(key => results.find(r => r.병원키 === key));
     const code = item;
-    const name = itemName();
+    const name = names.get(code);
+    const match = matchCriteria.length ? { criteria: matchCriteria, rows } : null;
     const basis = mode === 'loc' ? '내 위치에서 잰 직선거리입니다.' : '고른 시군구의 대표 위치에서 잰 직선거리입니다.';
     box.replaceChildren(el('p', { cls: 'msg loading', text: T.loading }));
     try {
@@ -269,7 +307,9 @@ function initFind() {
       const table = el('div');
       renderCompare(table, details,
         details.map(d => (d.평가 || []).find(row => row.항목코드 === code)),
-        rows.map(r => r.거리_km ?? null), name);
+        rows.map(r => r.거리_km ?? null), {
+          itemName: match ? '' : name, itemCode: code, match, publicDistrict: mode === 'sggu' ? region.selected() : null,
+        });
       box.replaceChildren(el('p', { cls: 'note', text: basis }), table);
       if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
     } catch (e) {
@@ -289,6 +329,16 @@ function initFind() {
     const favorite = candidateFavorite(r);
     favorite.className = 'actions candidate-actions result-actions';
     favorite.prepend(...[call, way, compareButton(r)].filter(Boolean));
+    const isMatch = matchCriteria.length > 0;
+    const label = isMatch ? r.충족수 + '/' + matchCriteria.length + '개 조건 충족'
+      : '공식 평가 ' + (gradeText(r) || (item === '16' ? '양호' : '1등급'));
+    const assessments = isMatch ? el('dl', { cls: 'facts match-evaluations' }, ...matchCriteria.map(criterion => {
+      const result = r.평가[criterion.항목코드];
+      const period = matchAssessmentPeriod(result);
+      return el('div', { cls: 'pair' }, el('dt', { text: criterion.항목명 }),
+        el('dd', {}, el('span', { text: matchAssessmentText(result) }),
+          period ? el('small', { cls: 'match-period', text: period }) : null));
+    })) : null;
     return el(
       'li',
       { cls: 'card listing' },
@@ -298,9 +348,11 @@ function initFind() {
         el('span', { cls: 'badge', text: fmt(r.거리_km, 1, 'km') })),
       el('div', { cls: 'listing-classification' },
         el('span', { cls: 'sub', text: r.종별명 }),
-        el('span', { cls: 'grade-chip', text: '공식 평가 ' + (gradeText(r) || (item === '16' ? '양호' : '1등급')) })),
+        el('span', { cls: 'grade-chip', text: label }),
+        isMatch && r.선택지역 ? el('span', { cls: 'sub', text: '선택한 시군구' }) : null),
+      assessments,
       r.숨은우수여부 ? hiddenReason(r) : null,
-      el('details', { cls: 'more' },
+      isMatch ? el('p', { cls: 'addr', text: r.주소 }) : el('details', { cls: 'more' },
         el('summary', { text: '더 보기' }),
         el('p', { cls: 'addr', text: r.주소 }),
         facts.length ? el('dl', { cls: 'facts' }, ...facts) : null),
@@ -315,24 +367,46 @@ function initFind() {
     show($('results-note'), false);
     show($('score-note'), false);
     show($('basis-box'), false);
-    show($('sort-controls'), rows.length > 0);
+    const isMatch = matchCriteria.length > 0;
+    show($('sort-controls'), !isMatch && rows.length > 0);
     for (const [key, button] of Object.entries(sortBtns)) button.setAttribute('aria-pressed', String(key === sort));
-    const ordered = orderedCandidates(rows, sort);
+    const ordered = isMatch ? rows : orderedCandidates(rows, sort);
     cards = [];
+    if (isMatch) {
+      $('match-sources').replaceChildren(...matchCriteria.map(item => el('li', {},
+        hiraDisclosureLink(item.항목명 + ' 심평원 기준', item.출처),
+        item.대상안내 ? el('span', { text: ' · ' + item.대상안내 }) : null)));
+      $('results-note').textContent = '항목마다 평가 대상과 시기가 다릅니다. 모든 조건을 충족한 곳을 먼저 표시하고, 처음 고른 항목이 확인된 후보와 다른 후보도 함께 보여 줍니다. 실제 진료·협진 가능 여부는 병원에 확인하세요.';
+      show($('match-sources'), true);
+      show($('results-note'), true);
+      show($('basis-box'), true);
+    }
     if (!rows.length) {
       onResults(ordered, origin);
-      const message = scopeSel.value === 'all' ? '이 조건에 맞는 공개 평가 결과가 없습니다.' : COPY.NO_RESULT;
+      const message = isMatch ? '이 검색 범위에 선택한 항목의 공개 평가가 확인된 병원이 없습니다. 반경이나 지역을 바꿔 보세요.'
+        : scopeSel.value === 'all' ? '이 조건에 맞는 공개 평가 결과가 없습니다.' : COPY.NO_RESULT;
       setMsg($('results-msg'), message, 'empty');
       return;
     }
     const category = scopeSel.value === 'all' ? '공개 평가 병원' : (item === '16' ? '천식 평가 기준에 맞는 병원' : '1등급 병원');
     const basis = sort === 'grade' ? '같은 후보를 공식 평가순으로 표시합니다. 같은 결과는 거리순입니다.' : '거리순으로 표시합니다.';
-    setMsg($('results-msg'), category + ' ' + rows.length + '곳(최대 20곳). ' + basis);
+    if (isMatch) {
+      const full = rows.filter(row => row.충족수 === matchCriteria.length).length;
+      const summary = full ? '모든 조건 충족 ' + full + '곳' : '모든 조건을 충족한 병원이 표시 범위에 없습니다';
+      const other = rows.length - full;
+      setMsg($('results-msg'), summary + (other ? ' · 일부 충족 또는 확인 필요 ' + other + '곳' : '') + ' (최대 20곳).');
+    } else {
+      setMsg($('results-msg'), category + ' ' + rows.length + '곳(최대 20곳). ' + basis);
+    }
     cards = ordered.map((row, i) => ({ row, node: card(row, i + 1) }));
     list.append(...cards.map(c => c.node));
     onResults(ordered, origin); // 카드를 그린 뒤에 지도가 보일 카드를 정한다
     paintCompare(); // 정렬만 바꿀 때는 고른 두 곳과 비교 표를 그대로 둔다
-    const base = kind === 'loc' ? '거리는 내 위치에서 잰 직선거리입니다.' : '거리는 고른 시군구의 대표 위치에서 잰 직선거리이고, 이웃 시군구의 병원도 들어 있을 수 있습니다.';
+    const base = kind === 'loc' ? '거리는 내 위치에서 잰 직선거리입니다.' : '거리는 고른 시군구의 대표 위치에서 잰 직선거리이며, 고른 시군구 밖 병원도 들어 있을 수 있습니다.';
+    if (isMatch) {
+      $('results-note').textContent += ' ' + base;
+      return;
+    }
     const hasCriteria = rows.some(r => r.필요과목_전체 > 0 || r.필요장비_전체 > 0);
     const criteriaNote = hasCriteria
       ? ' 필요 전문의·장비는 이 프로젝트에 비교 기준이 있는 경우 갖춘 수/전체로 표시합니다.'
@@ -345,13 +419,18 @@ function initFind() {
 
   // 상세에서 뒤로 올 때 같은 결과가 나오게 남긴다.
   function remember() {
-    rememberSearch(searched.code, searched.sido, searched.sggu, { scope: searched.scope, radius: searched.radius, sort });
+    rememberSearch(searched.code, searched.sido, searched.sggu, {
+      scope: searched.scope, radius: searched.radius, sort,
+      ...(searched.codes.length > 1 ? { items: searched.codes } : {}),
+    });
   }
 
   // 위치를 못 쓰면 장소 고르기로 돌아가 지역 고르기를 편다.
   async function search(kind) {
     const mine = ++seq;
     const code = item;
+    const codes = selectedItems;
+    const requestMatches = codes.length > 1 ? { '항목코드': codes } : null;
     const radius = radiusSel.value === '' ? null : Number(radiusSel.value);
     const scope = scopeSel.value;
     resetResults();
@@ -373,7 +452,7 @@ function initFind() {
       return;
     }
     try {
-      let rows;
+      let data;
       if (kind === 'loc') {
         let pos;
         locBtn.disabled = true;
@@ -399,7 +478,8 @@ function initFind() {
         showStep('results');
         setMsg($('results-msg'), T.loading, 'loading');
         origin = { kind, lat: pos.lat, lon: pos.lon };
-        rows = await postJson('/api/near', { '항목코드': code, lat: pos.lat, lon: pos.lon, '반경_km': radius, '범위': scope }, headers => {
+        data = requestMatches ? await postJson('/api/hospital-matches', { ...requestMatches, lat: pos.lat, lon: pos.lon, '반경_km': radius })
+          : await postJson('/api/near', { '항목코드': code, lat: pos.lat, lon: pos.lon, '반경_km': radius, '범위': scope }, headers => {
           const distance = Number(headers.get('X-Nearest-Hospital-Km'));
           if (mine === seq && distance >= 50) {
             setMsg($('far-msg'), fill(COPY.LOCATION_FAR, { '거리': distance.toFixed(1) }), 'warn');
@@ -410,14 +490,16 @@ function initFind() {
         showCondition(kind);
         showStep('results');
         setMsg($('results-msg'), T.loading, 'loading');
-        rows = await getJson(candidatePath($('sggu').value, code, scope, radius));
+        data = requestMatches ? await postJson('/api/hospital-matches', { ...requestMatches, '시군구코드': $('sggu').value, '반경_km': radius })
+          : await getJson(candidatePath($('sggu').value, code, scope, radius));
       }
       if (mine !== seq) return;
-      results = rows;
-      searched = { code, sido: kind === 'sggu' ? $('sido').value : '', sggu: kind === 'sggu' ? $('sggu').value : '',
+      matchCriteria = requestMatches ? data.평가항목 : [];
+      results = requestMatches ? data.후보 : data;
+      searched = { code, codes, sido: kind === 'sggu' ? $('sido').value : '', sggu: kind === 'sggu' ? $('sggu').value : '',
         scope, radius: radius === null ? '' : String(radius) };
       remember();
-      renderRows(rows, kind);
+      renderRows(results, kind);
     } catch (e) {
       if (mine === seq) setMsg($('results-msg'), messageOf(e), 'warn');
     }
@@ -434,6 +516,8 @@ function initFind() {
   }
 
   locBtn.addEventListener('click', () => { touched = true; return search('loc'); });
+  $('match-mode').addEventListener('click', () => setMultiMode(!multiMode));
+  $('match-next').addEventListener('click', () => { touched = true; continueToPlace(); });
   $('pick-region').addEventListener('click', () => openRegion(true));
   $('region-go').addEventListener('click', () => { touched = true; return search('sggu'); });
   $('condition').addEventListener('click', backToItems);

@@ -9,7 +9,7 @@ import streamlit as st  # noqa: E402
 from 앱.공통 import footer, open_detail, setup  # noqa: E402
 from 앱.연결 import get_conn  # noqa: E402
 from 앱.질의 import (add_favorite, hospital_detail, list_favorites, list_ltc_favorites, list_users,
-                    remove_favorite, remove_ltc_favorite)  # noqa: E402
+                    remove_favorite, remove_ltc_favorite, update_favorite_memo)  # noqa: E402
 
 setup("관심 병원")
 conn = get_conn()
@@ -47,7 +47,14 @@ for f in favs:
     with c[0]:
         open_detail(f["병원키"], f["병원명"], f"병원_{f['병원키']}")
     c[1].write(str(f["등록일"]))
-    c[2].write(f["메모"] or "메모 없음")
+    with c[2]:
+        st.text(f["메모"] or "메모 없음")
+        with st.expander("메모 수정"):
+            with st.form(f"메모수정_{uno}_{f['병원키']}"):
+                updated = st.text_input("메모", value=f["메모"] or "", max_chars=200)
+                if st.form_submit_button("메모 저장"):
+                    update_favorite_memo(conn, uno, f["병원키"], updated.strip() or None)
+                    st.rerun()
     if c[3].button("삭제", key=f"삭제_{f['병원키']}"):
         remove_favorite(conn, uno, f["병원키"])
         st.rerun()

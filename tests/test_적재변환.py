@@ -1,4 +1,6 @@
 import pandas as pd
+import pytest
+from 적재 import 적재_실행
 from 적재.적재_실행 import build_eval_rows, build_disease_rows, build_sggu_rows, build_child_rows
 
 def test_build_eval_rows_splits_repeating_group():
@@ -7,6 +9,13 @@ def test_build_eval_rows_splits_repeating_group():
     rows, ex = build_eval_rows(recs, {"A"})
     assert sorted(rows) == [("A","01","등급제외",None), ("A","12","등급",1), ("A","19","등급",3)]
     assert ex["값0"] == 1 and ex["병원없음"] == 1
+
+
+def test_missing_sources_stop_before_database(monkeypatch, tmp_path):
+    monkeypatch.setattr(적재_실행, "HIRA_DIR", tmp_path)
+    monkeypatch.setattr(적재_실행, "connect", lambda *_: pytest.fail("DB에 연결하면 안 됩니다"))
+    with pytest.raises(FileNotFoundError, match="DB 변경 전에 중단"):
+        적재_실행.main(["--yes"])
 
 def test_build_disease_rows_separates_national():
     df = pd.DataFrame({"상병코드": ["C18","C18"], "요양기관소재지": ["계","서울"], "심사년도": ["2025","2025"],

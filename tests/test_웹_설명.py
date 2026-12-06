@@ -46,6 +46,27 @@ def _fake(sentences):
     return llm
 
 
+def test_comparison_uses_server_facts_and_validates_choices(web):
+    client, app = web
+    sent = []
+    body = {"병원키": ["A", "B"], "항목코드": "12"}
+
+    def llm(system, prompt, schema, **kwargs):
+        sent.append(json.loads(prompt))
+        return {"확인순서": ["평가", "교통"]}
+
+    app.state.llm = llm
+    assert client.post("/api/explain/comparison", json={**body, "lat": 37}).status_code == 422
+    assert not sent
+    response = client.post("/api/explain/comparison", json=body).json()
+    assert response["ok"] and len(response["문장"]) == 2
+    assert all(f"{row['병원']} {row['공개결과']}" in response["문장"][0] for row in sent[0]["공개결과"])
+    assert set(sent[0]) == {"평가항목", "공개결과", "확인항목"}
+    app.state.llm = lambda *args, **kwargs: {"확인순서": ["평가", "임의 순위 1위"]}
+    rejected = client.post("/api/explain/comparison", json=body).json()
+    assert not rejected["ok"] and rejected["문장"] == []
+
+
 def _unavailable(*a, **k):
     raise LLMUnavailable("sk-SECRET https://api.example.com/v1 키 없음")
 

@@ -1,5 +1,12 @@
 """화면 안내 문구. Streamlit을 부르지 않는 순수 파이썬이라 웹 화면도 같은 글자를 쓴다."""
 
+PATIENT_EXPERIENCE_URL = "https://www.hira.or.kr/ra/eval/asmInfo.do?evlCd=30&pgmid=HIRAA030004000000"
+NONCOVERED_FEE_URL = "https://www.hira.or.kr/npay/index.do"
+HOSPITAL_RECORDS_URL = "https://www.data.go.kr/data/15051059/fileData.do"
+HOSPITAL_GRADES_URL = "https://www.data.go.kr/data/15094093/openapi.do"
+HOSPITAL_RECORDS_DATE = "2026년 9월 30일 기준"
+HOSPITAL_GRADES_DATE = "2026년 11월 3일 수집"
+
 DISCLAIMER = "등급은 심평원 적정성 평가(과정 지표 중심) 결과이며, 품질 점수는 이 등급들을 요약한 참고 지표입니다."
 NO_SCORE = "품질 점수는 종합병원급(상급종합·종합병원)만 산출합니다"
 SCORE_LABEL = "품질 점수(참고 지표, 단위 없음)"
@@ -9,6 +16,17 @@ ELDERLY_BASIS_NOTE = "고령 인구는 2026년 10월 주민등록 기준입니�
 
 GRADE_DIFF_NOTE = "요양원 등급(A~E, 건보공단)과 요양병원 등급(1~5, 심평원)은 서로 다른 평가입니다."
 VACANCY_NOTE = "빈자리는 기관에 문의하세요. 등급은 표시한 해의 평가입니다."
+
+# 퇴원 후 돌봄에서 쓰는 공개 안내와 출처.
+DISCHARGE_PATH = "/부모님?care=discharge"
+DISCHARGE_TITLE = "퇴원 후 돌봄"
+DISCHARGE_INTRO = "퇴원팀과 상의한 돌봄 유형과 돌봄을 받을 지역을 고르세요."
+DISCHARGE_ROSTER_URL = "https://www.mohw.go.kr/board.es?act=view&bid=0070&list_no=1492477&mid=a60301000000"
+DISCHARGE_GUIDE_URL = "https://www.mohw.go.kr/menu.es?mid=a60200000000"
+DISCHARGE_CONTACTS_URL = "https://www.mohw.go.kr/menu.es?mid=a60302000000"
+LTC_BENEFITS_URL = "https://www.nhis.or.kr/static/html/wbda/c/wbdac04.html"
+REGIONAL_CARE_PATH = "/지역돌봄"
+REGIONAL_CARE_TITLE = "지역 의료·돌봄 비교"
 NO_RECORD = "이 기관의 평가 기록을 찾지 못했습니다(기관 재지정 등으로 기관 기호가 바뀌면 이전 평가가 이어지지 않습니다)"
 CYCLE_NOTE = "평가 지표는 주기마다 다릅니다"
 OLD_CYCLE = "이전 주기 평가"

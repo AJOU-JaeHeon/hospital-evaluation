@@ -9,6 +9,7 @@ import streamlit as st  # noqa: E402
 from 앱.공통 import (NO_RESULT, NO_SCORE, SCORE_LABEL, fmt, footer, open_detail, pick_sggu,  # noqa: E402
                     setup)
 from 앱.연결 import get_conn  # noqa: E402
+from 앱.문구 import HOSPITAL_GRADES_DATE, HOSPITAL_RECORDS_DATE  # noqa: E402
 from 앱.질의 import find_top_hospitals, list_items, list_sggu, list_sido  # noqa: E402
 
 setup("질환별 1등급 병원 찾기")
@@ -37,7 +38,10 @@ if not rows:
     footer()
     st.stop()
 
-st.write(f"1등급 병원 {len(rows)}곳(가까운 순, 최대 20곳). 이름을 누르면 병원 상세로 갑니다.")
+order = st.radio("목록 정렬", ("가까운 순", "품질 점수 높은 순"), horizontal=True)
+if order == "품질 점수 높은 순":
+    rows.sort(key=lambda row: (row["축소점수"] is None, -(row["축소점수"] or 0), row["거리_km"]))
+st.write(f"가까운 1등급 병원 {len(rows)}곳(최대 20곳). 이름을 누르면 병원 상세로 갑니다.")
 head = st.columns([3, 1.4, 1.4, 1.6, 1.6, 1.6])
 for c, t in zip(head, ["병원", "종별", "직선거리", "필요 전문의", "필요 장비", "품질 점수"]):
     c.markdown(f"**{t}**")
@@ -53,4 +57,5 @@ for r in rows:
     c[5].write(fmt(r["축소점수"]))
 st.caption("거리는 직선거리입니다. 필요 전문의·장비는 그 질환에 필요한 과목·장비 중 갖춘 수와 전체 수입니다.")
 st.caption(f"{SCORE_LABEL}. 점수 칸이 '없음'이면 {NO_SCORE}.")
+st.caption(f"심평원 병원평가 {HOSPITAL_GRADES_DATE} · 인력·장비 자료 {HOSPITAL_RECORDS_DATE}")
 footer()

@@ -47,6 +47,9 @@ var document = {
 };
 if (__nodes.detail) __nodes.detail.dataset.key = 'A<b>&"';
 if (__nodes['home-preview'] && typeof __HOME_PREVIEW !== 'undefined') __nodes['home-preview'].dataset = __HOME_PREVIEW;
+if (typeof __DATASETS !== 'undefined') {
+  for (const [id, dataset] of Object.entries(__DATASETS)) __nodes[id].dataset = dataset;
+}
 
 // 시험이 바꾸는 값: __GEO('ok'|'denied'|'timeout'|'none'), __STORAGE('ok'|'throws'), __STORE_INIT(문자열 또는 undefined)
 var __store = {};

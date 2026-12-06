@@ -1,9 +1,11 @@
 """화면이 부르는 질의 함수. SQL은 sql/질의/*.sql에 있고, 여기서는 불러서 값만 바꾼다."""
+import json
 import math
 import re
 import sys
 from decimal import Decimal
 from pathlib import Path
+from statistics import median
 
 import numpy as np
 import pymysql
@@ -29,6 +31,7 @@ __all__ = [
 ]
 
 DUPLICATE_KEY = 1062  # MySQL 중복 키 오류 번호
+REGIONAL_CARE_ITEMS = ("01", "18", "19")  # 급성기뇌졸중, 폐렴, 중환자실
 
 
 def _sql(name):
@@ -108,6 +111,60 @@ def web_hospital_candidates(conn, item, scope, radius, *, district=None, point=N
     }))
 
 
+HIRA_EVALUATIONS = "https://www.hira.or.kr/ra/eval/getDiagEvlList.do"
+# 아래 링크는 항목의 공식 기준이다. 병원_평가에는 기관 등급을 그 차수와 연결하는 열이 없다.
+MATCH_EVIDENCE = {
+    "15": ("암 치료를 하고 요양급여 비용을 청구한 기관",
+           "https://www.hira.or.kr/cms/open/04/04/12/2024_9.pdf#page=4"),
+    "18": ("지역사회획득 폐렴 입원이 일정 건수 이상인 병원급 이상 기관",
+           "https://www.hira.or.kr/cms/open/04/04/12/2025_7.pdf#page=6"),
+    "19": ("중환자실 입원 진료를 평가한 종합병원급 기관",
+           "https://www.hira.or.kr/bbsDummy.do?brdBltNo=11228&brdScnBltNo=4&pgmid=HIRAA020041000100"),
+    "21": ("공식 기준에 맞는 마취료를 일정 건수 이상 청구한 기관",
+           "https://www.hira.or.kr/bbsDummy.do?brdBltNo=11469&brdScnBltNo=4&pgmid=HIRAA020002000100"),
+    "24": ("외래에서 혈압·혈당강하제를 원외처방한 의원",
+           "https://www.hira.or.kr/cms/open/04/04/12/2025_1.pdf#page=10"),
+}
+
+
+def _match_state(code, kind, grade, hospital_type):
+    if kind is None:
+        # 이 수집판의 통합 평가와 심평원 공시 모두 의원 대상이다. 다른 항목의 누락은 미확인으로 둔다.
+        return "평가 대상 다름" if code == "24" and hospital_type != "31" else "자료 미확인"
+    if kind == "등급제외":
+        return kind
+    if (kind == "등급" and grade == 1) or (code == "16" and kind == "양호"):
+        return "조건 충족"
+    return "다른 등급"
+
+
+def web_hospital_matches(conn, codes, radius, *, district=None, point=None):
+    """공식 평가 이름·기준과 병원별 복합 검색 결과. 등록되지 않은 코드는 받지 않는다."""
+    names = {row["항목코드"]: row["항목명"] for row in list_items(conn)}
+    if any(code not in names for code in codes):
+        raise ValueError("등록된 평가항목을 골라 주세요")
+    criteria = []
+    for code in codes:
+        scope, source = MATCH_EVIDENCE.get(code, (None, HIRA_EVALUATIONS))
+        criteria.append({"항목코드": code, "항목명": names[code], "대상안내": scope, "출처": source})
+
+    lat, lon = _point(*point) if point is not None else (None, None)
+    rows = _rows(query(conn, _sql("웹_복합평가"), {
+        "선택항목": json.dumps(codes), "항목수": len(codes), "반경_km": radius,
+        "시군구코드": district, "lat": lat, "lon": lon,
+    }))
+    candidates = {}
+    for row in rows:
+        code, kind, grade = (row.pop(key) for key in ("항목코드", "결과구분", "등급"))
+        row["충족수"] = int(row["충족수"])
+        row["선택지역"] = bool(row["선택지역"])
+        hospital_type = row.pop("종별코드")
+        candidate = candidates.setdefault(row["병원키"], {**row, "평가": {}})
+        candidate["평가"][code] = {"상태": _match_state(code, kind, grade, hospital_type),
+                                "결과구분": kind, "등급": grade, "평가기간": None}
+    return {"평가항목": criteria, "후보": list(candidates.values())}
+
+
 def near_big5_level(conn, 시군구코드: str, limit: int = 20) -> list:
     rows = _rows(query(conn, _sql("2_빅5급_가까운"),
                        {"시군구코드": 시군구코드, "limit": limit, "모델버전": MODEL_VERSION}))
@@ -133,10 +190,15 @@ def pareto_front(points: list) -> list:
     return result
 
 
+def hospital_basic(conn, 병원키: str):
+    rows = _rows(query(conn, _sql("3_기본"), {"병원키": 병원키}))
+    return rows[0] if rows else None
+
+
 def hospital_detail(conn, 병원키: str) -> dict:
     p = {"병원키": 병원키}
     pq = {"병원키": 병원키, "모델버전": MODEL_VERSION}
-    base = _rows(query(conn, _sql("3_기본"), p))
+    base = hospital_basic(conn, 병원키)
     quality = _rows(query(conn, _sql("3_품질"), pq))
     quality = quality[0] if quality else None
     if quality is not None:
@@ -145,14 +207,27 @@ def hospital_detail(conn, 병원키: str) -> dict:
     else:
         contrib = []
     return {
-        "기본": base[0] if base else None,
+        "기본": base,
         "평가": _rows(query(conn, _sql("3_평가"), p)),
         "진료과목": _rows(query(conn, _sql("3_진료과목"), p)),
         "장비": _rows(query(conn, _sql("3_장비"), p)),
         "간호등급": _rows(query(conn, _sql("3_간호등급"), p)),
         "품질": quality,
         "기여항목": contrib,
+        "참고자원": _rows(query(conn, _sql("3_병원참고자원"), p)) if base else [],
     }
+
+
+def local_stroke_resources(conn, district):
+    rows = _rows(query(conn, _sql("웹_지역뇌졸중자원"), {"시군구코드": district}))
+    by_hospital = {}
+    for row in rows:
+        hospital = by_hospital.setdefault(row["병원키"], {
+            **{name: row[name] for name in ("병원키", "병원명", "종별명", "결과구분", "등급")}, "자원": [],
+        })
+        if row["이름"] is not None:
+            hospital["자원"].append({name: row[name] for name in ("종류", "이름", "근거", "수")})
+    return {"병원수": rows[0]["전체시설수"] if rows else 0, "병원": list(by_hospital.values())}
 
 
 def region_stats(conn, 항목코드: str) -> dict:
@@ -181,6 +256,10 @@ def add_favorite(conn, 사용자번호: int, 병원키: str, 메모) -> bool:
     except Exception:
         conn.rollback()
         raise
+
+
+def update_favorite_memo(conn, 사용자번호: int, 병원키: str, 메모):
+    execute(conn, _sql("5_메모수정"), {"사용자번호": 사용자번호, "병원키": 병원키, "메모": 메모})
 
 
 def remove_favorite(conn, 사용자번호: int, 병원키: str) -> int:
@@ -237,6 +316,38 @@ def hidden_hospitals(conn, limit: int | None = 10) -> list:
     return _rows(rows[:limit])
 
 
+def hidden_hospital_evidence(conn, item, sido=None):
+    """공식 상위 평가에서 규모 모델 후보의 교집합과 같은 지역의 대안을 읽는다."""
+    assessment = next((row for row in list_items(conn) if row["항목코드"] == item), None)
+    if assessment is None:
+        raise ValueError("등록된 평가항목을 골라 주세요")
+    if sido is not None and not any(row["시도코드"] == sido for row in list_sido(conn)):
+        raise ValueError("등록된 시도를 골라 주세요")
+    scope, source = MATCH_EVIDENCE.get(item, (None, HIRA_EVALUATIONS))
+    rows = _rows(query(conn, _sql("웹_숨은우수_평가근거"), {
+        "항목코드": item, "시도코드": sido, "모델버전": MODEL_VERSION,
+    }))
+    overall = rows[0] if rows else {}
+    hidden, alternatives = [], []
+    for row in rows:
+        listing = {key: row[key] for key in (
+            "병원키", "병원명", "시도명", "시군구명", "종별명", "결과구분", "등급",
+        )}
+        if row["숨은우수여부"]:
+            hidden.append(listing | {key: row[key] for key in (
+                "축소점수", "규모예측점수", "잔차", "평가항목수",
+            )})
+        else:
+            alternatives.append(listing)
+    return {
+        "평가항목": assessment | {"대상안내": scope, "출처": source},
+        "공식상위수": int(overall.get("공식상위수", 0)),
+        "규모예측수": int(overall.get("규모예측수", 0)),
+        "숨은후보": hidden,
+        "공식평가대안": alternatives,
+    }
+
+
 def model_pipeline_summary(conn) -> dict:
     """홈의 모델 흐름(원본 등급표 -> 행렬분해 -> 숨은 우수)에 쓰는 숫자. 모두 DB에서 센다."""
     return _rows(query(conn, _sql("6_모델흐름"), {"모델버전": MODEL_VERSION}))[0]
@@ -279,6 +390,33 @@ def ltc_detail(conn, 기관코드: str):
     return rows[0] if rows else None
 
 
+def ltc_compare_evidence(conn, first: str, second: str) -> dict:
+    """최신 정기평가 원값과 전국의 같은 시설 유형·정원 구간 인력 중앙값."""
+    params = {"first": first, "second": second}
+    areas = _rows(query(conn, _sql("8_요양원영역"), params))
+    peers = _rows(query(conn, _sql("8_요양원인력비교군"), params))
+    result = {code: {"평가": None, "인력기준": None} for code in (first, second)}
+    for area in areas:
+        evidence = result[area["기관코드"]]
+        if evidence["평가"] is None:
+            evidence["평가"] = {key: area[key] for key in ("평가연도", "급여종류", "총점")}
+            evidence["평가"]["영역"] = []
+        if area["점수"] is not None:
+            evidence["평가"]["영역"].append({"영역명": area["영역명"], "점수": area["점수"]})
+    for peer in peers:
+        code = peer["기관코드"]
+        if code not in result:
+            continue
+        cohort = [row for row in peers
+                  if (row["유형"], row["정원구간"]) == (peer["유형"], peer["정원구간"])]
+        reference = {"정원구간": peer["정원구간"]}
+        for key in ("요양보호사당정원", "간호인력당정원"):
+            known = [row[key] for row in cohort if row[key] is not None]
+            reference[key] = {"중앙값": median(known) if known else None, "기관수": len(known)}
+        result[code]["인력기준"] = reference
+    return result
+
+
 def ltc_supply(conn, 시군구코드: str):
     """시군구의 요양 공급 지표 한 행. 없는 시군구면 None."""
     rows = _bools(_rows(query(conn, _sql("8_시군구공급"), {"시군구코드": 시군구코드})), "대응누락", "행정코드없음")
@@ -307,6 +445,45 @@ def ltc_supply_median(conn):
     mid = len(vals) // 2
     med = vals[mid] if len(vals) % 2 else (vals[mid - 1] + vals[mid]) / 2
     return med, len(vals)
+
+
+def web_regional_care(conn, item):
+    """같은 시군구에서 공개 1등급 병원 거리와 고령 인구 대비 요양원 정원을 비교한다."""
+    if item not in REGIONAL_CARE_ITEMS:
+        raise ValueError("급성기 평가항목을 골라 주세요")
+    rows = _rows(query(conn, _sql("웹_지역돌봄"), {"항목코드": item}))
+    distances = [row["거리_km"] for row in rows if not row["행정코드없음"] and row["거리_km"] is not None]
+    mid_distance = median(distances) if distances else None
+    mid_capacity, capacity_count = ltc_supply_median(conn)
+    for row in rows:
+        no_region_code = row.pop("행정코드없음")
+        partial_supply = row.pop("대응누락")
+        missing_point = row.pop("대표지점없음")
+        distance = row["거리_km"]
+        row["거리안내"] = None
+        if distance is None:
+            row["거리안내"] = "대표 지점 미확인" if missing_point else "거리를 계산할 수 있는 1등급 병원 없음"
+
+        row["정원안내"] = None
+        if no_region_code or partial_supply:
+            row["입소정원"] = row["고령천명당정원"] = None
+            row["정원안내"] = "시군구 연결 미확인" if no_region_code else "이 시도에 시군구를 확인하지 못한 요양원이 있음"
+        elif row["고령천명당정원"] is None:
+            row["정원안내"] = "고령 인구 자료 미확인"
+
+        rate = row["고령천명당정원"]
+        row["비교구간"] = "unknown"
+        if None not in (distance, rate, mid_distance, mid_capacity):
+            access = "near" if distance <= mid_distance else "far"
+            supply = "high" if rate >= mid_capacity else "low"
+            row["비교구간"] = access + "-" + supply
+
+    return {
+        "항목코드": item,
+        "거리기준": {"값": mid_distance, "시군구수": len(distances)},
+        "정원기준": {"값": mid_capacity, "시군구수": capacity_count},
+        "지역": rows,
+    }
 
 
 def ltc_ranking_exclusions(conn) -> dict:

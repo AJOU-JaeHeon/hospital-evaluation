@@ -31,6 +31,7 @@ function backHref(last) {
   const params = new URLSearchParams(last.sido && last.sggu
     ? { item: last.item, sido: last.sido, sggu: last.sggu }
     : { item: last.item, origin: 'loc' });
+  if (Array.isArray(last.items) && last.items.length > 1) params.set('items', last.items.join(','));
   // 기본값이 아닌 범위·반경·정렬만 주소에 담는다.
   if (last.scope === 'all') params.set('scope', 'all');
   if (last.radius) params.set('radius', last.radius);
@@ -64,12 +65,14 @@ function configureBackLink(last) {
   if (!document.referrer) return true;
   const previous = new URL(document.referrer);
   if (previous.origin !== window.location.origin) return false;
-  const destinations = { '/관심': '관심 목록', '/부모님': '요양원 찾기', '/우수병원': '숨은 우수병원', '/': '홈' };
+  const destinations = { '/관심': '관심 목록', '/부모님': '요양원 찾기', '/우수병원': '숨은 우수병원',
+    [COPY.REGIONAL_CARE_PATH]: COPY.REGIONAL_CARE_TITLE, '/': '홈' };
   const path = Object.keys(destinations).find(key => encodeURI(key) === previous.pathname);
   if (!path) return previous.pathname === encodeURI('/찾기');
   show($('trail-home'), path !== '/');
-  link.textContent = destinations[path];
-  link.setAttribute('href', path);
+  const fromDischarge = path === '/부모님' && previous.searchParams.get('care') === 'discharge';
+  link.textContent = fromDischarge ? COPY.DISCHARGE_TITLE : destinations[path];
+  link.setAttribute('href', fromDischarge ? COPY.DISCHARGE_PATH : path);
   if (window.history.length > 1) {
     link.addEventListener('click', event => {
       if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -94,8 +97,11 @@ function wireProfileNavigation() {
       section.scrollIntoView({ block: 'start' });
     });
   }
-  const index = PROFILE_SECTIONS.indexOf(window.location.hash.slice(1));
-  if (index >= 0 && sections[index].scrollIntoView) sections[index].scrollIntoView({ block: 'start' });
+  const target = window.location.hash.slice(1);
+  if (PROFILE_SECTIONS.includes(target) || ['colorectal-disclosure', 'gastric-evidence'].includes(target)) {
+    const section = $(target);
+    if (!section.hidden && section.scrollIntoView) section.scrollIntoView({ block: 'start' });
+  }
   if (!window.requestAnimationFrame) return;
 
   let pending = false;
@@ -187,6 +193,13 @@ function initDetail() {
       pairRow('개설일', date), pairRow('의료기관 종별', type || T.noData)
     );
     show($('visit-note'), Boolean(tel));
+    $('discharge-support').replaceChildren(renderDischargeSupport([d]));
+    $('service-disclosure').replaceChildren(renderServiceDisclosure([d]));
+    const resource = renderResourceReference([d]);
+    if (resource) {
+      $('resource-reference').replaceChildren(resource);
+      show($('resource-reference'), true);
+    }
 
     const grades = d.평가 || [];
     const top = grades.filter(row => row.결과구분 === '등급' && Number(row.등급) === 1).length;
@@ -194,7 +207,7 @@ function initDetail() {
       $('h-top-label').textContent = '1등급 항목 ' + top + '개';
       show($('h-top-grade'), true);
     }
-    show($('grades-empty'), !grades.length);
+    show($('grades-empty'), !grades.length && !d.대장암공시?.차수결과);
     $('grade-count').textContent = recordNumber(grades.length, '개 항목');
     show($('grade-count'), grades.length > 0);
     for (const [name, rows] of groupItems(grades)) {
@@ -213,6 +226,16 @@ function initDetail() {
         el('thead', {}, el('tr', {}, ...columns)), el('tbody', {}, ...results));
       table.setAttribute('aria-label', name + ' 공식 평가');
       $('grade-list').append(el('div', { cls: 'item-group krds-table-wrap' }, el('h3', { text: name }), table));
+    }
+    const disclosure = renderColorectalDisclosure([d.대장암공시], [base]);
+    if (disclosure) {
+      $('colorectal-disclosure').replaceChildren(disclosure);
+      show($('colorectal-disclosure'), true);
+    }
+    const gastric = renderGastricEvidence([d]);
+    if (gastric) {
+      $('gastric-evidence').replaceChildren(gastric);
+      show($('gastric-evidence'), true);
     }
     if (fromSearch) showSearched(String(last.item || ''), grades);
 

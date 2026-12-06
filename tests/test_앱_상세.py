@@ -11,6 +11,7 @@ from 앱.연결 import get_conn
 ROOT = Path(__file__).resolve().parent.parent
 PAGE1 = str(ROOT / "앱" / "pages" / "1_질환별_1등급_찾기.py")
 PAGE3 = str(ROOT / "앱" / "pages" / "3_병원_상세.py")
+PAGE5 = str(ROOT / "앱" / "pages" / "5_관심_병원.py")
 
 
 @pytest.fixture(autouse=True)
@@ -43,6 +44,33 @@ def test_page1_hospital_button_sets_selection_and_switches_to_page3(sample_db, m
     at.button(key="병원_U").click().run(timeout=30)
     assert at.session_state["선택병원키"] == "U"               # 누른 병원이 선택된다
     assert len(calls) == 1 and "3_병원_상세" in str(calls[0])   # 화면 3으로 이동을 요청했다
+
+
+def test_page1_sorts_the_same_candidates_by_quality(sample_db):
+    at = AppTest.from_file(PAGE1).run(timeout=30)
+    at.selectbox(key="항목").select("12")
+    at.selectbox(key="시도").select("260000").run()
+    at.selectbox(key="시군구").select("260001").run()
+    keys = lambda: [button.key for button in at.button if button.key and button.key.startswith("병원_")]
+    assert keys() == ["병원_U", "병원_P", "병원_A"]
+    at.radio[0].set_value("품질 점수 높은 순").run()
+    assert keys() == ["병원_U", "병원_A", "병원_P"]
+
+
+def test_page5_updates_only_the_opened_memo(sample_db):
+    execute(sample_db, """INSERT INTO 관심병원 (사용자번호, 병원키, 메모)
+                         VALUES (1, 'U', '기존 메모'), (1, 'P', '다른 병원 메모')""")
+    at = AppTest.from_file(PAGE5).run(timeout=30)
+    editor = next(field for field in at.text_input if field.value == "기존 메모")
+    index = list(at.text_input).index(editor)
+    editor.input("  검진 '자료' 준비  ")
+    saves = [button for button in at.button if button.label == "메모 저장"]
+    saves[index].click().run(timeout=30)
+    from 앱.질의 import list_favorites
+    assert not at.exception
+    assert {row["병원키"]: row["메모"] for row in list_favorites(sample_db, 1)} == {
+        "U": "검진 '자료' 준비", "P": "다른 병원 메모",
+    }
 
 
 def test_page3_shows_phone_departments_equipment_nursing(sample_db):

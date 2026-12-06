@@ -55,9 +55,12 @@
     <div class="profile-sections">
       <section id="grades" class="card profile-section" aria-labelledby="grade-title" tabindex="-1">
         <div class="profile-section-heading"><h2 id="grade-title">공식 평가</h2><span id="grade-count" class="badge" hidden></span></div>
-        <p class="section-intro">건강보험심사평가원이 공개한 질환·진료 항목별 결과입니다.</p>
+        <p class="section-intro">건강보험심사평가원이 공개한 질환·진료 항목별 결과입니다. {{ c.HOSPITAL_GRADES_DATE }}한 자료입니다.</p>
         <p id="grades-empty" class="detail-empty" hidden>이 병원에 공개된 평가 결과가 없습니다.</p>
         <div id="grade-list"></div>
+        <div id="colorectal-disclosure" hidden></div>
+        <div id="gastric-evidence" hidden></div>
+        <div id="service-disclosure"></div>
       </section>
 
       <section id="facility" class="card profile-section" aria-labelledby="facility-title" tabindex="-1">
@@ -74,7 +77,8 @@
         <div class="facility-block">
           <h3>간호등급</h3><ul id="nurse-list" class="rows facility-data"></ul>
         </div>
-        <p class="note facility-source">자료 출처 · 건강보험심사평가원 전국 병의원 및 약국 현황</p>
+        <p class="note facility-source">심평원 전국 병의원 및 약국 현황 · {{ c.HOSPITAL_RECORDS_DATE }}</p>
+        <div id="resource-reference" hidden></div>
       </section>
 
       <section id="model" class="card profile-section" aria-labelledby="model-title" tabindex="-1">
@@ -101,6 +105,7 @@
         <div class="profile-section-heading"><h2 id="visit-title">방문 정보</h2></div>
         <dl id="visit-facts" class="visit-facts"></dl>
         <p id="visit-note" class="note" hidden>진료시간과 예약 가능 여부는 방문 전에 병원에 전화로 확인하세요.</p>
+        <div id="discharge-support"></div>
       </section>
     </div>
   </div>

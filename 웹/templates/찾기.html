@@ -5,22 +5,31 @@
 {% block page_js %}<script src="/static/vendor/maplibre/maplibre-gl.js" defer></script>
 <script src="/static/js/basemap.js" defer></script>
 <script src="/static/js/map.js" defer></script>
+<script src="/static/js/transit.js" defer></script>
 <script src="/static/js/find.js" defer></script>{% endblock %}
 {% block heading %}질환별 병원 찾기{% endblock %}
 {% block intro_note %}<p>평가항목을 고른 뒤 내 위치나 원하는 지역에서 병원을 찾아보세요.</p>{% endblock %}
 {% block main %}
 <div class="shell find-layout" id="find-filters"
-     data-item="{{ item }}" data-sido="{{ sido }}" data-sggu="{{ sggu }}" data-scope="{{ scope }}" data-sort="{{ sort }}" data-radius="{{ radius }}" data-origin="{{ origin }}">
+     data-item="{{ item }}" data-items="{{ items }}" data-sido="{{ sido }}" data-sggu="{{ sggu }}" data-scope="{{ scope }}" data-sort="{{ sort }}" data-radius="{{ radius }}" data-origin="{{ origin }}">
   <section id="choose" class="card">
     <div id="step-item">
       <p class="step-label">1단계 · 평가항목</p>
       <h2 id="item-title" tabindex="-1">어떤 진료를 찾으세요?</h2>
       <p id="item-msg" class="msg" role="status" aria-live="polite"></p>
+      <div id="match-picker" class="match-picker" hidden>
+        <button id="match-mode" class="btn" type="button" aria-pressed="false">여러 항목 함께 찾기</button>
+        <p id="match-help" class="note" hidden>공식 평가항목을 2개에서 5개까지 골라 주세요. 전체 보기에서 더 많은 항목을 고를 수 있어요.</p>
+      </div>
       <div id="chips" class="chip-row" role="group" aria-label="자주 찾는 항목"></div>
       <details class="all-items">
         <summary>전체 보기</summary>
         <div id="all-items"></div>
       </details>
+      <div id="match-controls" class="match-controls" hidden>
+        <p id="match-selection" class="note" role="status"></p>
+        <button id="match-next" class="btn krds-btn medium primary" type="button" disabled>검색 위치 고르기</button>
+      </div>
     </div>
     <aside class="find-related" aria-labelledby="find-related-title">
       <h3 id="find-related-title">{{ icon('award') }} 숨은 우수병원</h3>
@@ -74,7 +83,7 @@
               <option value="100">100km</option>
             </select>
           </div>
-          <div class="select-field">
+          <div id="grade-scope-field" class="select-field">
             <label for="grade-scope">평가 범위</label>
             <select id="grade-scope" class="krds-form-select medium">
               <option value="top">1등급 또는 천식 양호</option>
@@ -90,6 +99,7 @@
     <details id="basis-box" class="basis-box" hidden>
       <summary>기준 보기</summary>
       <p id="results-note" class="note" hidden></p>
+      <ul id="match-sources" class="match-sources" hidden></ul>
       <p id="score-note" class="note" hidden>{{ c.NO_SCORE }}. 계산한 점수가 있는 병원에만 표시합니다.</p>
     </details>
     <p id="map-note" class="note" hidden>{{ c.MAP_FAILED }}</p>

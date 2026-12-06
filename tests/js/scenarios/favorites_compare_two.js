@@ -32,13 +32,17 @@ async function run() {
   assert(!result.hidden && third.disabled && !$('compare-jump').hidden, 'two only');
   const table = result.find(n => n.tag === 'table')[0];
   eq(table.find(n => n.tag === 'tr').map(row => row.textContent).join('|'),
-    '비교 항목시험병원A시험병원B|대장암 공식 평가1등급2등급|직선거리0.0km1.1km|병원 종류종합병원종합병원|주소시험주소A시험주소B',
+    '비교 항목시험병원A시험병원B|대장암 공식 평가1등급2등급|평가 기간기간 미확인기간 미확인|직선거리0.0km1.1km|병원 종류종합병원종합병원|주소시험주소A시험주소B|길찾기카카오맵 길찾기 ↗카카오맵 길찾기 ↗',
     'rows with the previous district and item');
   assert($('compare-basis').textContent.includes('종로구 대표 위치'), 'district basis');
   const requests = __log.length;
+  const directions = () => result.find(n => n.attrs.href?.startsWith('https://map.kakao.com/link/to/')).map(n => n.attrs.href).join('|');
+  const publicDestinations = directions();
+  assert(publicDestinations.includes(',37.5,127'), 'uses the hospital destination');
   await $('compare-locate').click();
   eq($('compare-basis').textContent, '내 위치에서 잰 직선거리입니다.', 'current-position basis');
   eq(__log.length, requests, 'position calculated in browser');
+  eq(directions(), publicDestinations, 'adding my position leaves directions destinations unchanged');
   eq(__store['hospital-favorites-v1'], __STORE_INIT, 'comparison does not change saved hospitals');
   eq(__session['hospital-search-context-v1'], JSON.stringify(__SEARCH_INIT), 'location is not stored');
   first.checked = false;

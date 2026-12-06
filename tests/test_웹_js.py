@@ -13,7 +13,8 @@ from 앱 import 문구
 ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "tests" / "js"
 JS_DIR = ROOT / "웹" / "static" / "js"
-TEMPLATES = {"home": "home.html", "hidden": "우수병원.html", "find": "찾기.html", "detail": "병원.html", "parents": "부모님.html", "favorites": "관심.html"}
+TEMPLATES = {"home": "home.html", "hidden": "우수병원.html", "find": "찾기.html", "detail": "병원.html",
+             "parents": "부모님.html", "favorites": "관심.html", "regional": "지역돌봄.html"}
 KNOWN = ["/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc",
          "/System/Library/Frameworks/JavaScriptCore.framework/Resources/jsc",
          "/usr/local/bin/jsc", "/opt/homebrew/bin/jsc"]
@@ -35,7 +36,8 @@ def page_scripts(template: str) -> list[Path]:
     base = (ROOT / "웹" / "templates" / "base.html").read_text(encoding="utf-8")
     names = re.findall(r'<script src="/static/js/(\w+)\.js" defer></script>', base + template)
     assert names[:1] == ["common"] and (len(names) == 2 or names[1:] in (
-        ["basemap", "map", "find"], ["basemap", "map", "parents"], ["basemap", "map", "detail"])), names
+        ["basemap", "map", "transit", "find"], ["basemap", "map", "parents"], ["basemap", "map", "detail"],
+        ["transit", "favorites"])), names
     return [JS_DIR / f"{n}.js" for n in names]
 
 

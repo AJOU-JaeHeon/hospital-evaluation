@@ -91,10 +91,43 @@ def write_report(lines: list, path: Path) -> None:
     path.write_text("\n".join(lines) + "\n" + kept, encoding="utf-8")
 
 
+def source_exception_lines(conn):
+    """원본끼리 다르게 잡힌 키와 적용한 지역 조정의 근거를 낸다."""
+    hospitals = read_hira_csv(HIRA_FILES["병원"])
+    known = set(hospitals["암호화요양기호"])
+    lines = ["### 원본 기관과 시군구 대응의 차이", "",
+             "| 자료 | 병원 기준 원본에 없는 기관 |", "|---|---:|"]
+    for title in ("시설", "진료과목", "장비", "간호등급"):
+        raw = read_hira_csv(HIRA_FILES[title])
+        unmatched = raw.loc[~raw["암호화요양기호"].isin(known)]
+        group = unmatched.groupby("종별코드명")["암호화요양기호"].nunique() if "종별코드명" in unmatched else {}
+        why = ", ".join(f"{name} {count:,}곳" for name, count in group.items())
+        lines.append(f"| {title} | {unmatched['암호화요양기호'].nunique():,}곳 {('(' + why + ')') if why else ''} |")
+    evaluations = {row["ykiho"]: row for row in read_eval_json() if row["ykiho"] not in known}
+    lines += [f"| 병원평가 | {len(evaluations):,}곳 |", "", "병원평가에만 있는 기관입니다.", "",
+              "| 원본 기관명 | 원본 소재지(시도·시군구) |", "|---|---|"]
+    for row in sorted(evaluations.values(), key=lambda row: row.get("yadmNm") or ""):
+        place = " ".join((row.get("addr") or "").split()[:2])
+        lines.append(f"| {row.get('yadmNm') or '미확인'} | {place or '미확인'} |")
+    original_codes = sorted(set(zip(hospitals["시도코드"], hospitals["시군구코드"])))
+    adjusted = [(sido, code, assign_sido(sido, unify_sggu_code(code)), unify_sggu_code(code))
+                for sido, code in original_codes]
+    lines += ["", "병원 원본의 행정구역 표기를 정리한 코드 조합입니다.", "",
+              "| 원본 시도 / 시군구 | 적재 시도 / 시군구 |", "|---|---|"]
+    lines.extend(f"| {sido} / {code} | {new_sido} / {new_code} |"
+                 for sido, code, new_sido, new_code in adjusted if (sido, code) != (new_sido, new_code))
+    unmatched_regions = query(conn, """SELECT 시군구코드, 시군구명 FROM 시군구
+                                       WHERE 행정기관코드 IS NULL ORDER BY 시군구코드""")
+    lines += ["", "행정안전부 코드 미연결 지역은 " + (
+        ", ".join(f"{row['시군구명']}({row['시군구코드']})" for row in unmatched_regions) or "없음") + "입니다.", ""]
+    return lines
+
+
 def main() -> None:
     conn = connect()
     try:
         rows = collect(conn)
+        exceptions = source_exception_lines(conn)
     finally:
         conn.close()
     t = RESULT_DIR / "_적재시간.json"
@@ -112,7 +145,7 @@ def main() -> None:
         if src != loaded + excl:
             bad.append(f"{tbl}: 원본 {src} != 적재 {loaded} + 제외 {excl}")
     RESULT_DIR.mkdir(exist_ok=True)
-    write_report(lines, RESULT_DIR / "적재검증.md")
+    write_report(lines + [""] + exceptions, RESULT_DIR / "적재검증.md")
     assert not bad, "; ".join(bad)
     print("\n".join(lines))
 

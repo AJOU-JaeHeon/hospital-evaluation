@@ -1,4 +1,4 @@
-"""웹앱 화면 여섯 개. 화면 경로는 DB를 부르지 않는다. 안내 문구는 앱/문구.py의 상수와 견준다."""
+"""웹앱 화면 경로가 DB를 부르지 않는지와 안내 문구를 확인한다."""
 import html
 import json
 import re
@@ -11,11 +11,11 @@ from 앱 import 문구
 
 ROOT = Path(__file__).resolve().parent.parent
 JS_FILES = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "웹" / "static" / "js").glob("*.js"))}
-JS_NAMES = ["basemap.js", "common.js", "detail.js", "favorites.js", "find.js", "hidden.js", "home.js", "map.js", "parents.js"]
+JS_NAMES = ["basemap.js", "common.js", "detail.js", "favorites.js", "find.js", "hidden.js", "home.js", "map.js", "parents.js", "regional.js", "transit.js"]
 APP_JS = "\n".join(JS_FILES.values())
 APP_CSS = (ROOT / "웹" / "static" / "app.css").read_text(encoding="utf-8")
 HOME_CSS = (ROOT / "웹" / "static" / "home.css").read_text(encoding="utf-8")
-PAGES = ["/", "/찾기", "/병원/A", "/부모님", "/관심", "/우수병원"]
+PAGES = ["/", "/찾기", "/병원/A", "/부모님", "/관심", "/우수병원", "/지역돌봄"]
 
 
 @pytest.fixture
@@ -129,12 +129,13 @@ def test_web_has_only_in_scope_public_data_controls(client):
         assert not re.search(r"<(?:button|a)\b[^>]*>[^<]*(?:병원명 검색|가격|빈자리|리뷰|예약|광고)[^<]*</", main), path
 
     controls = re.findall(r"el\(\s*['\"](?:form|input|textarea|img|picture|iframe|dialog)['\"][^\n]*", APP_JS)
-    assert controls == ["el('input', { type: 'checkbox' });"]
+    assert controls == ["el('input', { type: 'checkbox' });", "el('input', { type: 'search' });", "el('input', { type: 'number' });"]
     assert not re.search(r"\b(?:alert|confirm|prompt)\s*\(|\.showModal\s*\(", APP_JS)
     routes = re.findall(r"(?:getJson|postJson)\(\s*['\"](/api/[^'\"]+)['\"]", APP_JS)
     assert set(routes) <= {"/api/items", "/api/sido", "/api/sido/", "/api/sggu/", "/api/hospitals/",
-                           "/api/hidden-hospitals", "/api/near", "/api/near-sggu", "/api/ask",
-                           "/api/explain/hospital", "/api/explain/ltc"}
+                           "/api/hidden-hospitals", "/api/near", "/api/near-sggu", "/api/hospital-matches", "/api/ask", "/api/regional-care?item=",
+                           "/api/ltc-comparison?", "/api/outpatient-flow", "/api/explain/comparison",
+                           "/api/explain/hospital", "/api/explain/ltc", "/api/transit/status", "/api/transit/origins", "/api/transit/compare"}
 
 
 def test_parents_page_has_copy_constants(client):
@@ -145,6 +146,30 @@ def test_parents_page_has_copy_constants(client):
     assert 'id="sido"' in page and 'id="sggu"' in page and 'id="locate"' in page
     assert page.rstrip().count(esc(문구.SOURCE_NOTE)) >= 1
     assert "요양원" in page and "요양병원" in page
+
+
+def test_discharge_care_keeps_the_region_explicit(client):
+    page = body(client, "/부모님?care=discharge")
+    assert "<title>퇴원 후 돌봄 · 병원평가</title>" in page
+    assert 'id="sido"' in page and 'id="sggu"' in page and 'id="locate"' not in page
+    for kind in ("homes", "hosp", "home"):
+        assert f'id="discharge-{kind}"' in page
+        assert f'id="discharge-{kind}-help" class="card discharge-guide" hidden' in page
+    assert 'id="discharge-office" data-district="250004" class="discharge-office" hidden' in page
+    assert 'href="tel:042-251-4423"' in page
+    assert f'href="{문구.DISCHARGE_CONTACTS_URL}"' in page
+    assert f'href="{esc(문구.DISCHARGE_ROSTER_URL)}"' in page
+    assert 'id="discharge-home"' not in body(client, "/부모님")
+
+
+def test_regional_care_links_and_escapes_public_filters(client):
+    page = body(client, "/지역돌봄?item=18&sido=250000")
+    assert 'data-item="18" data-sido="250000" data-items="01,18,19"' in page
+    assert 'id="regional-unknown"' in page and 'aria-controls="regional-list"' in page
+    assert 'data-sido="&#34;&gt;&lt;b&gt;"' in body(client, "/지역돌봄?sido=%22%3E%3Cb%3E")
+    discharge = body(client, "/부모님?care=discharge&sido=250000&sggu=250004")
+    assert 'data-discharge="true" data-sido="250000" data-sggu="250004"' in discharge
+    assert 'id="regional-care-link" class="btn" href="/지역돌봄"' in discharge
 
 
 def test_parents_page_has_far_warning_text(client):
@@ -264,9 +289,10 @@ def test_static_js_never_uses_inner_html():
 
 def test_favorites_use_local_storage_only():
     assert "localStorage" in APP_JS
-    # POST는 위치·설명·질문 조회 경로에만 쓰며 관심 목록을 보내지 않는다.
+    # POST는 위치·복합 검색·설명·질문·통원 조회에 쓴다. 통원 요청에는 선택한 두 병원만 보낸다.
     posts = re.findall(r"postJson\(\s*['\"`]([^'\"`]+)['\"`]", APP_JS)
-    assert set(posts) <= {"/api/near", "/api/near-sggu", "/api/explain/hospital", "/api/explain/ltc", "/api/ask"}, posts
+    assert set(posts) <= {"/api/near", "/api/near-sggu", "/api/hospital-matches", "/api/explain/hospital", "/api/explain/ltc", "/api/ask",
+                          "/api/transit/origins", "/api/transit/compare", "/api/explain/comparison"}, posts
     assert not re.search(r"method\s*:\s*['\"](PUT|DELETE|PATCH)", APP_JS)
     methods = re.findall(r"method\s*:\s*['\"](\w+)", APP_JS)
     assert methods == ["POST"], methods             # fetch를 부르는 곳은 postJson 한 곳
@@ -320,7 +346,8 @@ def test_css_uses_three_text_levels():
 def test_home_shortcuts_have_large_targets_and_real_routes(client):
     nav = re.search(r'<nav class="home-choices".*?</nav>', body(client, "/"), re.S).group(0)
     links = re.findall(r'<a class="home-choice" href="([^"]+)">.*?<strong>([^<]+)</strong>', nav, re.S)
-    assert links == [("/부모님", "요양원 찾기"), ("/우수병원", "숨은 우수병원"), ("/관심", "관심 목록")]
+    assert links == [("/부모님", "요양원 찾기"), ("/지역돌봄", "지역 의료·돌봄 비교"),
+                     ("/우수병원", "숨은 우수병원"), ("/관심", "관심 목록")]
     for path, _ in links:
         assert client.get(path).status_code == 200
     assert re.search(r"\.home-choice\s*\{[^}]*min-height:\s*44px", HOME_CSS)

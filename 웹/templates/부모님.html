@@ -1,26 +1,38 @@
 {% extends "base.html" %}
-{% block title %}요양원 찾기 · 병원평가{% endblock %}
+{% block title %}{{ c.DISCHARGE_TITLE if discharge else '요양원 찾기' }} · 병원평가{% endblock %}
 {% block page_id %}parents{% endblock %}
 {% block page_css %}<link rel="stylesheet" href="/static/vendor/maplibre/maplibre-gl.css">{% endblock %}
 {% block page_js %}<script src="/static/vendor/maplibre/maplibre-gl.js" defer></script>
 <script src="/static/js/basemap.js" defer></script>
 <script src="/static/js/map.js" defer></script>
 <script src="/static/js/parents.js" defer></script>{% endblock %}
-{% block heading %}요양원 찾기{% endblock %}
-{% block intro_note %}<p>시군구별 요양원과 요양병원의 평가 등급과 시설 정보를 살펴보세요.</p>{% endblock %}
+{% block heading %}{{ c.DISCHARGE_TITLE if discharge else '요양원 찾기' }}{% endblock %}
+{% block intro_note %}<p>{{ c.DISCHARGE_INTRO if discharge else '시군구별 요양원과 요양병원의 평가 등급과 시설 정보를 살펴보세요.' }}</p>{% endblock %}
 {% block main %}
 <div class="shell directory-layout">
-  <aside id="picker" class="card filter-panel" aria-label="검색 지역" data-collapsed="false">
+  <aside id="picker" class="card filter-panel" aria-label="{{ '돌봄 조건' if discharge else '검색 지역' }}" data-collapsed="false"{% if discharge %} data-discharge="true" data-sido="{{ sido }}" data-sggu="{{ sggu }}"{% endif %}>
+    {% if discharge %}
+    <div class="discharge-choice">
+      <h2 id="discharge-choice-title">돌봄 유형</h2>
+      <div class="sort-controls discharge-options" role="group" aria-labelledby="discharge-choice-title">
+        <button id="discharge-homes" class="btn" type="button" aria-pressed="false">{{ icon('care') }} 요양원 입소</button>
+        <button id="discharge-hosp" class="btn" type="button" aria-pressed="false">{{ icon('hospital') }} 요양병원 입원</button>
+        <button id="discharge-home" class="btn" type="button" aria-pressed="false">{{ icon('home') }} 집에서 돌봄</button>
+      </div>
+    </div>
+    {% endif %}
     <button id="condition" class="btn condition-line" type="button" title="지역 다시 고르기" aria-controls="pick-box" aria-expanded="false" hidden></button>
     <div id="pick-box">
-      <h2 id="region-title">{{ icon('pin') }} 검색 지역</h2>
+      <h2 id="region-title">{{ icon('pin') }} {{ '돌봄을 받을 지역' if discharge else '검색 지역' }}</h2>
       <div class="region-fields">
         <div class="select-field"><label for="sido">시도</label><select id="sido" class="krds-form-select medium"><option value="">불러오는 중</option></select></div>
         <div class="select-field"><label for="sggu">시군구</label><select id="sggu" class="krds-form-select medium"><option value="">시도를 먼저 고르세요</option></select></div>
       </div>
+      {% if not discharge %}
       <button id="locate" class="btn krds-btn medium primary locate-btn" type="button">{{ icon('pin') }}내 위치로 시작</button>
       <p class="note">{{ c.LOCATION_NOTICE }}</p>
       <p class="note">{{ c.MAP_TILE_NOTICE }}</p>
+      {% endif %}
     </div>
     <p id="loc-msg" class="msg" role="status" aria-live="polite"></p>
     <p id="basis" class="basis" hidden></p>
@@ -28,6 +40,42 @@
   </aside>
 
   <div class="results-column">
+  {% if discharge %}
+  <div class="results-heading"><h2>돌봄 알아보기</h2>
+    <a id="regional-care-link" class="btn" href="{{ c.REGIONAL_CARE_PATH }}">{{ c.REGIONAL_CARE_TITLE }}</a>
+  </div>
+  <p id="status" class="msg" role="status" aria-live="polite">돌봄 유형과 지역을 고르면 기관 목록이나 공식 문의처를 볼 수 있습니다.</p>
+  <section id="discharge-homes-help" class="card discharge-guide" hidden>
+    <h3>요양원에 문의하기</h3>
+    <p>장기요양인정서의 시설급여 이용 여부를 먼저 확인하세요. 입소 가능일과 준비 서류는 기관에 문의하세요. 목록의 정원은 등록된 입소 정원입니다.</p>
+    <div class="actions">
+      <a class="btn" href="{{ c.LTC_BENEFITS_URL }}" target="_blank" rel="noopener noreferrer">건보공단 장기요양급여 안내 ↗</a>
+      <a id="discharge-homes-local" class="btn" data-district="250004" href="https://www.donggu.go.kr/dg/kor/contents/63" target="_blank" rel="noopener noreferrer" hidden>대전 동구 시설 연락처 ↗</a>
+    </div>
+  </section>
+  <section id="discharge-hosp-help" class="card discharge-guide" hidden>
+    <h3>요양병원에 문의하기</h3>
+    <p>목록의 전화로 입원 가능일과 준비 서류, 비용을 확인할 수 있습니다.</p>
+    <p class="note">거리의 출발점은 선택한 시군구의 대표 지점입니다. 실제 이동 경로는 지도에서 확인하세요.</p>
+  </section>
+  <section id="discharge-home-help" class="card discharge-guide" hidden>
+    <h3>집에서 받을 돌봄 알아보기</h3>
+    <p>돌봄을 받을 분의 주소지 읍면동 행정복지센터 또는 국민건강보험공단 지사에 문의하세요.</p>
+    <div id="discharge-national-office" class="discharge-office" aria-live="polite" hidden></div>
+    <div id="discharge-office" data-district="250004" class="discharge-office" hidden>
+      <h4>대전 동구청 돌봄정책과</h4>
+      <p class="note">주민등록상 주소지가 대전 동구인 경우</p>
+      <div class="actions">
+        <a class="btn" href="tel:042-251-4423">042-251-4423</a>
+        <a class="btn" href="https://donggu.go.kr/dg/kor/contents/1085" target="_blank" rel="noopener noreferrer">대전 동구 통합돌봄 안내 ↗</a>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="{{ c.DISCHARGE_GUIDE_URL }}" target="_blank" rel="noopener noreferrer">보건복지부 신청 안내 ↗</a>
+      <a class="btn" href="{{ c.DISCHARGE_CONTACTS_URL }}" target="_blank" rel="noopener noreferrer">전국 시군구 연락망 ↗</a>
+    </div>
+  </section>
+  {% else %}
   <div class="results-heading"><h2>요양기관 검색 결과</h2></div>
   <p id="status" class="msg" role="status" aria-live="polite">시도와 시군구를 고르거나 내 위치로 검색하세요.</p>
   <dl class="care-guide" aria-label="기관별 공개 평가 기준">
@@ -38,6 +86,7 @@
     <button id="kind-homes" class="btn" type="button" aria-pressed="true">{{ icon('care') }} 요양원</button>
     <button id="kind-hosp" class="btn" type="button" aria-pressed="false">{{ icon('hospital') }} 요양병원</button>
   </div>
+  {% endif %}
 
   <section id="homes-sec" hidden>
     <h2 id="homes-title"></h2>
@@ -86,7 +135,7 @@
   <section id="supply-sec" hidden>
     <p id="supply-info" class="info" hidden></p>
     <details id="supply-box" class="card" hidden>
-      <summary>이 시군구의 자리</summary>
+      <summary>{{ '이 시군구의 입소 정원' if discharge else '이 시군구의 자리' }}</summary>
       <dl id="supply-grid" class="metrics"></dl>
       <div id="supply-notes" hidden>
         <p class="note">{{ c.ELDERLY_BASIS_NOTE }}</p>
@@ -97,6 +146,13 @@
     </details>
   </section>
 
+  {% if discharge %}
+  <details class="card discharge-guide">
+    <summary>퇴원 병원의 연계 확인</summary>
+    <p>퇴원팀에 환자 주소지로 돌봄을 연계할 수 있는지 물어보세요. 보건복지부 명단에는 협약을 맺은 병원과 지자체가 나옵니다.</p>
+    <a class="disclosure-link" href="{{ c.DISCHARGE_ROSTER_URL }}" target="_blank" rel="noopener noreferrer">보건복지부 협약 명단 ↗</a>
+  </details>
+  {% else %}
   <details id="diff" class="card">
     <summary>요양원과 요양병원은 어떻게 다른가</summary>
     {% for sentence, source in c.DIFF_SENTENCES %}
@@ -104,6 +160,7 @@
     <p class="note">출처: {{ source }}</p>
     {% endfor %}
   </details>
+  {% endif %}
 
   <details id="notes-box" class="card" hidden>
     <summary>안내 보기</summary>

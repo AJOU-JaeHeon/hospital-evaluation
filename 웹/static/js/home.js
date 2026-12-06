@@ -88,6 +88,11 @@ function appendAskMessage(log, kind, ...content) {
   if (message.scrollIntoView) message.scrollIntoView({ block: 'nearest' });
 }
 
+function hasAskHospital(row) {
+  return typeof row.병원키 === 'string' && row.병원키.length > 0
+    && typeof row.병원명 === 'string' && row.병원명.length > 0;
+}
+
 function askResult(rows, truncated) {
   if (!rows.length) return [el('p', { cls: 'msg empty', text: '조건에 맞는 결과가 없습니다.' })];
   const columns = Object.keys(rows[0]);
@@ -95,8 +100,7 @@ function askResult(rows, truncated) {
   for (const cell of heading.children) cell.setAttribute('scope', 'col');
   const body = el('tbody');
   for (const row of rows) {
-    const hasHospital = typeof row.병원키 === 'string' && row.병원키.length > 0
-      && typeof row.병원명 === 'string' && row.병원명.length > 0;
+    const hasHospital = hasAskHospital(row);
     const cells = columns.map(column => {
       if (column === '병원명' && hasHospital) {
         return el('td', {}, hospitalNameLink(row.병원키, row.병원명));
@@ -112,6 +116,52 @@ function askResult(rows, truncated) {
   scroll.setAttribute('aria-label', '검색 결과 표');
   const count = truncated ? '조회 결과 중 처음 ' + rows.length + '건' : '공개 평가 DB 결과 ' + rows.length + '건';
   return [el('p', { cls: 'ask-result-count', text: count }), scroll];
+}
+
+function askHospitalDisclosure(hospital, { named = false, initiallyOpen = false } = {}) {
+  const label = named ? hospital.병원명 : '대장암 세부 지표 보기';
+  const out = el('div', { cls: 'ask-disclosure-body' });
+  const section = el('details', { cls: 'ask-disclosure' }, el('summary', { text: label }), out);
+  let requested = false;
+
+  async function loadPanel() {
+    if (!section.open || requested) return;
+    requested = true;
+    out.replaceChildren(el('p', { cls: 'msg loading', text: T.loading }));
+    try {
+      const result = await getJson('/api/hospitals/' + encodeURIComponent(hospital.병원키));
+      const base = result.기본;
+      if (base?.병원키 !== hospital.병원키 || base.병원명 !== hospital.병원명) {
+        out.replaceChildren(el('p', { cls: 'note', text: '이 결과와 일치하는 기관의 공시를 확인하지 못했습니다.' }));
+        return;
+      }
+      const panel = renderColorectalDisclosure([result.대장암공시], [base]);
+      const href = hospitalHref(base.병원키) + (panel ? '#colorectal-disclosure' : '');
+      out.replaceChildren(panel || el('p', { cls: 'note', text: '이 병원의 대장암 세부 공시를 확인하지 못했습니다.' }),
+        el('a', { cls: 'disclosure-link', href, text: '병원 상세에서 확인' }));
+    } catch (error) {
+      requested = false;
+      out.replaceChildren(el('p', { cls: 'msg warn', text: messageOf(error) + ' 접었다 다시 열면 재시도할 수 있습니다.' }));
+    }
+  }
+
+  section.addEventListener('toggle', loadPanel);
+  section.open = initiallyOpen;
+  return section;
+}
+
+function askDisclosureResult(rows) {
+  const hospitals = new Map();
+  for (const row of rows) {
+    if (hasAskHospital(row) && !hospitals.has(row.병원키)) hospitals.set(row.병원키, row);
+  }
+  if (!hospitals.size) return [el('p', { cls: 'msg empty', text: '공시를 확인할 병원을 찾지 못했습니다. 병원 이름이나 지역을 명확히 적어 보세요.' })];
+  const shown = Array.from(hospitals.values()).slice(0, 3);
+  return [
+    el('p', { cls: 'ask-result-count', text: '대장암 세부 공시' }),
+    el('p', { cls: 'note', text: '처음 ' + shown.length + '곳을 표시합니다. 세부 수치 조건은 병원별 공시를 열어 확인해 주세요.' }),
+    ...shown.map((hospital, i) => askHospitalDisclosure(hospital, { named: true, initiallyOpen: i === 0 })),
+  ];
 }
 
 function askSearchResult(search, loaded) {
@@ -152,10 +202,12 @@ function askSearchResult(search, loaded) {
         { scope: search.scope, radius: String(search.radius ?? ''), sort: search.sort });
       const ordered = orderedCandidates(rows, search.sort);
       const list = el('ul', { cls: 'cards ask-candidates' });
+      const gradeLabel = item === COLORECTAL_ITEM ? '수집판 공식 평가' : '공식 평가';
       for (const row of ordered.slice(0, 3)) {
         list.append(el('li', { cls: 'ask-candidate' },
           hospitalNameLink(row.병원키, row.병원명),
-          el('p', { cls: 'match-reason', text: '공식 평가 ' + gradeText(row) + ' · 직선거리 ' + fmt(row.거리_km, 1, 'km') }),
+          el('p', { cls: 'match-reason', text: gradeLabel + ' ' + gradeText(row) + ' · 직선거리 ' + fmt(row.거리_km, 1, 'km') }),
+          item === COLORECTAL_ITEM ? askHospitalDisclosure(row) : null,
           row.숨은우수여부 ? hiddenReason(row) : null, candidateFavorite(row)));
       }
       preview.replaceChildren(el('p', { cls: 'note', text: rows.length
@@ -205,7 +257,8 @@ function initAsk(items) {
     try {
       const result = await postJson('/api/ask', { '질문': question, '검색조건': true });
       if (!result.ok) throw new ApiError(result.안내);
-      const content = result.검색조건 ? askSearchResult(result.검색조건, await items) : askResult(result.rows, result.잘림);
+      const content = result.검색조건 ? askSearchResult(result.검색조건, await items)
+        : result.공시항목 === COLORECTAL_ITEM ? askDisclosureResult(result.rows) : askResult(result.rows, result.잘림);
       appendAskMessage(log, 'ask-answer', ...content);
     } catch (error) {
       appendAskMessage(log, 'ask-error', el('p', { cls: 'msg warn', text: messageOf(error) }));

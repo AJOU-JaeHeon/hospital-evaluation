@@ -99,6 +99,7 @@
   <nav class="home-choices" aria-label="서비스 바로가기">
     {% for url, title, description, symbol in [
       ('/부모님', '요양원 찾기', '지역별 요양원·요양병원 평가', 'care'),
+      (c.REGIONAL_CARE_PATH, c.REGIONAL_CARE_TITLE, '병원까지 거리와 요양원 정원', 'pin'),
       ('/우수병원', '숨은 우수병원', '규모 대비 평가가 좋은 곳', 'award'),
       ('/관심', '관심 목록', '담아 둔 기관과 병원 비교', 'bookmark')
     ] %}

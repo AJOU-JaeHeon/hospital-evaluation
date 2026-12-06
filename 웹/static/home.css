@@ -20,6 +20,9 @@
 .home-ask-body .ask-help summary { padding-block: .5rem; }
 .home-ask-body .ask-log { margin-bottom: .75rem; }
 .home-ask-body .ask-answer { width: 100%; }
+.ask-disclosure { margin-block: .35rem; border-top: 1px solid var(--line); }
+.ask-disclosure > summary { min-height: 44px; padding-block: .65rem; color: var(--accent); font-weight: 700; cursor: pointer; }
+.ask-disclosure-body .colorectal-disclosure { margin-top: .15rem; padding-top: .6rem; }
 .home-source { padding: .55rem 0 .4rem 1.25rem; border-inline-start: 1px solid var(--line); }
 .home-source h2, .home-resources h2 { font-size: var(--fs-title); }
 .home-source dl { margin: .8rem 0 .2rem; display: grid; gap: .6rem; }
@@ -40,7 +43,7 @@
 .home-preview .tbl.data tbody th, .home-preview .tbl.data tbody td { padding-block: .2rem; }
 .home-preview .tbl.data tbody td.home-top-grade { color: var(--accent); font-weight: 700; }
 #home-preview-table > .home-caption { margin-top: .45rem; }
-.home-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 1.75rem; border-block: 1px solid var(--line); }
+.home-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 1.75rem; border-block: 1px solid var(--line); }
 .home-choice { display: flex; align-items: start; gap: .7rem; min-height: 44px; padding: .9rem .8rem; color: var(--text); text-decoration: none; }
 .home-choice + .home-choice { border-inline-start: 1px solid var(--line); }
 .home-choice:hover { background: var(--surface-soft); color: var(--accent); }

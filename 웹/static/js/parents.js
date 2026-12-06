@@ -4,21 +4,26 @@
 const PAGE_SIZE = 10;
 
 function initParents() {
+  const picker = $('picker');
+  const discharge = picker.dataset.discharge === 'true';
   let seq = 0;
   let data = null; // 마지막으로 받은 시군구 자료
-  let kind = 'homes'; // 보기: 'homes'(요양원) 또는 'hosp'(요양병원). 두 평가는 섞지 않는다
+  let kind = discharge ? '' : 'homes';
   let onlyAB = false;
   let size = 'all';
   let limit = PAGE_SIZE;
   let homeCards = []; // { row, node, compare }. 카드 요소를 두어 펼침·설명이 남는다
   let picked = []; // 비교할 기관코드 두 곳까지. 화면 메모리에만 둔다
+  let comparisonRevision = 0;
   let hospCards = []; // { row, node }
   let mapView = null;
   let mapDrawn = false;
-  let hospView = 'map';
+  let hospView = discharge ? 'list' : 'map';
   let mapFailed = typeof createMap !== 'function';
   let selected = null;
-  const kindBtns = { homes: $('kind-homes'), hosp: $('kind-hosp') };
+  const kindBtns = discharge
+    ? { homes: $('discharge-homes'), hosp: $('discharge-hosp'), home: $('discharge-home') }
+    : { homes: $('kind-homes'), hosp: $('kind-hosp') };
   const sizeBtns = { all: $('size-all'), small: $('size-small'), mid: $('size-mid'), large: $('size-large') };
   const locBtn = $('locate');
   let locationRevision = 0;
@@ -26,7 +31,7 @@ function initParents() {
   const region = makeRegion((code) => {
     // 사용자가 직접 다른 시군구를 골랐다. 위치 기준 안내는 거둔다
     ++locationRevision;
-    locBtn.disabled = false;
+    if (locBtn) locBtn.disabled = false;
     setMsg($('loc-msg'), '');
     show($('basis'), false);
     show($('far'), false);
@@ -39,7 +44,7 @@ function initParents() {
     show(condition, hasLine);
     show($('pick-box'), !collapsed);
     condition.setAttribute('aria-expanded', String(!collapsed));
-    $('picker').setAttribute('data-collapsed', String(collapsed));
+    picker.setAttribute('data-collapsed', String(collapsed));
   }
   condition.addEventListener('click', () => {
     const open = $('pick-box').hidden;
@@ -57,21 +62,34 @@ function initParents() {
 
   function applyView() {
     const on = data !== null;
-    show($('view'), on);
+    if (!discharge) show($('view'), on);
     show($('homes-sec'), on && kind === 'homes');
     show($('hosp-sec'), on && kind === 'hosp');
     show($('notes-box'), on);
     for (const [key, button] of Object.entries(kindBtns)) button.setAttribute('aria-pressed', String(key === kind));
+    if (discharge) {
+      for (const key of Object.keys(kindBtns)) show($('discharge-' + key + '-help'), key === kind);
+      const code = region.selected()?.시군구코드;
+      const province = $('sido').value;
+      $('regional-care-link').setAttribute('href', COPY.REGIONAL_CARE_PATH + (province ? '?sido=' + encodeURIComponent(province) : ''));
+      const office = $('discharge-office');
+      const facilities = $('discharge-homes-local');
+      show(office, kind === 'home' && code === office.dataset.district);
+      show(facilities, kind === 'homes' && code === facilities.dataset.district);
+      show($('supply-sec'), on && kind === 'homes');
+    }
     if (on && kind === 'hosp') drawMap();
   }
   for (const [key, button] of Object.entries(kindBtns)) {
     button.addEventListener('click', () => {
+      if (key === kind) return;
       kind = key;
-      applyView();
+      if (discharge && (!data || kind === 'home')) loadSggu(region.selected()?.시군구코드);
+      else applyView();
     });
   }
 
-  locBtn.addEventListener('click', async () => {
+  locBtn?.addEventListener('click', async () => {
     const mine = ++locationRevision;
     locBtn.disabled = true;
     setMsg($('loc-msg'), T.geoWait, 'loading');
@@ -117,8 +135,37 @@ function initParents() {
     applyView();
     setPicker(false, false);
     show($('supply-sec'), false);
-    setMsg($('status'), code ? T.loading : '', code ? 'loading' : '');
-    if (!code) return;
+    const search = code && kind && kind !== 'home';
+    let status = search ? T.loading : '';
+    if (discharge && !kind) status = COPY.DISCHARGE_INTRO;
+    else if (discharge && !code) status = '돌봄을 받을 시도와 시군구를 고르세요.';
+    setMsg($('status'), status, search ? 'loading' : '');
+    if (discharge) {
+      const office = $('discharge-national-office');
+      clear(office);
+      show(office, false);
+      if (code && kind === 'home') {
+        try {
+          const contact = await getJson('/api/sggu/' + encodeURIComponent(code) + '/care-contact');
+          if (mine === seq && contact.담당) {
+            const { 관할, 부서, 전화 } = contact.담당;
+            const source = el('a', { cls: 'btn', href: contact.출처, text: '보건복지부 연락망 ' + contact.기준 + ' ↗' });
+            source.setAttribute('target', '_blank');
+            source.setAttribute('rel', 'noopener noreferrer');
+            office.replaceChildren(
+              el('h4', { text: 관할 + ' 통합돌봄 문의' }),
+              el('p', { text: 부서 }),
+              el('div', { cls: 'actions' },
+                el('a', { cls: 'btn', href: telHref(전화), text: 전화 }), source));
+            show(office, true);
+          }
+        } catch (_error) {
+          // 연락처를 가져오지 못해도 화면의 공식 전국 연락망 링크는 사용할 수 있다.
+        }
+        return;
+      }
+    }
+    if (!search) return;
     try {
       const body = await getJson('/api/sggu/' + encodeURIComponent(code) + '/ltc');
       if (mine !== seq) return;
@@ -181,6 +228,8 @@ function initParents() {
 
     const summary = el('summary', { text: '자세히 보기' });
     summary.setAttribute('aria-label', '자세히 보기: ' + r.기관명);
+    const address = el('p', { cls: 'addr', text: r.주소 });
+    const map = mapLink(r.주소, r.기관명);
     const node = el(
       'li',
       { cls: 'card listing' },
@@ -189,9 +238,11 @@ function initParents() {
         el('span', { cls: 'badge', text: r.등급 ? r.등급 + '등급' : '평가 없음' })),
       el('p', { cls: 'sub', text: '평가연도 ' + plain(r.평가연도) + ' · 정원 ' + capacity(r) }),
       ...flags(r).map((text) => el('p', { cls: 'note', text })),
+      discharge ? address : null,
+      discharge && map ? el('div', { cls: 'actions' }, map) : null,
       el('details', { cls: 'more' },
         summary,
-        el('p', { cls: 'addr', text: r.주소 }), mapLink(r.주소, r.기관명),
+        discharge ? null : address, discharge ? null : map,
         r.등급 === null || r.등급 === undefined ? el('p', { cls: 'note', text: COPY.NO_RECORD }) : null,
         el('dl', { cls: 'facts' },
           pairRow('유형', r.유형명 || T.dash),
@@ -257,6 +308,7 @@ function initParents() {
 
   // 고른 곳이 바뀌면 이미 그린 비교 표는 지운다
   function updateCompare() {
+    ++comparisonRevision;
     clear($('compare-result'));
     show($('compare-bar'), picked.length === 2);
     $('compare-names').textContent = picked.length === 2 ? pickedRows().map((r) => r.기관명).join(', ') + ' 두 곳을 골랐습니다' : '';
@@ -273,12 +325,54 @@ function initParents() {
     return el('div', {}, el('span', { text: plain(r.등급) }), ...flags(r).map((text) => el('p', { cls: 'note', text: ' ' + text })));
   }
 
-  // 이미 받은 값만 고른 순서대로 나란히 둔다. 순위를 매기지 않는다
-  function openCompare() {
+  function careEvaluationLine(evaluation, area) {
+    const score = evaluation?.영역.find(row => row.영역명 === area)?.점수;
+    return score == null ? T.dash : number(score, 2) + '점';
+  }
+
+  function renderCareEvidence(host, rows, data) {
+    const evidence = rows.map(row => data[row.기관코드]);
+    const [left, right] = evidence.map(row => row.평가);
+    const comparable = left && right && left.평가연도 === right.평가연도 && left.급여종류 === right.급여종류;
+    const names = rows.map(row => el('span', { text: row.기관명 }));
+    const areas = [...new Set([...(left?.영역 || []), ...(right?.영역 || [])].map(area => area.영역명))];
+    const comparableAreas = comparable && areas.length && left.영역.length === areas.length && right.영역.length === areas.length;
+    const lowest = evaluation => {
+      const value = Math.min(...evaluation.영역.map(area => area.점수));
+      return evaluation.영역.filter(area => area.점수 === value).map(area => area.영역명).join(', ') + ' ' + number(value, 2) + '점';
+    };
+    const benchmark = (row, key) => {
+      const value = row.인력기준?.[key];
+      return value?.기관수 ? number(value.중앙값, 1) + '명 (' + fmt(value.기관수, 0, '곳') + ')' : T.dash;
+    };
+    const staff = [
+      ['동급 정원 구간', ...evidence.map(row => row.인력기준?.정원구간 || T.dash)],
+      ['요양보호사 기준 중앙값', ...evidence.map(row => benchmark(row, '요양보호사당정원'))],
+      ['간호인력 기준 중앙값', ...evidence.map(row => benchmark(row, '간호인력당정원'))],
+    ];
+    const cycle = evaluation => evaluation ? evaluation.평가연도 + '년 정기 · ' + evaluation.급여종류.replace(/^\d+\./, '') : T.dash;
+    host.replaceChildren(
+      el('h3', { text: '같은 유형·규모의 인력 기준' }),
+      compareTable(names, staff, '요양기관 인력 비교군'),
+      el('p', { cls: 'note', text: '2026년 6월 등록 자료에서 같은 시설 유형 조합·정원 구간의 기관을 전국 기준으로 비교합니다. 해당 인력 수와 정원을 확인한 기관 수를 괄호에 표시합니다.' }),
+      el('h3', { text: '정기평가 영역별 점수' }),
+      compareTable(rows.map(row => el('span', { text: row.기관명 })), [
+        ['평가 기준', cycle(left), cycle(right)],
+        ...(comparable ? areas.map(area => [area.replace(/\s*\(\d{4}\)$/, ''), careEvaluationLine(left, area), careEvaluationLine(right, area)]) : []),
+        ...(comparableAreas ? [['가장 낮은 공개 영역', lowest(left), lowest(right)]] : []),
+      ], '요양기관 정기평가 영역 비교'),
+      el('p', { cls: 'note', text: comparableAreas ? '건보공단의 최신 정기평가에서 같은 연도와 급여종류로 확인된 점수입니다.'
+        : '같은 정기평가 연도·급여종류에서 두 곳의 영역 자료가 확인되면 최저 영역을 함께 표시합니다.' }));
+  }
+
+  async function openCompare() {
     if (picked.length !== 2) return;
+    const revision = ++comparisonRevision;
     const rows = pickedRows();
     const line = (label, value) => [label, ...rows.map(value)];
     const box = $('compare-result');
+    const extra = el('div', { cls: 'discharge-guide', live: 'polite' },
+      el('p', { cls: 'note', text: '영역 점수와 인력 기준을 불러오는 중입니다.' }));
     box.replaceChildren(
       compareTable(rows.map((r) => el('span', { text: r.기관명 })), [
         line('등급', gradeCell),
@@ -288,8 +382,16 @@ function initParents() {
         line('요양보호사 1명당 정원', (r) => number(r.요양보호사당정원, 1)),
         line('간호인력 1명당 정원', (r) => number(r.간호인력당정원, 1)),
       ]),
-      el('p', { cls: 'note', text: COPY.CYCLE_NOTE + '. ' + COPY.LTC_HISTORY_NOTE + ' ' + COPY.LTC_RATIO_NOTE }));
+      el('p', { cls: 'note', text: COPY.CYCLE_NOTE + '. ' + COPY.LTC_HISTORY_NOTE + ' ' + COPY.LTC_RATIO_NOTE }),
+      extra);
     if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+    const params = new URLSearchParams({ first: picked[0], second: picked[1] });
+    try {
+      const evidence = await getJson('/api/ltc-comparison?' + params);
+      if (revision === comparisonRevision) renderCareEvidence(extra, rows, evidence);
+    } catch (error) {
+      if (revision === comparisonRevision) setMsg(extra, messageOf(error), 'warn');
+    }
   }
   $('compare-open').addEventListener('click', openCompare);
   $('compare-clear').addEventListener('click', () => {
@@ -379,6 +481,7 @@ function initParents() {
         el('span', { cls: 'badge', text: Math.trunc(Number(r.등급)) + '등급' })),
       el('p', { cls: 'addr', text: r.주소 }),
       el('dl', { cls: 'facts' },
+        discharge ? pairRow('시군구 대표 지점 직선거리', r.거리_km == null ? T.noData : fmt(r.거리_km, 1, 'km')) : null,
         pairRow('의사 수', plain(r.의사수)),
         pairRow('병상 수', plain(r.병상수))),
       el('div', { cls: 'actions' }, call, way));
@@ -386,7 +489,13 @@ function initParents() {
   }
 
   function renderHospitals(body) {
-    const hosp = body.요양병원 || [];
+    let hosp = body.요양병원 || [];
+    if (discharge) {
+      const district = region.selected();
+      const point = { lat: district?.대표위도, lon: district?.대표경도 };
+      hosp = hosp.map(row => ({ ...row, 거리_km: straightDistance(point, row) }))
+        .sort((a, b) => (a.거리_km ?? Infinity) - (b.거리_km ?? Infinity));
+    }
     $('hosp-title').textContent = '요양병원 (심평원 요양병원 적정성평가, 1~5등급) ' + hosp.length.toLocaleString('ko-KR') + '곳';
     show($('hosp-info'), hosp.length === 0);
     $('hosp-info').textContent = hosp.length ? '' : COPY.NO_GRADED_LTC_HOSPITAL;
@@ -443,6 +552,14 @@ function initParents() {
     show($('median-note'), hasMed);
     if (hasMed) $('median-note').textContent = fill(COPY.SUPPLY_MEDIAN_NOTE, { '개수': Number(med.시군구수).toLocaleString('ko-KR') });
     show($('unmatched-note'), Boolean(sup.대응누락));
+  }
+
+  if (discharge && picker.dataset.sido && picker.dataset.sggu) {
+    const mine = locationRevision;
+    const { sido, sggu } = picker.dataset;
+    region.choose(sido, sggu).then(found => {
+      if (found && mine === locationRevision) loadSggu(sggu);
+    });
   }
 }
 

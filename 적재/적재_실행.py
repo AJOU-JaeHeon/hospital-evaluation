@@ -18,6 +18,8 @@ from 설계.검사 import DATA_DIR  # noqa: E402
 from 적재.정제 import SIDO_SHORT, assign_sido, parse_grade, total_beds, unify_sggu_code  # noqa: E402
 
 HIRA_DIR = DATA_DIR / "파일_전국병의원약국현황_20260930"
+DISEASE_FILE = DATA_DIR / "빅데이터개방시스템_질병통계" / "HIRA_3단상병_요양기관소재지별_2021_2025.csv"
+EVAL_FILE = DATA_DIR / "api_20261103" / "병원평가_전체.json"
 SIDO_BY_SHORT = {v: k for k, v in SIDO_SHORT.items()}
 RESULT_DIR = ROOT / "결과"
 
@@ -47,13 +49,19 @@ def read_hira_csv(name: str) -> pd.DataFrame:
 
 
 def read_disease_csv() -> pd.DataFrame:
-    p = DATA_DIR / "빅데이터개방시스템_질병통계" / "HIRA_3단상병_요양기관소재지별_2021_2025.csv"
-    return pd.read_csv(p, encoding="utf-8-sig", dtype=str, keep_default_na=False)
+    return pd.read_csv(DISEASE_FILE, encoding="utf-8-sig", dtype=str, keep_default_na=False)
 
 
 def read_eval_json() -> list:
-    p = DATA_DIR / "api_20261103" / "병원평가_전체.json"
-    return json.loads(p.read_text(encoding="utf-8"))
+    return json.loads(EVAL_FILE.read_text(encoding="utf-8"))
+
+
+def check_source_files():
+    paths = [*(HIRA_DIR / filename for filename in HIRA_FILES.values()), DISEASE_FILE, EVAL_FILE]
+    missing = [path for path in paths if not path.is_file()]
+    if missing:
+        raise FileNotFoundError("필수 원본을 확인해 주세요. DB 변경 전에 중단했습니다.\n" +
+                                "\n".join(str(path) for path in missing))
 
 
 def _num(v):
@@ -213,6 +221,7 @@ def main(argv=None) -> None:
     require_yes(argv, f"경고: `{db_name}` DB의 모든 테이블을 지우고 원본에서 다시 만든다. "
                       "인구, 병원품질점수·품질모델_항목, 시연 사용자·관심병원도 함께 지워진다. "
                       "결과/_적재시간.json도 다시 쓴다.")
+    check_source_files()
     t0 = time.time()
     hosp = read_hira_csv(HIRA_FILES["병원"])
     fac = read_hira_csv(HIRA_FILES["시설"])
