@@ -1,8 +1,6 @@
 // page: parents
 var __DATASETS = {
   picker: { discharge: 'true', sido: '250000', sggu: '250004' },
-  'discharge-office': { district: '250004' },
-  'discharge-homes-local': { district: '250004' },
 };
 var release;
 var postpone = true;
@@ -33,7 +31,7 @@ async function run() {
   eq(requests(), 0, 'district alone does not search');
 
   await $('discharge-home').click();
-  assert(!$('discharge-home-help').hidden && !$('discharge-office').hidden, 'pilot address desk');
+  assert(!$('discharge-home-help').hidden, 'home care guide visible');
   eq(requests(), 0, 'home care needs no facility query');
 
   await $('discharge-homes').click();
@@ -41,11 +39,11 @@ async function run() {
   await $('discharge-home').click();
   release([200, ltc]); await __ticks();
   assert($('homes-sec').hidden && $('hosp-sec').hidden && $('supply-sec').hidden, 'stale facility query after switching');
-  assert(!$('discharge-office').hidden, 'stale response leaves home care visible');
+  assert(!$('discharge-home-help').hidden, 'stale response leaves home care visible');
 
   postpone = false;
   await $('discharge-homes').click(); await __ticks();
-  assert(!$('homes-sec').hidden && !$('discharge-homes-local').hidden && $('discharge-office').hidden, 'nursing homes and their official contact list');
+  assert(!$('homes-sec').hidden && $('discharge-home-help').hidden, 'nursing homes shown');
   assert($('homes-list').textContent.includes('정원 40명'), 'registered capacity');
   assert($('homes-list').find(n => n.attrs.href?.startsWith('https://map.kakao.com/')).length === 1, 'public address map');
   await $('discharge-hosp').click();
@@ -59,7 +57,7 @@ async function run() {
 
   await $('discharge-home').click();
   $('sggu').value = '250005'; await $('sggu').change(); await __ticks();
-  assert(!$('discharge-home-help').hidden && $('discharge-office').hidden, 'other district keeps national resources');
+  assert(!$('discharge-home-help').hidden, 'other district keeps national resources');
   eq(requests(), 2, 'no request for different district in home care');
   assert(__log.every(e => e.method === 'GET'), 'no geolocation or external data send');
 }

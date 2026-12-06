@@ -3,8 +3,6 @@
 /api/sggu/{시군구코드}/hospitals의 목록은 시군구 대표 위치에서 가까운 순이다. 다른 시군구의 병원이 섞일 수 있고,
 없는 시군구 코드도 404가 아니라 200과 목록을 돌려준다. 행마다 거리_km와 주소가 있어 화면이 그 사실을 알릴 수 있다.
 PyMySQL은 블로킹이라 경로 함수는 일반 def로 둔다(FastAPI가 스레드 풀에서 돌린다)."""
-import re
-from datetime import datetime, timezone
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
@@ -13,18 +11,13 @@ from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from 앱 import 질의
-from 앱.공시지표 import colorectal_disclosure, 항목코드 as 대장암코드
 from 앱.llm import Failure, LLMUnavailable
 from 앱.문구 import NO_LTC
-from 앱.설명 import explain_comparison, explain_hospital, explain_ltc
-from 앱.위암근거 import gastric_evidence
+from 앱.설명 import explain_hospital, explain_ltc
+from 앱.의사결정 import hospital_domain_profile, recommend_hospitals
 from 앱.자연어 import answer_question
-from 앱.첫진료 import FIRST_VISIT_GUIDES
-from 앱.퇴원돌봄 import DAEJEON_REFERRAL, DAEJEON_REFERRAL_HOSPITALS
 from 앱.지역공개자료 import care_contact, outpatient_flow
-from 앱.서비스공시 import patient_experience
-from 앱.통원 import NOT_CONFIGURED, TransitError, coordinate, round_trip
-from 웹.의존 import get_db, get_reader_db, get_transit
+from 웹.의존 import get_db, get_reader_db
 
 router = APIRouter(prefix="/api")
 
@@ -73,19 +66,7 @@ def hospital(hospital_key: str, conn=Depends(get_db)):
     detail = 질의.hospital_detail(conn, hospital_key)
     if detail["기본"] is None:
         raise HTTPException(status_code=404, detail="병원을 찾지 못했습니다")
-    disclosure = colorectal_disclosure(conn, hospital_key, detail["평가"])
-    if disclosure is not None:
-        detail["대장암공시"] = disclosure
-    gastric = gastric_evidence(detail["기본"], detail["평가"])
-    if gastric is not None:
-        detail["위암근거"] = gastric
-    if hospital_key in FIRST_VISIT_GUIDES:
-        detail["첫진료"] = FIRST_VISIT_GUIDES[hospital_key]
-    if hospital_key in DAEJEON_REFERRAL_HOSPITALS:
-        detail["퇴원연계"] = DAEJEON_REFERRAL
-    experience = patient_experience(detail["기본"])
-    if experience:
-        detail["환자경험"] = experience
+    detail["영역역량"] = hospital_domain_profile(conn, hospital_key)
     return jsonable_encoder(detail)
 
 
@@ -210,60 +191,40 @@ def hospital_matches(body: MatchesBody, response: Response, conn=Depends(get_db)
     return jsonable_encoder(matches)
 
 
-@router.get("/transit/status")
-def transit_status(request: Request, response: Response):
-    response.headers["Cache-Control"] = "no-store"
-    return {"설정됨": get_transit(request).configured}
-
-
-class TransitOriginBody(BaseModel):
+class RecommendBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    이름: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60,
-                                          pattern=r"^[가-힣A-Za-z0-9 .·()\-]+(?:역|정류장|터미널)$")]
-
-
-class TransitCompareBody(_Point):
-    model_config = ConfigDict(extra="forbid")
-    병원키: list[Annotated[str, StringConstraints(min_length=1, max_length=100)]] = Field(min_length=2, max_length=2)
+    항목코드: Annotated[str, StringConstraints(pattern=r"^[0-9]{2}$")]
+    시군구코드: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")] | None = None
+    lat: float | None = Field(None, ge=-90, le=90, allow_inf_nan=False)
+    lon: float | None = Field(None, ge=-180, le=180, allow_inf_nan=False)
+    가중치: dict[str, float] | None = None
+    범위: Literal["top", "all"] = "top"
+    빅5제외: bool = False
 
     @model_validator(mode="after")
-    def check_hospitals(self):
-        if self.병원키[0] == self.병원키[1]:
-            raise ValueError("서로 다른 병원 두 곳을 골라 주세요")
+    def check_origin(self):
+        supplied = (self.lat is not None, self.lon is not None)
+        if supplied != ((False, False) if self.시군구코드 else (True, True)):
+            raise ValueError("시군구 또는 위치를 하나만 골라 주세요")
         return self
 
 
-def transit_error(error):
-    return JSONResponse({"message": str(error)}, status_code=error.status, headers={"Cache-Control": "no-store"})
-
-
-@router.post("/transit/origins")
-def transit_origins(body: TransitOriginBody, request: Request, response: Response):
+@router.post("/recommend")
+def recommend(body: RecommendBody, response: Response, conn=Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
     try:
-        return {"출발지": get_transit(request).stations(body.이름)}
-    except TransitError as error:
-        return transit_error(error)
-
-
-@router.post("/transit/compare")
-def transit_compare(body: TransitCompareBody, request: Request, response: Response, conn=Depends(get_db)):
-    response.headers["Cache-Control"] = "no-store"
-    provider = get_transit(request)
-    if not provider.configured:
-        return transit_error(TransitError(NOT_CONFIGURED, 503))
-    hospitals = [질의.hospital_basic(conn, key) for key in body.병원키]
-    if any(hospital is None for hospital in hospitals):
-        raise HTTPException(status_code=404, detail="비교할 병원을 찾지 못했어요")
-    result = []
-    try:
-        for hospital in hospitals:
-            destination = coordinate(hospital["위도"], hospital["경도"])
-            there, back = round_trip(provider, (body.lat, body.lon), destination)
-            result.append({"병원키": hospital["병원키"], "가는길": there, "오는길": back})
-    except TransitError as error:
-        return transit_error(error)
-    return {"조회시각": datetime.now(timezone.utc).isoformat(timespec="seconds"), "경로": result}
+        result = recommend_hospitals(
+            conn,
+            body.항목코드,
+            sggu_code=body.시군구코드,
+            point=None if body.시군구코드 else (body.lat, body.lon),
+            weights=body.가중치,
+            scope=body.범위,
+            exclude_big5=body.빅5제외,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    return jsonable_encoder(result)
 
 
 class ExplainHospitalBody(BaseModel):
@@ -274,15 +235,6 @@ class ExplainHospitalBody(BaseModel):
 class ExplainLtcBody(BaseModel):
     model_config = ConfigDict(extra="ignore")
     기관코드: str = Field(min_length=1, max_length=11)
-
-
-HospitalKey = Annotated[str, StringConstraints(min_length=1, max_length=100)]
-
-
-class ExplainComparisonBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    병원키: tuple[HospitalKey, HospitalKey]
-    항목코드: str = Field(pattern=r"^[0-9]{2}$")
 
 
 def _explained(request: Request, fn, conn, key):
@@ -308,20 +260,9 @@ def explain_ltc_route(body: ExplainLtcBody, request: Request, conn=Depends(get_d
     return _explained(request, explain_ltc, conn, body.기관코드)
 
 
-@router.post("/explain/comparison")
-def explain_comparison_route(body: ExplainComparisonBody, request: Request, conn=Depends(get_db)):
-    if body.병원키[0] == body.병원키[1]:
-        raise HTTPException(status_code=422, detail="서로 다른 병원을 골라 주세요")
-    return _explained(request, explain_comparison, conn, (body.병원키, body.항목코드))
-
-
 class QuestionBody(BaseModel):
     질문: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
     검색조건: bool = False
-
-
-_COLON_CANCER = re.compile(r"대장\s*암")
-_DISCLOSURE_METRIC = re.compile(r"공시|세부\s*(?:지표|항목)|림프절|재\s*입원|보조\s*항암")
 
 
 @router.post("/ask")
@@ -340,11 +281,4 @@ def ask(body: QuestionBody, request: Request, response: Response,
     if result["실행오류"]:
         return {"ok": False, "안내": "검색 결과를 불러오지 못했습니다. 지역과 평가항목을 구체적으로 적어 다시 시도해 주세요."}
     answer = {"ok": True, "rows": result["rows"], "잘림": result["잘림"]}
-    if body.검색조건 and _COLON_CANCER.search(body.질문) and _DISCLOSURE_METRIC.search(body.질문):
-        answer["공시항목"] = 대장암코드
-        # 세부 수치는 상세와 같은 공식 자료판에서 읽는다. 여기서는 후보 식별자만 제공한다.
-        answer["rows"] = [
-            {"병원키": row["병원키"], "병원명": row["병원명"]}
-            for row in answer["rows"] if row.get("병원키") and row.get("병원명")
-        ]
     return jsonable_encoder(answer)

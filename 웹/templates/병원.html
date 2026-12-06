@@ -58,9 +58,6 @@
         <p class="section-intro">건강보험심사평가원이 공개한 질환·진료 항목별 결과입니다. {{ c.HOSPITAL_GRADES_DATE }}한 자료입니다.</p>
         <p id="grades-empty" class="detail-empty" hidden>이 병원에 공개된 평가 결과가 없습니다.</p>
         <div id="grade-list"></div>
-        <div id="colorectal-disclosure" hidden></div>
-        <div id="gastric-evidence" hidden></div>
-        <div id="service-disclosure"></div>
       </section>
 
       <section id="facility" class="card profile-section" aria-labelledby="facility-title" tabindex="-1">
@@ -83,6 +80,11 @@
 
       <section id="model" class="card profile-section" aria-labelledby="model-title" tabindex="-1">
         <div class="profile-section-heading"><h2 id="model-title">프로젝트 분석</h2><span id="hidden-hospital" class="profile-award" hidden>{{ icon('award') }} 숨은 우수병원</span></div>
+        <div id="domain-profile" class="domain-profile" hidden>
+          <h3>4개 임상 영역별 역량 프로파일</h3>
+          <p class="note">공식 등급(1등급·양호 100점 ~ 5등급 0점)을 4개 임상 축으로 나눠 요약했습니다.</p>
+          <ul id="domain-list" class="domain-bars"></ul>
+        </div>
         <div id="score-content" hidden>
           <p class="section-intro">{{ c.MODEL_VALUE_NOTE }} 병원 규모로 예상한 점수와 실제 평가를 요약한 점수를 비교합니다.</p>
           <h3>{{ c.SCORE_LABEL }}</h3>

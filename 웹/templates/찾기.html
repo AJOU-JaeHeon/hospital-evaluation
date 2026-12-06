@@ -5,7 +5,6 @@
 {% block page_js %}<script src="/static/vendor/maplibre/maplibre-gl.js" defer></script>
 <script src="/static/js/basemap.js" defer></script>
 <script src="/static/js/map.js" defer></script>
-<script src="/static/js/transit.js" defer></script>
 <script src="/static/js/find.js" defer></script>{% endblock %}
 {% block heading %}질환별 병원 찾기{% endblock %}
 {% block intro_note %}<p>평가항목을 고른 뒤 내 위치나 원하는 지역에서 병원을 찾아보세요.</p>{% endblock %}
@@ -32,9 +31,12 @@
       </div>
     </div>
     <aside class="find-related" aria-labelledby="find-related-title">
-      <h3 id="find-related-title">{{ icon('award') }} 숨은 우수병원</h3>
-      <p>여러 항목의 평가를 종합해 병원 규모로 예상한 점수보다 높은 곳을 찾아보세요.</p>
-      <a class="btn" href="/우수병원">규모 대비 평가 보기</a>
+      <h3 id="find-related-title">{{ icon('award') }} 서울 대신 여기 · 맞춤 추천</h3>
+      <p>공식 평가, 안전, 전문의·장비와 이동 거리를 함께 계산해 파레토 최적 병원과 TOPSIS 순위를 확인하세요.</p>
+      <div class="actions">
+        <a class="btn primary" href="/추천">맞춤 추천 열기</a>
+        <a class="btn" href="/우수병원">규모 대비 평가 보기</a>
+      </div>
     </aside>
     <div id="step-place" hidden>
       <button id="change-item" class="btn condition-line" type="button"></button>

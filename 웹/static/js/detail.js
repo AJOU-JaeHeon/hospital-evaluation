@@ -65,7 +65,7 @@ function configureBackLink(last) {
   if (!document.referrer) return true;
   const previous = new URL(document.referrer);
   if (previous.origin !== window.location.origin) return false;
-  const destinations = { '/관심': '관심 목록', '/부모님': '요양원 찾기', '/우수병원': '숨은 우수병원',
+  const destinations = { '/관심': '관심 목록', '/부모님': '요양원 찾기', '/우수병원': '숨은 우수병원', '/추천': '맞춤 병원 추천',
     [COPY.REGIONAL_CARE_PATH]: COPY.REGIONAL_CARE_TITLE, '/': '홈' };
   const path = Object.keys(destinations).find(key => encodeURI(key) === previous.pathname);
   if (!path) return previous.pathname === encodeURI('/찾기');
@@ -98,7 +98,7 @@ function wireProfileNavigation() {
     });
   }
   const target = window.location.hash.slice(1);
-  if (PROFILE_SECTIONS.includes(target) || ['colorectal-disclosure', 'gastric-evidence'].includes(target)) {
+  if (PROFILE_SECTIONS.includes(target)) {
     const section = $(target);
     if (!section.hidden && section.scrollIntoView) section.scrollIntoView({ block: 'start' });
   }
@@ -193,8 +193,7 @@ function initDetail() {
       pairRow('개설일', date), pairRow('의료기관 종별', type || T.noData)
     );
     show($('visit-note'), Boolean(tel));
-    $('discharge-support').replaceChildren(renderDischargeSupport([d]));
-    $('service-disclosure').replaceChildren(renderServiceDisclosure([d]));
+    $('discharge-support').replaceChildren(renderDischargeSupport());
     const resource = renderResourceReference([d]);
     if (resource) {
       $('resource-reference').replaceChildren(resource);
@@ -207,7 +206,7 @@ function initDetail() {
       $('h-top-label').textContent = '1등급 항목 ' + top + '개';
       show($('h-top-grade'), true);
     }
-    show($('grades-empty'), !grades.length && !d.대장암공시?.차수결과);
+    show($('grades-empty'), !grades.length);
     $('grade-count').textContent = recordNumber(grades.length, '개 항목');
     show($('grade-count'), grades.length > 0);
     for (const [name, rows] of groupItems(grades)) {
@@ -227,22 +226,13 @@ function initDetail() {
       table.setAttribute('aria-label', name + ' 공식 평가');
       $('grade-list').append(el('div', { cls: 'item-group krds-table-wrap' }, el('h3', { text: name }), table));
     }
-    const disclosure = renderColorectalDisclosure([d.대장암공시], [base]);
-    if (disclosure) {
-      $('colorectal-disclosure').replaceChildren(disclosure);
-      show($('colorectal-disclosure'), true);
-    }
-    const gastric = renderGastricEvidence([d]);
-    if (gastric) {
-      $('gastric-evidence').replaceChildren(gastric);
-      show($('gastric-evidence'), true);
-    }
     if (fromSearch) showSearched(String(last.item || ''), grades);
 
     if (base.의과전문의수 != null) $('specialist-count').textContent = '의과 전문의 ' + recordNumber(base.의과전문의수, '명');
     renderFacilityRows('dept', depts, '진료과목', row => [row.과목명, recordNumber(row.전문의수, '명')], true);
     renderFacilityRows('equip', d.장비 || [], '장비', row => [row.장비명, recordNumber(row.대수, '대')], true);
     renderFacilityRows('nurse', d.간호등급 || [], '간호등급', row => [row.유형명, row.등급 == null ? T.noData : row.등급 + '등급'], false);
+    renderDomainProfile(d.영역역량 || []);
     show($('score-content'), Boolean(d.품질));
     show($('noscore'), !d.품질);
     if (d.품질) {
@@ -252,6 +242,24 @@ function initDetail() {
     show($('head'), true);
     show($('profile-body'), true);
     renderLocation(base);
+  }
+
+  function renderDomainProfile(domains) {
+    const valid = domains.filter(row => row.평가보유수 > 0);
+    if (!valid.length) return;
+    $('domain-list').replaceChildren(...domains.map(row => {
+      const score = row.점수 == null ? '평가 없음' : fmt(row.점수, 1, '점');
+      const meta = row.평가보유수 > 0
+        ? '보유 ' + row.평가보유수 + '/' + row.전체항목수 + ' · 1등급 ' + row.일등급수 + '개'
+        : '공개 평가 없음';
+      const fill = el('span', { cls: 'domain-bar-fill' });
+      fill.style.width = row.점수 == null ? '0%' : Math.max(0, Math.min(100, Number(row.점수))) + '%';
+      return el('li', { cls: 'domain-bar-item' },
+        el('div', { cls: 'domain-bar-head' }, el('strong', { text: row.영역 }), el('span', { text: score })),
+        el('div', { cls: 'domain-bar-track' }, fill),
+        el('p', { cls: 'note', text: meta }));
+    }));
+    show($('domain-profile'), true);
   }
 
   function renderScore(d, q) {

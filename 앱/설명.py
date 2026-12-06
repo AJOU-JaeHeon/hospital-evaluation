@@ -4,7 +4,7 @@ import json
 import re
 
 from 앱.llm import Failure, LLMUnavailable, ask_json
-from 앱.질의 import hospital_detail, list_items, ltc_detail, ltc_supply, ltc_supply_median
+from 앱.질의 import hospital_detail, ltc_detail, ltc_supply, ltc_supply_median
 
 UNAVAILABLE = Failure.UNKNOWN.value
 INVENTED = "근거에 없는 숫자"
@@ -181,41 +181,3 @@ def explain_ltc(conn, 기관코드: str, llm=ask_json) -> dict:
     if ev is None:
         return {"ok": False, "문장": [], "근거": {}, "걸린숫자": [], "이유": "입소시설(요양원)이 아닙니다"}
     return _explain(ev, _LTC_SYSTEM, llm, _ltc_mix)
-
-
-_COMPARE_SCHEMA = {
-    "type": "object",
-    "required": ["확인순서"],
-    "properties": {"확인순서": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "string"}}},
-}
-
-
-def explain_comparison(conn, selection, llm=ask_json) -> dict:
-    """Gemini는 확인 순서만 고른다. 병원별 수치와 답변 문장은 서버가 만든다."""
-    keys, code = selection
-    details = [hospital_detail(conn, key) for key in keys]
-    item = next((row for row in list_items(conn) if row["항목코드"] == code), None)
-    if item is None or any(detail["기본"] is None for detail in details):
-        return {"ok": False, "문장": [], "이유": "두 병원과 평가항목을 다시 골라 주세요."}
-
-    name = item["항목명"]
-    facts = []
-    for detail in details:
-        row = next((r for r in detail["평가"] if r["항목코드"] == code), None)
-        grade = ("자료 미확인" if row is None else
-                 f"{row['등급']}등급" if row["결과구분"] == "등급" else row["결과구분"])
-        facts.append({"병원": detail["기본"]["병원명"], "공개결과": grade})
-    grades = ", ".join(f"{row['병원']} {row['공개결과']}" for row in facts)
-    controls = {
-        "평가": f"{name} 공개 평가 결과는 {grades}입니다. 비교 전 기관별 평가 기간을 확인하세요.",
-        "내원": "첫 진료 전에 의뢰서와 가져갈 검사 자료, 가능한 진료일을 각 병원에 물어보세요.",
-        "교통": "같은 출발지에서 왕복 이동시간과 교통비를 확인하고 예상 방문 횟수로 합계를 비교하세요.",
-    }
-    prompt = json.dumps({"평가항목": name, "공개결과": facts, "확인항목": controls}, ensure_ascii=False)
-    result = llm("두 병원에 문의하기 전에 확인하면 좋은 항목을 먼저 골라라. 확인항목의 키만 두세 개 써라. "
-                 "새 설명, 순위, 숫자나 병원 이름을 답에 쓰지 마라.", prompt, _COMPARE_SCHEMA, retry_invalid=False)
-    order = result.get("확인순서", [])
-    if (not isinstance(order, list) or not 2 <= len(order) <= 3 or
-            any(not isinstance(key, str) or key not in controls for key in order) or len(set(order)) != len(order)):
-        return {"ok": False, "문장": [], "이유": "확인 순서를 읽지 못했습니다. 앞의 비교표를 확인해 주세요."}
-    return {"ok": True, "문장": [controls[key] for key in order], "이유": None}

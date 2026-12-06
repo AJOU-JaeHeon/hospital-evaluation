@@ -44,6 +44,7 @@ var document = {
   querySelector: () => ({ value: 'both' }),
   querySelectorAll: () => [],
   createElement: (t) => new N(t),
+  createElementNS: (_ns, t) => new N(t),
 };
 if (__nodes.detail) __nodes.detail.dataset.key = 'A<b>&"';
 if (__nodes['home-preview'] && typeof __HOME_PREVIEW !== 'undefined') __nodes['home-preview'].dataset = __HOME_PREVIEW;

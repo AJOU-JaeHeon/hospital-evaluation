@@ -1,6 +1,6 @@
 // 화면과 API는 서버에서 받는다. 캐시에는 아래 공개 정적 파일만 담는다.
 const cachePrefix = 'hospital-web-static-';
-const cacheName = cachePrefix + 'v32';
+const cacheName = cachePrefix + 'v34';
 const assets = [
   '/static/app.css',
   '/static/home.css',
@@ -10,7 +10,7 @@ const assets = [
   '/static/vendor/krds/PretendardGOV-Medium.subset.woff2',
   '/static/vendor/krds/PretendardGOV-Bold.subset.woff2',
   '/static/js/common.js', '/static/js/home.js', '/static/js/find.js', '/static/js/detail.js',
-  '/static/js/parents.js', '/static/js/favorites.js', '/static/js/hidden.js', '/static/js/transit.js', '/static/js/regional.js',
+  '/static/js/parents.js', '/static/js/favorites.js', '/static/js/hidden.js', '/static/js/recommend.js', '/static/js/regional.js',
   '/static/js/basemap.js', '/static/js/map.js',
   '/static/vendor/maplibre/maplibre-gl.js', '/static/vendor/maplibre/maplibre-gl.css',
   '/static/icon-192.png', '/static/icon-512.png',

@@ -9,8 +9,6 @@ from fastapi.testclient import TestClient
 from db import execute, run_sql_file
 from 앱 import 질의
 from 앱.문구 import NO_LTC, UNKNOWN_CODE, UNKNOWN_MATCH
-from 앱.첫진료 import FIRST_VISIT_GUIDES
-from 앱.퇴원돌봄 import DAEJEON_REFERRAL
 from 적재.장기요양_적재 import load_ltc
 
 FIX = Path(__file__).resolve().parent / "fixtures"
@@ -190,28 +188,15 @@ def test_hospital_detail_ok_and_404(client, sample_db):
     execute(sample_db, "UPDATE 병원 SET 개설일 = %s WHERE 병원키 = %s", ("1994-04-25", "A"))
     r = client.get("/api/hospitals/A")
     assert r.status_code == 200
-    assert r.json() == _as_json(질의.hospital_detail(sample_db, "A"))
-    assert r.json()["기본"]["병원키"] == "A"
-    assert r.json()["기본"]["개설일"] == "1994-04-25"
+    body = r.json()
+    assert "영역역량" in body and len(body["영역역량"]) == 4
+    body_without_domain = {k: v for k, v in body.items() if k != "영역역량"}
+    assert body_without_domain == _as_json(질의.hospital_detail(sample_db, "A"))
+    assert body["기본"]["병원키"] == "A"
+    assert body["기본"]["개설일"] == "1994-04-25"
     assert client.get("/api/hospitals/B").json()["기본"]["개설일"] is None
     r = client.get("/api/hospitals/없는병원")
     assert r.status_code == 404
-
-
-def test_first_visit_guide_is_attached_only_to_matching_hospital(client, monkeypatch):
-    guide = next(iter(FIRST_VISIT_GUIDES.values()))
-    monkeypatch.setitem(FIRST_VISIT_GUIDES, "A", guide)
-    first = client.get("/api/hospitals/A").json()["첫진료"]
-    assert first == guide
-    assert first["외래예약"]["주소"].startswith("https://")
-    assert "첫진료" not in client.get("/api/hospitals/B").json()
-
-
-def test_discharge_referral_requires_a_verified_hospital_key(client, monkeypatch):
-    from 웹 import api
-    monkeypatch.setattr(api, "DAEJEON_REFERRAL_HOSPITALS", frozenset({"A"}))
-    assert client.get("/api/hospitals/A").json()["퇴원연계"] == DAEJEON_REFERRAL
-    assert "퇴원연계" not in client.get("/api/hospitals/B").json()
 
 
 def test_ltc_returns_both_lists_and_supply(ltc_client):

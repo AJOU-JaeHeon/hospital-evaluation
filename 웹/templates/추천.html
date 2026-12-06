@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}맞춤 병원 추천 · 병원평가{% endblock %}
+{% block page_id %}recommend{% endblock %}
+{% block page_js %}<script src="/static/js/recommend.js" defer></script>{% endblock %}
+{% block heading %}가까운 빅5급 병원 · 맞춤 추천{% endblock %}
+{% block intro_note %}<p>공식 평가, 수술·중환자 안전, 전문의·장비로 계산한 질환 종합 역량과 이동 거리를 서울 빅5 평균 기준선과 함께 비교해 파레토 최적 대안과 TOPSIS 순위를 제시합니다.</p>{% endblock %}
+{% block main %}
+<div id="rec-root" class="shell directory-layout rec-layout"
+     data-item="{{ item }}" data-sido="{{ sido }}" data-sggu="{{ sggu }}" data-preset="{{ preset }}">
+  <aside class="card filter-panel rec-panel" aria-labelledby="rec-filter-title">
+    <h2 id="rec-filter-title">{{ icon('award') }} 분석 조건</h2>
+    <div class="rec-samples" role="group" aria-label="대표 시나리오 빠른 체험">
+      <p class="note">대표 시나리오 바로 보기 (비수도권 · 수도권)</p>
+      <div class="rec-sample-row">
+        <button class="btn rec-sample" type="button" data-item="12" data-sido="360000" data-sggu="360300">목포 · 대장암</button>
+        <button class="btn rec-sample" type="button" data-item="12" data-sido="250000" data-sggu="250004">대전동구 · 대장암</button>
+        <button class="btn rec-sample" type="button" data-item="01" data-sido="260000" data-sggu="260002">울산동구 · 뇌졸중</button>
+        <button class="btn rec-sample" type="button" data-item="06" data-sido="310000" data-sggu="310604">수원영통구 · 관상동맥</button>
+      </div>
+    </div>
+
+    <div class="select-field">
+      <label for="rec-item">질환·평가항목</label>
+      <select id="rec-item" class="krds-form-select medium"><option value="">불러오는 중</option></select>
+    </div>
+    <div class="region-fields">
+      <div class="select-field">
+        <label for="sido">시도</label>
+        <select id="sido" class="krds-form-select medium"><option value="">불러오는 중</option></select>
+      </div>
+      <div class="select-field">
+        <label for="sggu">시군구</label>
+        <select id="sggu" class="krds-form-select medium"><option value="">시도를 먼저 고르세요</option></select>
+      </div>
+    </div>
+    <button id="rec-locate" class="btn krds-btn medium secondary locate-btn" type="button">{{ icon('pin') }} 내 위치 기준으로 분석</button>
+    <p class="note">{{ c.LOCATION_NOTICE }}</p>
+    <p id="rec-loc-msg" class="msg" role="status" aria-live="polite"></p>
+
+    <div class="rec-toggles">
+      <div class="sort-controls segments" role="group" aria-label="비교 대상">
+        <button id="rec-non-big5" class="btn" type="button" aria-pressed="true">지역 대안(빅5 제외)</button>
+        <button id="rec-with-big5" class="btn" type="button" aria-pressed="false">전체 (빅5 포함)</button>
+      </div>
+      <div class="sort-controls segments" role="group" aria-label="등급 범위">
+        <button id="rec-scope-top" class="btn" type="button" aria-pressed="true">1등급·양호만</button>
+        <button id="rec-scope-all" class="btn" type="button" aria-pressed="false">전체 등급</button>
+      </div>
+    </div>
+
+    <div class="rec-weights">
+      <h3>사용자 선호 가중치 (CRITIC 결합)</h3>
+      <div id="rec-presets" class="rec-preset-grid" role="group" aria-label="가중치 프리셋">
+        {% for pid, info in presets.items() %}
+        <button class="btn rec-preset" type="button" data-preset="{{ pid }}"
+                data-w-clin="{{ info['가중치']['임상'] }}"
+                data-w-staff="{{ info['가중치']['인력'] }}"
+                data-w-infra="{{ info['가중치']['시설'] }}"
+                data-w-dist="{{ info['가중치']['거리'] }}"
+                aria-pressed="{{ 'true' if pid == preset else 'false' }}">{{ info['이름'] }}</button>
+        {% endfor %}
+      </div>
+      <div class="rec-weight-selects">
+        <div class="select-field">
+          <label for="w-clin">임상·안전</label>
+          <select id="w-clin" class="krds-form-select medium">
+            <option value="0.1">낮음 (1.0)</option><option value="0.2">보통 (2.0)</option>
+            <option value="0.25">약간 중요 (2.5)</option><option value="0.3" selected>중요 (3.0)</option>
+            <option value="0.45">최우선 (4.5)</option>
+          </select>
+        </div>
+        <div class="select-field">
+          <label for="w-staff">전문 인력</label>
+          <select id="w-staff" class="krds-form-select medium">
+            <option value="0.1">낮음 (1.0)</option><option value="0.15">보통 (1.5)</option>
+            <option value="0.2" selected>중요 (2.0)</option><option value="0.25">높음 (2.5)</option>
+            <option value="0.35">최우선 (3.5)</option>
+          </select>
+        </div>
+        <div class="select-field">
+          <label for="w-infra">시설·간호</label>
+          <select id="w-infra" class="krds-form-select medium">
+            <option value="0.1">낮음 (1.0)</option><option value="0.15">보통 (1.5)</option>
+            <option value="0.2" selected>중요 (2.0)</option><option value="0.3">높음 (3.0)</option>
+            <option value="0.4">최우선 (4.0)</option>
+          </select>
+        </div>
+        <div class="select-field">
+          <label for="w-dist">거리 접근성</label>
+          <select id="w-dist" class="krds-form-select medium">
+            <option value="0.1">낮음 (1.0)</option><option value="0.15">보통 (1.5)</option>
+            <option value="0.3" selected>중요 (3.0)</option><option value="0.4">높음 (4.0)</option>
+            <option value="0.5">최우선 (5.0)</option>
+          </select>
+        </div>
+      </div>
+      <p id="rec-weight-summary" class="note"></p>
+    </div>
+
+    <details class="method-note">
+      <summary>수리 모델 · 논문 근거 보기</summary>
+      <p><strong>등급 수치화 (정규화 Ridit · Bross 1958):</strong> 전국 등급 분포를 반영해 1등급을 100점으로 두고 2~5등급과 간호등급(S·A·1~6)의 비대칭 낙폭을 반영합니다.</p>
+      <p><strong>안전 3축 결측 보정 (경험적 베이즈 축소 · Dimick 2010):</strong> 수술항생제·중환자실·마취 미평가 병원을 0점으로 깎지 않고 전국 사전평균 방향으로 수축합니다.</p>
+      <p><strong>질환군별 비선형 거리 감쇠 (E2SFCA · Luo &amp; Qi 2009 / Jang 2021):</strong> 응급·급성기(반감 30km), 계획 수술·암(80km), 외래·만성(15km)으로 로지스틱-멱 거리 접근성을 산출합니다.</p>
+      <p><strong>CRITIC 결합 가중치 (Diakoulaki 1995 / Ma 1999):</strong> 질환 전체 평가 모수의 표준편차(변별력)와 비상관도(공선성 감쇄)로 객관 가중치를 구해 사용자 선호와 결합합니다.</p>
+      <p><strong>절대 이상해 TOPSIS (García-Cascales &amp; Lamata 2012):</strong> 독립 4축(임상·인력·시설·거리)에 고정 가상 이상해를 적용해 빅5 포함·제외 전환 시 순위 역전을 원천 차단합니다.</p>
+    </details>
+  </aside>
+
+  <section class="results-column rec-results" aria-labelledby="rec-result-title">
+    <p id="rec-status" class="msg" role="status" aria-live="polite">질환과 지역을 고르거나 대표 시나리오를 눌러 분석을 시작하세요.</p>
+
+    <section id="rec-summary-card" class="card rec-summary" aria-labelledby="rec-result-title" hidden>
+      <h2 id="rec-result-title">맞춤 의사결정 요약</h2>
+      <p id="rec-headline" class="info"></p>
+      <dl id="rec-kpis" class="metrics rec-kpis"></dl>
+      <details id="rec-rationale" class="profile-more rec-rationale">
+        <summary>CRITIC 객관 가중치 · 수치 변환 근거 보기</summary>
+        <p id="rec-rationale-meta" class="note"></p>
+        <div id="rec-rationale-table"></div>
+        <p id="rec-subcritic-line" class="note"></p>
+      </details>
+    </section>
+
+    <section id="rec-pareto-card" class="card rec-pareto" aria-labelledby="rec-pareto-title" hidden>
+      <div class="profile-section-heading">
+        <h2 id="rec-pareto-title">파레토 프론티어 (거리 vs 질환 종합 역량)</h2>
+        <span id="rec-pareto-badge" class="badge"></span>
+      </div>
+      <p class="note">파란 경계선 위의 병원들은 더 가까우면서 역량까지 높은 대안이 없는 <strong>파레토 최적 대안</strong>입니다. 청록색 가로 점선은 <strong>서울 빅5 평균 역량 기준선</strong>이며, 점을 누르면 세부 정보를 확인합니다.</p>
+      <div id="rec-chart" class="rec-chart-wrap" role="region" aria-label="거리와 질환 종합 역량 파레토 산점도"></div>
+      <p id="rec-point-info" class="note rec-point-info" aria-live="polite"></p>
+    </section>
+
+    <section id="rec-list-section" hidden>
+      <div class="results-heading">
+        <h2>TOPSIS 맞춤 추천 순위</h2>
+        <span id="rec-list-count" class="note"></span>
+      </div>
+      <ul id="rec-list" class="cards rec-cards"></ul>
+    </section>
+
+    <section id="rec-sensitivity-card" class="card rec-sensitivity" aria-labelledby="rec-sens-title" hidden>
+      <h2 id="rec-sens-title">가중치 민감도 검증</h2>
+      <p id="rec-sens-summary" class="info"></p>
+      <div id="rec-sens-table"></div>
+    </section>
+  </section>
+</div>
+{% endblock %}

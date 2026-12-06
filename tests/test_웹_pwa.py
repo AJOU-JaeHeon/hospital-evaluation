@@ -73,7 +73,7 @@ def test_sw_never_caches_api(tmp_path):
     cached = json.loads(result.pop())
     assert set(cached) == {"/static/" + name for name in [
         "app.css", "home.css", "js/common.js", "js/home.js", "js/find.js", "js/detail.js",
-        "js/parents.js", "js/favorites.js", "js/hidden.js", "js/map.js", "js/transit.js", "js/regional.js",
+        "js/parents.js", "js/favorites.js", "js/hidden.js", "js/recommend.js", "js/map.js", "js/regional.js",
         "js/basemap.js", "vendor/maplibre/maplibre-gl.js", "vendor/maplibre/maplibre-gl.css",
         "vendor/krds/tokens.css", "vendor/krds/components.css", "vendor/krds/ico_angle.svg",
         "vendor/krds/PretendardGOV-Regular.subset.woff2", "vendor/krds/PretendardGOV-Medium.subset.woff2",

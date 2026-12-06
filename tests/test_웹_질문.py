@@ -44,19 +44,6 @@ def test_home_search_validates_conditions(client, monkeypatch, district, expecte
                       "scope": "all", "sort": "grade", "radius": 5.5}
 
 
-def test_question_returns_only_candidate_ids_for_colorectal_disclosure(client, monkeypatch):
-    def model(system, user, schema, thinking=False):
-        assert "세부 지표를 SQL로 계산하거나 다른 등급을 대신 반환하지 않는다" in system
-        return {"sql": "SELECT 병원키, 병원명, 1 AS 예시값 FROM v_llm_병원 WHERE 병원키 = 'A'",
-                "설명": "시험용 후보를 찾습니다"}
-
-    monkeypatch.setattr(app.state, "llm", model, raising=False)
-    result = client.post("/api/ask", json={"질문": "A 병원 대장암 30일 재입원율", "검색조건": True})
-    assert result.json() == {"ok": True, "rows": [{"병원키": "A", "병원명": "A"}], "잘림": False, "공시항목": "12"}
-    other = client.post("/api/ask", json={"질문": "A 병원 위암 평가", "검색조건": True})
-    assert "공시항목" not in other.json() and other.json()["rows"][0]["예시값"] == 1
-
-
 def test_web_find_candidates_return_official_grade_and_hidden_evidence(client, sample_db):
     execute(sample_db, "UPDATE 병원품질점수 SET 규모예측점수 = 0.2, 잔차 = 0.8, 숨은우수여부 = TRUE WHERE 병원키 = 'A'")
     path = "/api/sggu/110001/hospitals"

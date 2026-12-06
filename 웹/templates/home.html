@@ -78,29 +78,29 @@
 
 <div class="shell home-content">
   <section id="home-preview" class="home-preview" aria-labelledby="home-preview-title"
-    data-sggu="310604" data-region="수원 영통구" data-item="12">
+    data-sggu="360300" data-sido="360000" data-region="전남 목포시" data-item="12">
     <div class="home-preview-heading">
       <div>
-        <p class="home-caption">공개 평가 조회 예시</p>
-        <h2 id="home-preview-title">수원 영통구 · 대장암</h2>
+        <p class="home-caption">가까운 빅5급 병원 · 거리·역량 파레토/TOPSIS 예시</p>
+        <h2 id="home-preview-title">전남 목포시 · 대장암</h2>
       </div>
-      <a id="home-preview-link" class="krds-btn medium secondary" href="/찾기?item=12&amp;sido=310000&amp;sggu=310604&amp;scope=all" hidden>전체 결과 보기</a>
+      <a id="home-preview-link" class="krds-btn medium primary" href="/추천?item=12&amp;sido=360000&amp;sggu=360300">파레토·가중치 분석 열기</a>
     </div>
-    <p id="home-preview-status" class="msg" role="status">공개 평가를 불러오는 중입니다.</p>
+    <p id="home-preview-status" class="msg" role="status">빅5 기준선 대비 지역 맞춤 분석을 불러오는 중입니다.</p>
     <div id="home-preview-table" class="krds-table-wrap" hidden>
-      <table class="tbl data" aria-label="수원 영통구 대표 위치에서 가까운 병원의 대장암 공개 평가">
-        <thead><tr><th scope="col">병원</th><th scope="col">공식 등급</th><th scope="col">직선거리</th></tr></thead>
+      <table class="tbl data" aria-label="서울 빅5 기준선 대비 지역 맞춤 병원 추천 예시">
+        <thead><tr><th scope="col">맞춤 추천 병원</th><th scope="col">종합 역량</th><th scope="col">빅5 유사도</th><th scope="col">서울 대비 절약</th></tr></thead>
         <tbody id="home-preview-rows"></tbody>
       </table>
-      <p class="home-caption">시군구 대표 위치 기준 · 가까운 순으로 최대 3곳</p>
+      <p id="home-preview-caption" class="home-caption">6차원 임상·안전·전문의·장비·간호 역량 기준 · 상위 3곳</p>
     </div>
   </section>
 
   <nav class="home-choices" aria-label="서비스 바로가기">
     {% for url, title, description, symbol in [
+      ('/추천', '맞춤 병원 추천', '거리·역량 파레토·빅5 기준선', 'award'),
       ('/부모님', '요양원 찾기', '지역별 요양원·요양병원 평가', 'care'),
       (c.REGIONAL_CARE_PATH, c.REGIONAL_CARE_TITLE, '병원까지 거리와 요양원 정원', 'pin'),
-      ('/우수병원', '숨은 우수병원', '규모 대비 평가가 좋은 곳', 'award'),
       ('/관심', '관심 목록', '담아 둔 기관과 병원 비교', 'bookmark')
     ] %}
     <a class="home-choice" href="{{ url }}">

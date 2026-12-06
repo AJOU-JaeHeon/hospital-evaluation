@@ -69,13 +69,8 @@ function initParents() {
     for (const [key, button] of Object.entries(kindBtns)) button.setAttribute('aria-pressed', String(key === kind));
     if (discharge) {
       for (const key of Object.keys(kindBtns)) show($('discharge-' + key + '-help'), key === kind);
-      const code = region.selected()?.시군구코드;
       const province = $('sido').value;
       $('regional-care-link').setAttribute('href', COPY.REGIONAL_CARE_PATH + (province ? '?sido=' + encodeURIComponent(province) : ''));
-      const office = $('discharge-office');
-      const facilities = $('discharge-homes-local');
-      show(office, kind === 'home' && code === office.dataset.district);
-      show(facilities, kind === 'homes' && code === facilities.dataset.district);
       show($('supply-sec'), on && kind === 'homes');
     }
     if (on && kind === 'hosp') drawMap();
